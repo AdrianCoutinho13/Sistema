@@ -857,6 +857,20 @@
   </div>
 
   <!-- ==================== GESTÃO SAAS: FUNÇÕES/MÓDULOS VISÍVEIS POR LOJA ==================== -->
+  <div id="team-perm-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md erp-card p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div>
+        <h3 class="text-base font-extrabold text-white">Permissões de <span id="team-perm-user" class="text-amber-400"></span></h3>
+        <p class="text-[11px] text-slate-400 mt-1">Tudo vem liberado. Desmarque para bloquear a função neste usuário. Gerente e Master nunca são bloqueados.</p>
+      </div>
+      <div id="team-perm-list" class="space-y-1.5"></div>
+      <div class="flex gap-2 justify-end pt-1">
+        <button type="button" onclick="closeTeamPermissions()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button>
+        <button type="button" onclick="saveTeamPermissions()" class="btn-accent px-4 py-2 text-xs font-bold">Salvar permissões</button>
+      </div>
+    </div>
+  </div>
+
   <div id="saas-modules-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="w-full max-w-lg erp-card p-5 space-y-4 max-h-[85vh] overflow-y-auto">
       <div>
@@ -1148,7 +1162,7 @@
               <span>Painel Executivo</span>
             </button>
 
-            <button onclick="navigateTo('kpis')" data-nav="kpis" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('kpis')" data-nav="kpis" data-super-only="true" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
               <span>Metas & Indicadores</span>
             </button>
@@ -3378,6 +3392,73 @@
         return isStoreOwnerOrMaster() || role.includes('gerente');
       }
 
+
+      /* ==================== PERMISSÕES INDIVIDUAIS (bloqueio por pessoa) ==================== */
+      /* Tudo vem LIBERADO por padrão. Master Admin pode bloquear funções específicas no perfil de cada
+         usuário (Equipe > Permissões). Gerente, Master e Super Admin nunca são bloqueados. */
+      const USER_PERMISSION_DEFS = [
+        { key: 'deleteProduct', label: 'Excluir produtos', hint: 'Remover itens do estoque' },
+        { key: 'deleteEntity', label: 'Excluir clientes e fornecedores', hint: 'Remover cadastros' },
+        { key: 'deleteSale', label: 'Excluir vendas', hint: 'Apagar vendas do relatório' },
+        { key: 'discount', label: 'Dar desconto no PDV', hint: 'Descontos em % ou R$ na venda' }
+      ];
+      function permUserKey(name) { return String(name || '').trim().toLowerCase(); }
+      function getBlockedPerms(name) {
+        const m = appState.userPerms && appState.userPerms[permUserKey(name)];
+        return Array.isArray(m) ? m : [];
+      }
+      function can(action) {
+        if (!currentUser || isManagerOrMaster() || isSuperAdmin()) return true;
+        return !getBlockedPerms(currentUser.name).includes(action);
+      }
+      function denyPerm(label) {
+        showToast('Seu perfil não tem permissão para: ' + label + '. Fale com o gerente.', true);
+        return false;
+      }
+      function applyUserPermissionsUI() {
+        const allowDisc = can('discount');
+        ['pdv-discount-type', 'pdv-discount-value'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.disabled = !allowDisc; el.classList.toggle('opacity-50', !allowDisc); }
+        });
+        document.querySelectorAll('[onclick^="applyQuickPDVDiscount"]').forEach(b => {
+          b.disabled = !allowDisc; b.classList.toggle('opacity-40', !allowDisc);
+        });
+      }
+
+      let teamPermCtx = null;
+      function openTeamPermissions(idx) {
+        if (!isMasterAdmin()) return showToast('Apenas o Master Admin pode alterar permissões.', true);
+        const u = (appState.team || [])[idx];
+        if (!u) return;
+        teamPermCtx = { username: u.username };
+        document.getElementById('team-perm-user').textContent = u.username;
+        const blocked = getBlockedPerms(u.username);
+        document.getElementById('team-perm-list').innerHTML = USER_PERMISSION_DEFS.map(d => `
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-900/70 border border-slate-800 cursor-pointer hover:border-slate-600 transition">
+            <span><span class="block text-xs font-semibold text-slate-200">${d.label}</span><span class="block text-[10px] text-slate-500">${d.hint}</span></span>
+            <input type="checkbox" data-perm-key="${d.key}" ${blocked.includes(d.key) ? '' : 'checked'} class="w-4 h-4 accent-emerald-500 shrink-0" />
+          </label>`).join('');
+        document.getElementById('team-perm-modal').classList.remove('hidden');
+      }
+      function closeTeamPermissions() {
+        document.getElementById('team-perm-modal')?.classList.add('hidden');
+        teamPermCtx = null;
+      }
+      function saveTeamPermissions() {
+        if (!teamPermCtx || !isMasterAdmin()) return;
+        const blocked = [];
+        document.querySelectorAll('#team-perm-list input[data-perm-key]').forEach(i => { if (!i.checked) blocked.push(i.getAttribute('data-perm-key')); });
+        if (!appState.userPerms || typeof appState.userPerms !== 'object') appState.userPerms = {};
+        const k = permUserKey(teamPermCtx.username);
+        if (blocked.length) appState.userPerms[k] = blocked; else delete appState.userPerms[k];
+        logAudit('Permissões alteradas', `${teamPermCtx.username} • bloqueado: ${blocked.length ? blocked.join(', ') : 'nada (acesso total)'}`);
+        saveState();
+        showToast('Permissões de ' + teamPermCtx.username + ' salvas.');
+        closeTeamPermissions();
+        syncTeamFromSupabase();
+      }
+
       function isDateInReportPeriod(dateStr, period) {
         if (!period || period === 'all' || !dateStr) return true;
         const parts = String(dateStr).split(' ')[0].split('/');
@@ -3431,6 +3512,7 @@
               quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
               catalogOrders: Array.isArray(parsed.catalogOrders) ? parsed.catalogOrders : [],
               auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog : [],
+              userPerms: (parsed.userPerms && typeof parsed.userPerms === 'object') ? parsed.userPerms : {},
               returns: Array.isArray(parsed.returns) ? parsed.returns : [],
               costs: Array.isArray(parsed.costs) ? parsed.costs : [],
               entities: Array.isArray(parsed.entities) && parsed.entities.length > 0 ? parsed.entities : appState.entities
@@ -5161,7 +5243,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
                 <td class="py-3 px-3 text-slate-400">${escapeHtmlStr(u.email || '-')}</td>
                 <td class="py-3 px-3"><span class="px-2 py-0.5 rounded badge-accent text-[11px] font-semibold">${escapeHtmlStr(u.role)}</span></td>
                 <td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold">BCRYPT HASH PROTEGIDO</span></td>
-                <td class="py-3 px-3 text-right"><button type="button" onclick="openTeamPasswordChange(${uIdx})" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold">Trocar senha</button></td>
+                <td class="py-3 px-3 text-right">${/gerente|master|admin|dono|super/i.test(String(u.role || '')) ? '' : `<button type="button" onclick="openTeamPermissions(${uIdx})" class="px-2.5 py-1 mr-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold">Permissões${getBlockedPerms(u.username).length ? ' (' + getBlockedPerms(u.username).length + ' bloq.)' : ''}</button>`}<button type="button" onclick="openTeamPasswordChange(${uIdx})" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold">Trocar senha</button></td>
               </tr>`).join('')
             : '<tr><td colspan="4" class="py-6 text-center text-slate-500">Nenhum usuário cadastrado nesta loja.</td></tr>';
         } catch (err) {
@@ -5374,6 +5456,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
         });
 
         applyModuleVisibility();
+        applyUserPermissionsUI();
 
         document.getElementById('btn-edit-store-identity')?.classList.toggle('hidden', !master);
         document.getElementById('dropdown-store-btn')?.classList.toggle('hidden', !master);
@@ -5596,6 +5679,9 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
         if (viewId === 'saas_lojas' && !canManageSaasPlatform()) {
           return showToast('Acesso restrito à gestão central da plataforma.', true);
         }
+        if (viewId === 'kpis' && !canManageSaasPlatform()) {
+          return showToast('Os indicadores são automáticos. Apenas o Super Admin pode editá-los.', true);
+        }
         if (viewId === 'database' && !canManageSaasPlatform()) {
           return showToast('Acesso restrito ao Super Admin.', true);
         }
@@ -5622,7 +5708,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
         }
         if (viewId === 'estoque') renderProductsTable();
         if (viewId === 'financeiro') renderFinancials();
-        if (viewId === 'vendas') { renderPDVGrid(); renderPDVCart(); populateEntitySelects(); }
+        if (viewId === 'vendas') { renderPDVGrid(); renderPDVCart(); populateEntitySelects(); applyUserPermissionsUI(); }
         if (viewId === 'relatorios') renderSalesReport();
         if (viewId === 'catalogo') { renderCatalogAdminSection(); }
         if (viewId === 'orcamentos') { populateQuoteFormOptions(); renderQuoteDraftItems(); renderQuotesTable(); }
@@ -5637,6 +5723,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
 
       function saveCustomKPIs(e) {
         e.preventDefault();
+        if (!canManageSaasPlatform()) return showToast('Apenas o Super Admin pode editar os indicadores.', true);
         appState.customRevenue = parseFloat(document.getElementById('custom-revenue-input').value) || 0;
         appState.customTarget = parseFloat(document.getElementById('custom-target-input').value) || 15000;
         saveState();
@@ -6031,7 +6118,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
               </td>
               <td class="py-3 px-3 text-right space-x-1.5">
                 <button onclick="editProduct('${escapeHtmlStr(p.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 font-semibold">Editar</button>
-                <button onclick="deleteProduct('${escapeHtmlStr(p.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 font-semibold">Excluir</button>
+${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 font-semibold">Excluir</button>` : ''}
               </td>
             </tr>`).join('')
           : '<tr><td colspan="6" class="py-8 text-center text-slate-500">Nenhum produto encontrado no estoque.</td></tr>';
@@ -6107,6 +6194,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
       }
 
       function deleteProduct(id) {
+        if (!can('deleteProduct')) return denyPerm('excluir produtos');
         const _delP = appState.products.find(p => p.id === id);
         if (_delP) logAudit('Produto excluído', `${_delP.name} (${_delP.sku || _delP.id}) • estoque ${_delP.stock}`);
         appState.products = appState.products.filter(p => p.id !== id);
@@ -6696,6 +6784,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
       }
 
       function applyQuickPDVDiscount(percent) {
+        if (!can('discount')) return denyPerm('dar desconto');
         const typeEl = document.getElementById('pdv-discount-type');
         const valEl = document.getElementById('pdv-discount-value');
         if (typeEl) typeEl.value = 'percent';
@@ -8543,7 +8632,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
                     <button type="button" onclick="printSaleReceipt('${escapeHtmlStr(s.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-bold">Cupom</button>
                     <button type="button" onclick="openReturnModal('${escapeHtmlStr(s.id)}')" class="px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 font-bold">Devolução/Troca</button>
                     <button type="button" onclick="openEditSaleModal('${escapeHtmlStr(s.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-400 font-bold">Editar Qtd/Itens</button>
-                    <button type="button" onclick="deleteSaleRecord('${escapeHtmlStr(s.id)}')" class="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 font-semibold">Excluir</button>
+${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escapeHtmlStr(s.id)}')" class="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 font-semibold">Excluir</button>` : ''}
                   </td>
                 </tr>`;
             }).join('')
@@ -8740,6 +8829,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
       }
 
       function deleteSaleRecord(saleId) {
+        if (!can('deleteSale')) return denyPerm('excluir vendas');
         const sale = (appState.sales || []).find(s => s.id === saleId);
         if (!sale) return;
         if (saleHasReturns(sale)) return showToast('Esta venda tem devolução/troca registrada e não pode ser excluída.', true);
@@ -9349,7 +9439,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
             <td class="py-3 px-3 text-slate-300">${escapeHtmlStr(e.phone || '-')}</td>
             <td class="py-3 px-3 text-right space-x-2 whitespace-nowrap">
               ${e.type === 'Cliente' && isModuleEnabledForActiveStore('banho_tosa') ? `<button onclick="openPetsModal('${escapeHtmlStr(e.id)}')" class="text-pink-400 hover:underline font-semibold">Pets (${(e.pets || []).length})</button>` : ''}
-              ${e.id !== 'ENT-001' ? `<button onclick="deleteEntity('${escapeHtmlStr(e.id)}')" class="text-red-400 hover:underline font-semibold">Remover</button>` : '-'}
+              ${e.id !== 'ENT-001' && can('deleteEntity') ? `<button onclick="deleteEntity('${escapeHtmlStr(e.id)}')" class="text-red-400 hover:underline font-semibold">Remover</button>` : '-'}
             </td>
           </tr>`).join('');
       }
@@ -9781,6 +9871,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
       }
 
       function deleteEntity(id) {
+        if (!can('deleteEntity')) return denyPerm('excluir clientes e fornecedores');
         const _en = appState.entities.find(e => e.id === id);
         if (_en) logAudit('Cadastro excluído', `${_en.type}: ${_en.name}`);
         appState.entities = appState.entities.filter(e => e.id !== id);
