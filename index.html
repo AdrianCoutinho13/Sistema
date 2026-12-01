@@ -1191,8 +1191,9 @@
             <p class="text-xs text-slate-400">Cadastro completo de mercadorias (Pet Shop, Elétrica, Geral), leitura de código EAN e controle de saldo.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="importPetShopCatalogPreset()" class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-bold text-emerald-400 flex items-center gap-1.5 transition">
-              <span>+ Catálogo Base Pet Shop</span>
+            <button type="button" onclick="openGroupsManager()" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold text-sky-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/></svg>
+              <span>Gerenciar Grupos</span>
             </button>
             <button type="button" onclick="openProductModal(); setTimeout(() => toggleBarcodeCamera(), 150);" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold text-amber-400 flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2v16H3V4zm4 0h1v16H7V4zm3 0h2v16h-2V4zm4 0h1v16h-1V4zm3 0h2v16h-2V4z"/></svg>
@@ -2296,7 +2297,10 @@
           <div class="sm:col-span-8">
             <div class="flex items-center justify-between mb-1">
               <label for="prod-group" class="block text-xs font-semibold text-slate-300">Grupo / Categoria</label>
-              <button type="button" onclick="toggleNewProductGroupBox()" id="btn-toggle-new-group" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 transition">+ Novo Grupo</button>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="openGroupsManager()" class="text-[11px] font-bold text-slate-400 hover:text-white transition">Gerenciar / Excluir</button>
+                <button type="button" onclick="toggleNewProductGroupBox()" id="btn-toggle-new-group" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 transition">+ Novo Grupo</button>
+              </div>
             </div>
             <select id="prod-group" required onchange="onProductGroupSelectChange(this.value)" class="erp-input w-full px-3 py-2 text-xs font-medium"></select>
 
@@ -2847,6 +2851,21 @@
         'Geral'
       ];
 
+      /* Junta os grupos padrão com os do sistema, sem trazer de volta os que você excluiu */
+      function buildProductGroupList(stored, deleted) {
+        const del = new Set((Array.isArray(deleted) ? deleted : []).map(g => String(g).toLowerCase()));
+        const out = [];
+        const seen = new Set();
+        [].concat(DEFAULT_PRODUCT_GROUPS, Array.isArray(stored) ? stored : []).forEach(g => {
+          const k = String(g).toLowerCase();
+          if (!g || seen.has(k) || del.has(k)) return;
+          seen.add(k);
+          out.push(g);
+        });
+        if (!seen.has('geral')) out.push('Geral');
+        return out;
+      }
+
       const GLOBAL_BARCODE_DATABASE = {
         '7891234567890': { name: 'Cabo Flexível 2,5mm² Rolo 100m Preto', group: 'Cabos & Fios', price: 169.90 },
         '7891234567891': { name: 'Disjuntor DIN Unipolar 32A Curva C', group: 'Elétrica & Automação', price: 38.90 },
@@ -2910,6 +2929,7 @@
         customRevenue: 0,
         customTarget: 15000,
         productGroups: [...DEFAULT_PRODUCT_GROUPS],
+        deletedProductGroups: [],
         products: [
           { id: 'PRD-1001', sku: '7891234567890', name: 'Cabo Flexível 2,5mm² Rolo 100m', group: 'Cabos & Fios', stock: 24, cost: 112.00, price: 169.90 },
           { id: 'PRD-1002', sku: '7891234567891', name: 'Disjuntor DIN Bipolar 32A Curva C', group: 'Elétrica & Automação', stock: 42, cost: 24.50, price: 38.90 },
@@ -3033,8 +3053,9 @@
               ...appState,
               ...parsed,
               store: { ...appState.store, ...(parsed.store || {}) },
+              deletedProductGroups: Array.isArray(parsed.deletedProductGroups) ? parsed.deletedProductGroups : [],
               productGroups: Array.isArray(parsed.productGroups) && parsed.productGroups.length > 0
-                ? [...new Set([...DEFAULT_PRODUCT_GROUPS, ...parsed.productGroups])]
+                ? buildProductGroupList(parsed.productGroups, parsed.deletedProductGroups)
                 : [...DEFAULT_PRODUCT_GROUPS],
               quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
               catalogOrders: Array.isArray(parsed.catalogOrders) ? parsed.catalogOrders : [],
@@ -3392,6 +3413,7 @@
             const remote = data.payload;
             const localHandledKeep = { ...(appState.catalogOrdersHandled || {}) };
             const localAuditKeep = Array.isArray(appState.auditLog) ? [...appState.auditLog] : [];
+            const localDeletedGroupsKeep = Array.isArray(appState.deletedProductGroups) ? [...appState.deletedProductGroups] : [];
             const localReturnsKeep = Array.isArray(appState.returns) ? [...appState.returns] : [];
             appState = {
               ...appState,
@@ -3407,6 +3429,8 @@
             };
             appState.catalogOrdersHandled = { ...(remote.catalogOrdersHandled || {}), ...localHandledKeep };
             appState.auditLog = mergeRecordsById(remote.auditLog, localAuditKeep, 1000);
+            appState.deletedProductGroups = [...new Set([...(Array.isArray(remote.deletedProductGroups) ? remote.deletedProductGroups : []), ...localDeletedGroupsKeep])];
+            appState.productGroups = buildProductGroupList(appState.productGroups, appState.deletedProductGroups);
             appState.returns = mergeRecordsById(remote.returns, localReturnsKeep, 3000);
           } else {
             if (!canManageSaasPlatform()) {
@@ -4538,6 +4562,9 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
       function populateProductGroupsSelect(selectedGroupValue = '') {
         const sel = document.getElementById('prod-group');
         if (!sel) return;
+        if (selectedGroupValue && (appState.deletedProductGroups || []).some(g => String(g).toLowerCase() === String(selectedGroupValue).toLowerCase())) {
+          selectedGroupValue = 'Geral';
+        }
         const groups = Array.isArray(appState.productGroups) && appState.productGroups.length > 0
           ? appState.productGroups
           : [...DEFAULT_PRODUCT_GROUPS];
@@ -4561,6 +4588,111 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         dl.innerHTML = entries.map(([ean, item]) =>
           `<option value="${escapeHtmlStr(item.name)}">EAN: ${escapeHtmlStr(ean)} • ${escapeHtmlStr(item.group)} (${formatBRL(item.price)})</option>`
         ).join('');
+      }
+
+
+      /* ==================== GERENCIAR / EXCLUIR GRUPOS ==================== */
+      function closeGroupsManager() {
+        document.getElementById('groups-modal')?.remove();
+      }
+
+      function openGroupsManager() {
+        closeGroupsManager();
+        const wrap = document.createElement('div');
+        wrap.id = 'groups-modal';
+        wrap.className = 'fixed inset-0 z-[85] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4';
+        wrap.innerHTML = `
+          <div class="w-full max-w-md erp-card p-5 space-y-3 flex flex-col" style="max-height: 90vh;">
+            <div>
+              <h3 class="text-base font-extrabold text-white">Grupos / Categorias</h3>
+              <p class="text-[11px] text-slate-400">Exclua os grupos que você não usa. Produtos de um grupo excluído vão para "Geral".</p>
+            </div>
+            <div class="flex gap-1.5">
+              <input type="text" id="groups-manager-new" placeholder="Novo grupo (ex.: Iluminação)" onkeydown="if(event.key==='Enter'){event.preventDefault();addGroupFromManager();}" class="erp-input flex-1 px-2.5 py-2 text-xs" />
+              <button type="button" onclick="addGroupFromManager()" class="btn-accent px-3 py-2 text-xs font-bold shrink-0">Adicionar</button>
+            </div>
+            <div id="groups-manager-list" class="overflow-y-auto divide-y divide-slate-800/80 rounded-xl border border-slate-800" style="min-height: 80px;"></div>
+            <div class="flex justify-end">
+              <button type="button" onclick="closeGroupsManager()" class="px-4 py-2 rounded-xl erp-pill text-xs font-semibold">Fechar</button>
+            </div>
+          </div>`;
+        wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGroupsManager(); });
+        document.body.appendChild(wrap);
+        renderGroupsManager();
+      }
+
+      function renderGroupsManager() {
+        const box = document.getElementById('groups-manager-list');
+        if (!box) return;
+        const canDelete = isManagerOrMaster();
+        const groups = Array.isArray(appState.productGroups) ? appState.productGroups : [];
+        const counts = {};
+        (appState.products || []).forEach(p => { counts[p.group] = (counts[p.group] || 0) + 1; });
+        box.innerHTML = groups.length
+          ? groups.map((g, i) => {
+            const n = counts[g] || 0;
+            const isDefaultGroup = String(g).toLowerCase() === 'geral';
+            return `
+              <div class="flex items-center gap-2 px-3 py-2.5">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-semibold text-white truncate">${escapeHtmlStr(g)}</div>
+                  <div class="text-[10px] text-slate-500">${n} produto(s)${isDefaultGroup ? ' • grupo padrão' : ''}</div>
+                </div>
+                ${isDefaultGroup
+                  ? '<span class="text-[10px] text-slate-500 shrink-0">não pode excluir</span>'
+                  : (canDelete
+                    ? `<button type="button" onclick="deleteProductGroupAt(${i})" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-300 text-[11px] font-bold shrink-0">Excluir</button>`
+                    : '')}
+              </div>`;
+          }).join('')
+          : '<p class="px-3 py-6 text-center text-xs text-slate-500">Nenhum grupo cadastrado.</p>';
+      }
+
+      function refreshAfterGroupChange() {
+        const sel = document.getElementById('prod-group');
+        if (sel && sel.options.length) populateProductGroupsSelect(sel.value === '__NEW_GROUP__' ? '' : sel.value);
+        try { renderProductsTable(); } catch (e) {}
+        try { renderDashboardCharts(); } catch (e) {}
+        renderGroupsManager();
+      }
+
+      function addGroupFromManager() {
+        const inp = document.getElementById('groups-manager-new');
+        const raw = (inp?.value || '').trim();
+        if (!raw) return showToast('Digite o nome do novo grupo.', true);
+        if (!Array.isArray(appState.productGroups)) appState.productGroups = buildProductGroupList([], appState.deletedProductGroups);
+        const existing = appState.productGroups.find(g => g.toLowerCase() === raw.toLowerCase());
+        if (existing) return showToast(`O grupo "${existing}" já existe.`, true);
+        appState.productGroups.unshift(raw);
+        appState.deletedProductGroups = (appState.deletedProductGroups || []).filter(g => String(g).toLowerCase() !== raw.toLowerCase());
+        logAudit('Grupo criado', raw);
+        saveState();
+        if (inp) inp.value = '';
+        refreshAfterGroupChange();
+        showToast(`Grupo "${raw}" criado.`);
+      }
+
+      function deleteProductGroupAt(idx) {
+        if (!isManagerOrMaster()) return showToast('Apenas gerente ou Master Admin pode excluir grupos.', true);
+        const name = (appState.productGroups || [])[idx];
+        if (!name) return;
+        if (String(name).toLowerCase() === 'geral') return showToast('O grupo "Geral" é o padrão e não pode ser excluído.', true);
+        const inUse = (appState.products || []).filter(p => p.group === name);
+        const msg = inUse.length
+          ? `O grupo "${name}" é usado por ${inUse.length} produto(s). Eles serão movidos para "Geral". Excluir mesmo assim?`
+          : `Excluir o grupo "${name}"?`;
+        if (!confirm(msg)) return;
+
+        if (inUse.length) inUse.forEach(p => { p.group = 'Geral'; });
+        appState.productGroups = appState.productGroups.filter(g => g !== name);
+        if (!appState.productGroups.some(g => g.toLowerCase() === 'geral')) appState.productGroups.push('Geral');
+        if (!Array.isArray(appState.deletedProductGroups)) appState.deletedProductGroups = [];
+        if (!appState.deletedProductGroups.some(g => g.toLowerCase() === String(name).toLowerCase())) appState.deletedProductGroups.push(name);
+
+        logAudit('Grupo excluído', `${name}${inUse.length ? ' • ' + inUse.length + ' produto(s) movidos para Geral' : ''}`);
+        saveState();
+        refreshAfterGroupChange();
+        showToast(`Grupo "${name}" excluído.`);
       }
 
       function toggleNewProductGroupBox(forceState) {
@@ -4599,6 +4731,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         const finalName = existing || rawName;
         if (!existing) {
           appState.productGroups.unshift(finalName);
+          appState.deletedProductGroups = (appState.deletedProductGroups || []).filter(g => String(g).toLowerCase() !== finalName.toLowerCase());
           saveState();
         }
         populateProductGroupsSelect(finalName);
@@ -9288,6 +9421,10 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         toggleWhatsAppWidget,
         waLauncherClick,
         printSaleReceipt,
+        openGroupsManager,
+        closeGroupsManager,
+        deleteProductGroupAt,
+        addGroupFromManager,
         toggleNoticePanel,
         markAllNoticesRead,
         publishPlatformNotice,
