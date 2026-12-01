@@ -2996,31 +2996,12 @@
         return `${BRAND_CACHE_KEY_BASE}_${getActiveStoreId()}`;
       }
 
+      /* ATENÇÃO MULTI-LOJA: esta função ANTES buscava produtos em cache de outras lojas
+         (for_comerce/main_store/qualquer chave salva no navegador) quando a loja atual
+         ainda não tinha nada salvo. Isso vazava estoque real de uma loja para outra loja
+         nova. Foi desativada de propósito: uma loja nova sem cache próprio deve começar
+         zerada, nunca herdar dados de outro tenant. */
       function getAnyCachedProductsForStore(storeId) {
-        try {
-          const ids = [storeId, 'for_comerce', 'main_store'].filter(Boolean);
-          for (const id of ids) {
-            const raw = localStorage.getItem(`${STORAGE_KEY_BASE}_${id}`);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed.products) && parsed.products.length > 0) {
-                return parsed.products;
-              }
-            }
-          }
-          for (let i = 0; i < localStorage.length; i++) {
-            const k = localStorage.key(i);
-            if (k && k.startsWith(STORAGE_KEY_BASE + '_')) {
-              const raw = localStorage.getItem(k);
-              if (raw) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed.products) && parsed.products.length > 0) {
-                  return parsed.products;
-                }
-              }
-            }
-          }
-        } catch (e) {}
         return null;
       }
 
@@ -3274,6 +3255,53 @@
         groomingQueue: []
       };
 
+      /* Estado 100% zerado para uma loja nova (ou para trocar de loja com segurança).
+         Mantém só itens neutros de "template" (categorias padrão, catálogo padrão de
+         Banho e Tosa e o cliente genérico "Consumidor Final") — NUNCA dados reais de
+         outra loja. Usado sempre que o sistema troca de contexto de loja, pra impedir
+         que estoque/vendas/clientes de uma loja apareçam em outra na memória do navegador. */
+      function getEmptyAppStateTemplate() {
+        return {
+          store: {
+            name: 'Minha Loja',
+            iconId: 'eletrica',
+            badgeColor: '#3b82f6',
+            paletteId: 'blue',
+            layoutId: 'theme-dark-premium',
+            cnpj: '',
+            logoDataUrl: ''
+          },
+          initialCash: 0,
+          customRevenue: 0,
+          customTarget: 15000,
+          productGroups: [...DEFAULT_PRODUCT_GROUPS],
+          deletedProductGroups: [],
+          products: [],
+          sales: [],
+          transactions: [],
+          quotes: [],
+          catalogOrders: [],
+          catalogOrdersHandled: {},
+          costs: [],
+          entities: [
+            { id: 'ENT-001', type: 'Cliente', name: 'Consumidor Final', doc: '-', phone: '-', pets: [] }
+          ],
+          auditLog: [],
+          returns: [],
+          team: [],
+          groomingServices: [
+            { id: 'SRV-001', name: 'Banho Simples', category: 'Banho Simples', price: 45.00, duration: 40, active: true },
+            { id: 'SRV-002', name: 'Banho Especial', category: 'Banho Especial', price: 65.00, duration: 60, active: true },
+            { id: 'SRV-003', name: 'Tosa Completa', category: 'Tosa Completa', price: 70.00, duration: 60, active: true },
+            { id: 'SRV-004', name: 'Tosa Higiênica', category: 'Tosa Higiênica', price: 35.00, duration: 30, active: true },
+            { id: 'SRV-005', name: 'Corte de Unhas', category: 'Corte de Unhas', price: 20.00, duration: 15, active: true },
+            { id: 'SRV-006', name: 'Limpeza de Ouvido', category: 'Limpeza de Ouvido', price: 20.00, duration: 15, active: true },
+            { id: 'SRV-007', name: 'Pacote Mensal (4 Banhos)', category: 'Pacote Mensal', price: 160.00, duration: 40, active: true }
+          ],
+          groomingQueue: []
+        };
+      }
+
       /* Garante que lojas já existentes (criadas antes desta função) ganhem essas estruturas
          na primeira vez que abrirem o sistema, sem apagar nada que já exista. */
       function ensureGroomingDefaults() {
@@ -3407,11 +3435,9 @@
               costs: Array.isArray(parsed.costs) ? parsed.costs : [],
               entities: Array.isArray(parsed.entities) && parsed.entities.length > 0 ? parsed.entities : appState.entities
             };
-          } else {
-            const fallbackProducts = getAnyCachedProductsForStore(getActiveStoreId());
-            if (fallbackProducts && fallbackProducts.length > 0) {
-              appState.products = fallbackProducts;
-            }
+          } else if (getActiveStoreId() === 'main_store') {
+            /* Compatibilidade só para a loja legada "main_store" recuperar sua própria marca
+               (nome/logo) salva localmente. Nunca aplica a outra loja/tenant. */
             const fallbackRaw = localStorage.getItem(`${STORAGE_KEY_BASE}_main_store`);
             if (fallbackRaw) {
               const fbParsed = JSON.parse(fallbackRaw);
@@ -3624,7 +3650,11 @@
           currentUser = authenticatedUser;
           sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(authenticatedUser));
 
-          appState.store.name = authenticatedUser.storeName === 'Central SaaS • Master Platform' ? 'FOR COMERCE SERVIÇOS E REPAROS' : (authenticatedUser.storeName || 'Eletro Shop');
+          /* Zera tudo antes de montar a sessão: evita herdar em memória dados de uma loja
+             usada anteriormente na mesma aba (ex.: logout e login com outro usuário/loja
+             sem recarregar a página). */
+          appState = getEmptyAppStateTemplate();
+          appState.store.name = authenticatedUser.storeName === 'Central SaaS • Master Platform' ? 'FOR COMERCE SERVIÇOS E REPAROS' : (authenticatedUser.storeName || 'Minha Loja');
           loadLocalState();
           applyAuthenticatedSession();
           try { applyLicenseState(); } catch (eLic) {}
@@ -3795,13 +3825,13 @@
             appState.productGroups = buildProductGroupList(appState.productGroups, appState.deletedProductGroups);
             appState.returns = mergeRecordsById(remote.returns, localReturnsKeep, 3000);
           } else {
-            if (!canManageSaasPlatform()) {
-              appState.store.name = currentUser?.storeName || appState.store.name;
-            }
-            appState.sales = [];
-            appState.quotes = [];
-            appState.catalogOrders = [];
-            appState.costs = [];
+            /* Nenhuma linha em erp_store_state para esta loja ainda (loja nova / primeiro acesso).
+               Zera TUDO para o template limpo, para impedir que dados da loja usada antes nesta
+               mesma aba/sessão (ex.: Super Admin saindo de outra loja, ou troca de usuário sem
+               recarregar a página) permaneçam na memória e "vazem" para esta loja nova. */
+            const keepStoreName = appState.store.name;
+            appState = getEmptyAppStateTemplate();
+            appState.store.name = (!canManageSaasPlatform() && currentUser?.storeName) || keepStoreName || appState.store.name;
           }
 
           cloudSyncHydrated = true;
@@ -3933,6 +3963,10 @@
         if (!newStoreId || !canManageSaasPlatform()) return;
         activeStoreId = newStoreId;
         cloudSyncHydrated = false;
+        /* Zera tudo ANTES de carregar a loja de destino: impede que estoque/vendas/clientes
+           da loja que estava aberta antes "vazem" para esta loja, caso a nova loja ainda não
+           tenha cache local nem registro na nuvem. */
+        appState = getEmptyAppStateTemplate();
         const found = saasTenantsCache.find(t => t.store_id === newStoreId);
         if (found) {
           appState.store.name = found.store_name;
@@ -10906,6 +10940,7 @@ ALTER TABLE public.saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSONB D
               currentUser = parsedUser;
               const isPlatSuper = String(parsedUser.role || '').toLowerCase().includes('super');
               activeStoreId = isPlatSuper ? (activeStoreId || 'for_comerce') : (parsedUser.storeId || 'main_store');
+              appState = getEmptyAppStateTemplate();
               loadLocalState();
               applyAuthenticatedSession();
               await checkStoreLicense();
