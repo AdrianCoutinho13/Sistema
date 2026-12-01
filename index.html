@@ -3403,13 +3403,18 @@
         { key: 'discount', label: 'Dar desconto no PDV', hint: 'Descontos em % ou R$ na venda' }
       ];
       function permUserKey(name) { return String(name || '').trim().toLowerCase(); }
-      function getBlockedPerms(name) {
-        const m = appState.userPerms && appState.userPerms[permUserKey(name)];
-        return Array.isArray(m) ? m : [];
+      /* A permissão é gravada pelo ID do usuário (não pelo nome de login). */
+      function permIdKey(u) { return u && u.id ? 'id:' + u.id : ''; }
+      function permNameKey(u) { return permUserKey(u && (u.username || u.name)); }
+      function getBlockedPerms(u) {
+        const P = appState.userPerms || {};
+        const idK = permIdKey(u);
+        if (idK) return Array.isArray(P[idK]) ? P[idK] : [];
+        return Array.isArray(P[permNameKey(u)]) ? P[permNameKey(u)] : [];
       }
       function can(action) {
         if (!currentUser || isManagerOrMaster() || isSuperAdmin()) return true;
-        return !getBlockedPerms(currentUser.name).includes(action);
+        return !getBlockedPerms(currentUser).includes(action);
       }
       function denyPerm(label) {
         showToast('Seu perfil não tem permissão para: ' + label + '. Fale com o gerente.', true);
@@ -3431,9 +3436,9 @@
         if (!isMasterAdmin()) return showToast('Apenas o Master Admin pode alterar permissões.', true);
         const u = (appState.team || [])[idx];
         if (!u) return;
-        teamPermCtx = { username: u.username };
+        teamPermCtx = { username: u.username, id: u.id };
         document.getElementById('team-perm-user').textContent = u.username;
-        const blocked = getBlockedPerms(u.username);
+        const blocked = getBlockedPerms(u);
         document.getElementById('team-perm-list').innerHTML = USER_PERMISSION_DEFS.map(d => `
           <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-900/70 border border-slate-800 cursor-pointer hover:border-slate-600 transition">
             <span><span class="block text-xs font-semibold text-slate-200">${d.label}</span><span class="block text-[10px] text-slate-500">${d.hint}</span></span>
@@ -3450,7 +3455,8 @@
         const blocked = [];
         document.querySelectorAll('#team-perm-list input[data-perm-key]').forEach(i => { if (!i.checked) blocked.push(i.getAttribute('data-perm-key')); });
         if (!appState.userPerms || typeof appState.userPerms !== 'object') appState.userPerms = {};
-        const k = permUserKey(teamPermCtx.username);
+        const k = permIdKey(teamPermCtx) || permNameKey(teamPermCtx);
+        delete appState.userPerms[permNameKey(teamPermCtx)];
         if (blocked.length) appState.userPerms[k] = blocked; else delete appState.userPerms[k];
         logAudit('Permissões alteradas', `${teamPermCtx.username} • bloqueado: ${blocked.length ? blocked.join(', ') : 'nada (acesso total)'}`);
         saveState();
@@ -3652,6 +3658,9 @@
           });
 
           if (!saasErr && Array.isArray(saasUsers) && saasUsers.length > 0) {
+            if (new Set(saasUsers.map(r => r.store_id || 'main_store')).size > 1) {
+              throw new Error('Este login existe em mais de uma loja. Peça ao administrador para usar um login único.');
+            }
             const matched = saasUsers[0];
             if (matched.account_status === 'SUSPENDED') {
               await showBlockedAtLogin(matched);
@@ -5243,7 +5252,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
                 <td class="py-3 px-3 text-slate-400">${escapeHtmlStr(u.email || '-')}</td>
                 <td class="py-3 px-3"><span class="px-2 py-0.5 rounded badge-accent text-[11px] font-semibold">${escapeHtmlStr(u.role)}</span></td>
                 <td class="py-3 px-3"><span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-mono font-bold">BCRYPT HASH PROTEGIDO</span></td>
-                <td class="py-3 px-3 text-right">${/gerente|master|admin|dono|super/i.test(String(u.role || '')) ? '' : `<button type="button" onclick="openTeamPermissions(${uIdx})" class="px-2.5 py-1 mr-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold">Permissões${getBlockedPerms(u.username).length ? ' (' + getBlockedPerms(u.username).length + ' bloq.)' : ''}</button>`}<button type="button" onclick="openTeamPasswordChange(${uIdx})" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold">Trocar senha</button></td>
+                <td class="py-3 px-3 text-right">${/gerente|master|admin|dono|super/i.test(String(u.role || '')) ? '' : `<button type="button" onclick="openTeamPermissions(${uIdx})" class="px-2.5 py-1 mr-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold">Permissões${getBlockedPerms(u).length ? ' (' + getBlockedPerms(u).length + ' bloq.)' : ''}</button>`}<button type="button" onclick="openTeamPasswordChange(${uIdx})" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold">Trocar senha</button></td>
               </tr>`).join('')
             : '<tr><td colspan="4" class="py-6 text-center text-slate-500">Nenhum usuário cadastrado nesta loja.</td></tr>';
         } catch (err) {
