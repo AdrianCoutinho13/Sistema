@@ -3981,11 +3981,11 @@
 
       function copySaasRlsFixSql() {
         const sqlText = `-- Execute no SQL Editor do Supabase para liberar o cadastro de Lojas SaaS pelo Painel:
-ALTER TABLE public.saas_tenants DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.erp_saas_tenants DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.erp_team_users DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.erp_store_state DISABLE ROW LEVEL SECURITY;
 ALTER TABLE public.erp_public_orders DISABLE ROW LEVEL SECURITY;
-GRANT ALL ON TABLE public.saas_tenants TO anon, authenticated;
+GRANT ALL ON TABLE public.erp_saas_tenants TO anon, authenticated;
 GRANT ALL ON TABLE public.erp_team_users TO anon, authenticated;
 GRANT ALL ON TABLE public.erp_store_state TO anon, authenticated;
 GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
@@ -4012,7 +4012,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
               dbRows = rpcData;
             } else {
               const { data: tblData, error: tblErr } = await supabaseClient
-                .from('saas_tenants')
+                .from('erp_saas_tenants')
                 .select('*')
                 .order('created_at', { ascending: true });
               if (!tblErr && Array.isArray(tblData) && tblData.length > 0) {
@@ -4205,7 +4205,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
 
             if (!savedInCloud) {
               const { error: tenantErr } = await supabaseClient
-                .from('saas_tenants')
+                .from('erp_saas_tenants')
                 .upsert({
                   store_id: storeId,
                   store_name: storeName,
@@ -4318,7 +4318,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         if (supabaseClient) {
           try {
             const { error } = await supabaseClient
-              .from('saas_tenants')
+              .from('erp_saas_tenants')
               .update({ account_status: newStatus })
               .eq('store_id', storeId);
             if (error) {
@@ -4352,7 +4352,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         if (supabaseClient) {
           try {
             await supabaseClient
-              .from('saas_tenants')
+              .from('erp_saas_tenants')
               .update({ account_status: 'ACTIVE', expires_at: newExpiry })
               .eq('store_id', storeId);
           } catch (e) {}
