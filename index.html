@@ -4498,7 +4498,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         if (supabaseClient) {
           try {
             const { error } = await supabaseClient
-              .from('saas_tenants')
+              .from('erp_saas_tenants')
               .update({ enabled_modules: modulesMap })
               .eq('store_id', storeId);
             if (!error) cloudOk = true;
@@ -4512,7 +4512,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
 
       function copySaasModulesSql() {
         const sqlText = `-- Execute no SQL Editor do Supabase para habilitar o controle de funções visíveis por loja:
-ALTER TABLE public.saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSONB DEFAULT '{}'::jsonb;
+ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSONB DEFAULT '{}'::jsonb;
 -- Se você usa a função erp_get_store_license (RPC) com lista fixa de colunas (sem SELECT *),
 -- lembre de incluir "enabled_modules" também no retorno dela, senão o funcionário da loja
 -- não recebe a configuração ao logar (o Super Admin continua vendo normalmente).`;
