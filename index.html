@@ -856,6 +856,89 @@
     </div>
   </div>
 
+  <!-- ==================== GESTÃO SAAS: FUNÇÕES/MÓDULOS VISÍVEIS POR LOJA ==================== -->
+  <div id="saas-modules-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg erp-card p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div>
+        <h3 class="text-base font-extrabold text-white">Funções visíveis desta loja</h3>
+        <p class="text-[11px] text-slate-400 mt-0.5">Loja: <strong id="saas-modules-store-name" class="text-white"></strong> <code id="saas-modules-store-id" class="text-sky-400"></code></p>
+        <p class="text-[11px] text-slate-400 mt-1">Desmarque o que essa loja não usa para ocultar do menu dela. Funções marcadas "Nova função" ficam ocultas até você ativar.</p>
+      </div>
+      <div id="saas-modules-list" class="space-y-1.5"></div>
+      <div class="flex gap-2 justify-end pt-1">
+        <button type="button" onclick="closeSaasModulesModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button>
+        <button type="button" id="saas-modules-save-btn" onclick="saveSaasModulesFromModal()" class="btn-accent px-4 py-2 text-xs font-bold">Salvar funções</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PETS DO CLIENTE (CLIENTES & FORNECEDORES / BANHO E TOSA) ==================== -->
+  <div id="pets-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg erp-card p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div>
+        <h3 class="text-base font-extrabold text-white">Pets de <span id="pets-modal-client-name" class="text-pink-400"></span></h3>
+        <p class="text-[11px] text-slate-400 mt-0.5">Cadastre os pets deste tutor para usá-los na fila de Banho e Tosa.</p>
+      </div>
+      <form onsubmit="addPetToClient(event)" class="grid grid-cols-2 gap-2.5 p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+        <input type="text" id="pet-form-name" required placeholder="Nome do pet *" class="erp-input col-span-2 px-3 py-2 text-xs" />
+        <select id="pet-form-species" class="erp-input px-3 py-2 text-xs">
+          <option>Cão</option>
+          <option>Gato</option>
+          <option>Outro</option>
+        </select>
+        <input type="text" id="pet-form-breed" placeholder="Raça" class="erp-input px-3 py-2 text-xs" />
+        <input type="text" id="pet-form-age" placeholder="Idade (ex: 2 anos)" class="erp-input px-3 py-2 text-xs" />
+        <select id="pet-form-size" class="erp-input px-3 py-2 text-xs">
+          <option>Pequeno</option>
+          <option selected>Médio</option>
+          <option>Grande</option>
+        </select>
+        <input type="text" id="pet-form-weight" placeholder="Peso (kg)" class="erp-input px-3 py-2 text-xs" />
+        <input type="text" id="pet-form-notes" placeholder="Alergias / observações" class="erp-input px-3 py-2 text-xs" />
+        <button type="submit" class="btn-accent col-span-2 px-4 py-2 text-xs font-bold">Adicionar Pet</button>
+      </form>
+      <div id="pets-modal-list" class="space-y-2"></div>
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closePetsModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CADASTRO RÁPIDO DE PET (acessível em Clientes e em Banho e Tosa) ==================== -->
+  <div id="quick-pet-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg erp-card p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+      <div>
+        <h3 class="text-base font-extrabold text-white">Cadastrar Pet</h3>
+        <p class="text-[11px] text-slate-400 mt-0.5">Escolha o tutor (cliente) já cadastrado e os dados do pet.</p>
+      </div>
+      <form onsubmit="addPetQuick(event)" class="grid grid-cols-2 gap-2.5">
+        <select id="qpet-client" required class="erp-input col-span-2 px-3 py-2 text-xs">
+          <option value="">-- Selecione o tutor (cliente) --</option>
+        </select>
+        <p class="col-span-2 text-[11px] text-slate-500 -mt-1">Tutor não cadastrado ainda? <button type="button" onclick="closeQuickPetModal(); navigateTo('entidades');" class="text-sky-400 hover:underline font-semibold">Cadastre o cliente primeiro</button>.</p>
+        <input type="text" id="qpet-name" required placeholder="Nome do pet *" class="erp-input col-span-2 px-3 py-2 text-xs" />
+        <select id="qpet-species" class="erp-input px-3 py-2 text-xs">
+          <option>Cão</option>
+          <option>Gato</option>
+          <option>Outro</option>
+        </select>
+        <input type="text" id="qpet-breed" placeholder="Raça" class="erp-input px-3 py-2 text-xs" />
+        <input type="text" id="qpet-age" placeholder="Idade (ex: 2 anos)" class="erp-input px-3 py-2 text-xs" />
+        <select id="qpet-size" class="erp-input px-3 py-2 text-xs">
+          <option>Pequeno</option>
+          <option selected>Médio</option>
+          <option>Grande</option>
+        </select>
+        <input type="text" id="qpet-weight" placeholder="Peso (kg)" class="erp-input px-3 py-2 text-xs" />
+        <input type="text" id="qpet-notes" placeholder="Alergias / observações" class="erp-input px-3 py-2 text-xs" />
+        <div class="col-span-2 flex gap-2 justify-end pt-1">
+          <button type="button" onclick="closeQuickPetModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button>
+          <button type="submit" class="btn-accent px-4 py-2 text-xs font-bold">Cadastrar Pet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== GESTÃO SAAS: CONVERTER TESTE EM MENSALIDADE ==================== -->
   <div id="saas-convert-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="w-full max-w-md erp-card p-5 space-y-4">
@@ -1070,7 +1153,7 @@
               <span>Metas & Indicadores</span>
             </button>
 
-            <button onclick="navigateTo('estoque')" data-nav="estoque" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('estoque')" data-nav="estoque" data-module="estoque" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <span class="flex items-center gap-3">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                 <span>Almoxarifado & Estoque</span>
@@ -1078,22 +1161,22 @@
               <span id="sidebar-stock-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
             </button>
 
-            <button onclick="navigateTo('financeiro')" data-nav="financeiro" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('financeiro')" data-nav="financeiro" data-module="financeiro" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span>Caixa & Financeiro</span>
             </button>
 
-            <button onclick="navigateTo('vendas')" data-nav="vendas" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('vendas')" data-nav="vendas" data-module="vendas" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
               <span>Vendas & PDV</span>
             </button>
 
-            <button onclick="navigateTo('relatorios')" data-nav="relatorios" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('relatorios')" data-nav="relatorios" data-module="relatorios" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
               <span>Relatório de Vendas</span>
             </button>
 
-            <button onclick="navigateTo('catalogo')" data-nav="catalogo" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('catalogo')" data-nav="catalogo" data-module="catalogo" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <span class="flex items-center gap-3">
                 <svg class="w-4 h-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
                 <span>Catálogo Online & Pedidos</span>
@@ -1101,12 +1184,20 @@
               <span id="sidebar-catalog-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">0</span>
             </button>
 
-            <button onclick="navigateTo('assistente')" data-nav="assistente" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('assistente')" data-nav="assistente" data-module="assistente" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <span class="flex items-center gap-3">
                 <svg class="w-4 h-4 shrink-0 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
                 <span>Assistente IA Balcão</span>
               </span>
               <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Web</span>
+            </button>
+
+            <button onclick="navigateTo('banho_tosa')" data-nav="banho_tosa" data-module="banho_tosa" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5c2 0 3.5 1.8 3.5 3.8 0 1-.4 1.8-1 2.5.9.5 1.5 1.5 1.5 2.6 0 1.7-1.3 3-3 3h-2c-1.7 0-3-1.3-3-3 0-1.1.6-2.1 1.5-2.6-.6-.7-1-1.5-1-2.5 0-2 1.5-3.8 3.5-3.8zM8 19.5c0-.8.7-1.5 1.5-1.5h5c.8 0 1.5.7 1.5 1.5"/></svg>
+                <span>Banho e Tosa</span>
+              </span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-300">Novo</span>
             </button>
           </nav>
         </div>
@@ -1114,7 +1205,7 @@
         <div>
           <p class="sidebar-group-title px-3 text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-2">Gestão & Sistema</p>
           <nav class="space-y-1">
-            <button onclick="navigateTo('orcamentos')" data-nav="orcamentos" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('orcamentos')" data-nav="orcamentos" data-module="orcamentos" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <span class="flex items-center gap-3">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <span>Orçamentos</span>
@@ -1122,12 +1213,12 @@
               <span id="sidebar-quotes-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">0</span>
             </button>
 
-            <button onclick="navigateTo('custos')" data-nav="custos" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('custos')" data-nav="custos" data-module="custos" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/></svg>
               <span>Custos & Despesas</span>
             </button>
 
-            <button onclick="navigateTo('entidades')" data-nav="entidades" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+            <button onclick="navigateTo('entidades')" data-nav="entidades" data-module="entidades" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
               <span>Clientes & Fornecedores</span>
             </button>
@@ -2047,11 +2138,107 @@
         </div>
       </section>
 
+      <!-- ==================== VIEW NOVA: BANHO E TOSA ==================== -->
+      <section id="view-banho_tosa" class="view-section hidden space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight text-white">Banho e Tosa</h2>
+          <p class="text-xs text-slate-400">Catálogo de serviços, fila de atendimento e registro de quem executou cada serviço.</p>
+        </div>
+
+        <div class="erp-card p-5 space-y-3">
+          <h3 class="text-sm font-extrabold text-white">Catálogo de Serviços</h3>
+          <form onsubmit="addGroomingService(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input type="hidden" id="grm-srv-edit-id" value="" />
+            <input type="text" id="grm-srv-name" required placeholder="Nome do serviço *" class="erp-input sm:col-span-4 px-3 py-2 text-xs" />
+            <select id="grm-srv-category" class="erp-input sm:col-span-3 px-3 py-2 text-xs">
+              <option>Banho Simples</option>
+              <option>Banho Especial</option>
+              <option>Tosa Completa</option>
+              <option>Tosa Higiênica</option>
+              <option>Corte de Unhas</option>
+              <option>Limpeza de Ouvido</option>
+              <option>Pacote Mensal</option>
+              <option>Outro</option>
+            </select>
+            <input type="number" step="0.01" min="0" id="grm-srv-price" placeholder="Preço R$" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
+            <input type="number" min="0" id="grm-srv-duration" placeholder="Duração (min)" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
+            <button type="submit" id="grm-srv-submit-btn" class="btn-accent sm:col-span-1 px-3 py-2 text-xs font-bold">+</button>
+            <button type="button" id="grm-srv-cancel-edit" onclick="cancelGroomingServiceEdit()" class="hidden sm:col-span-12 justify-self-end px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300">Cancelar edição</button>
+          </form>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                  <th class="py-2 px-3">Serviço</th>
+                  <th class="py-2 px-3">Categoria</th>
+                  <th class="py-2 px-3 text-right">Preço</th>
+                  <th class="py-2 px-3 text-right">Duração</th>
+                  <th class="py-2 px-3 text-center">Ativo</th>
+                  <th class="py-2 px-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="grooming-services-table-body" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="erp-card p-5 space-y-3 border border-pink-500/30">
+          <h3 class="text-sm font-extrabold text-white">Novo Atendimento (Fila)</h3>
+          <form onsubmit="addGroomingQueueItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-4 flex gap-1.5">
+              <select id="grm-queue-pet" class="erp-input flex-1 px-3 py-2 text-xs">
+                <option value="">-- Selecione um pet cadastrado (opcional) --</option>
+              </select>
+              <button type="button" onclick="openQuickPetModal()" title="Cadastrar um pet novo" class="px-2.5 py-2 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-500/35 text-pink-300 text-xs font-bold shrink-0">+ Pet</button>
+            </div>
+            <input type="text" id="grm-queue-avulso" placeholder="Ou digite nome do pet/tutor avulso" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
+            <select id="grm-queue-service" class="erp-input sm:col-span-3 px-3 py-2 text-xs"></select>
+            <input type="text" id="grm-queue-notes" placeholder="Observações sobre o pet" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
+            <select id="grm-queue-payment" class="erp-input sm:col-span-2 px-3 py-2 text-xs" title="Forma de pagamento (lançada como venda quando o atendimento for concluído)">
+              <option value="Pix">Pix</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Cartão de Débito">Cartão de Débito</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="A prazo">A prazo</option>
+            </select>
+            <button type="submit" class="btn-accent sm:col-span-12 px-4 py-2 text-xs font-bold">Adicionar à Fila</button>
+            <p class="sm:col-span-12 text-[11px] text-slate-500 -mt-1">Ao marcar o atendimento como <strong class="text-emerald-400">Concluído</strong>, uma venda é lançada automaticamente no Caixa e no Relatório de Vendas com o valor do serviço.</p>
+          </form>
+        </div>
+
+        <div class="erp-card overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white">Fila de Atendimento</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                  <th class="py-2 px-3">Pet / Tutor</th>
+                  <th class="py-2 px-3">Serviço</th>
+                  <th class="py-2 px-3">Observações</th>
+                  <th class="py-2 px-3">Executado por</th>
+                  <th class="py-2 px-3 text-right">Valor / Venda</th>
+                  <th class="py-2 px-3 text-center">Status</th>
+                  <th class="py-2 px-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="grooming-queue-table-body" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== VIEW 10: CLIENTES & FORNECEDORES ==================== -->
       <section id="view-entidades" class="view-section hidden space-y-6">
-        <div>
-          <h2 class="text-xl font-extrabold tracking-tight text-white">Clientes & Fornecedores</h2>
-          <p class="text-xs text-slate-400">Base unificada de parceiros comerciais integrada ao PDV, Orçamentos e WhatsApp</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold tracking-tight text-white">Clientes & Fornecedores</h2>
+            <p class="text-xs text-slate-400">Base unificada de parceiros comerciais integrada ao PDV, Orçamentos e WhatsApp</p>
+          </div>
+          <button type="button" data-module="banho_tosa" onclick="openQuickPetModal()" class="px-4 py-2 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-500/35 text-xs font-bold text-pink-300 flex items-center gap-1.5 shrink-0">
+            <span>+ Cadastrar Pet</span>
+          </button>
         </div>
 
         <div class="erp-card p-5">
@@ -2100,6 +2287,9 @@
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="copySaasRlsFixSql()" title="Copia o comando SQL de liberação RLS caso queira aplicar no Supabase SQL Editor" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs font-bold text-amber-300 flex items-center gap-1.5 transition">
               <span>Copiar SQL Permissão RLS</span>
+            </button>
+            <button type="button" onclick="copySaasModulesSql()" title="Copia o SQL que cria a coluna de funções visíveis por loja (rodar 1 vez no Supabase)" class="px-3.5 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/35 text-xs font-bold text-violet-300 flex items-center gap-1.5 transition">
+              <span>Copiar SQL de Módulos</span>
             </button>
             <button type="button" onclick="syncSaasTenantsFromSupabase()" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold flex items-center gap-1.5">
               <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -3071,8 +3261,38 @@
         ],
         auditLog: [],
         returns: [],
-        team: []
+        team: [],
+        groomingServices: [
+          { id: 'SRV-001', name: 'Banho Simples', category: 'Banho Simples', price: 45.00, duration: 40, active: true },
+          { id: 'SRV-002', name: 'Banho Especial', category: 'Banho Especial', price: 65.00, duration: 60, active: true },
+          { id: 'SRV-003', name: 'Tosa Completa', category: 'Tosa Completa', price: 70.00, duration: 60, active: true },
+          { id: 'SRV-004', name: 'Tosa Higiênica', category: 'Tosa Higiênica', price: 35.00, duration: 30, active: true },
+          { id: 'SRV-005', name: 'Corte de Unhas', category: 'Corte de Unhas', price: 20.00, duration: 15, active: true },
+          { id: 'SRV-006', name: 'Limpeza de Ouvido', category: 'Limpeza de Ouvido', price: 20.00, duration: 15, active: true },
+          { id: 'SRV-007', name: 'Pacote Mensal (4 Banhos)', category: 'Pacote Mensal', price: 160.00, duration: 40, active: true }
+        ],
+        groomingQueue: []
       };
+
+      /* Garante que lojas já existentes (criadas antes desta função) ganhem essas estruturas
+         na primeira vez que abrirem o sistema, sem apagar nada que já exista. */
+      function ensureGroomingDefaults() {
+        if (!Array.isArray(appState.groomingServices)) {
+          appState.groomingServices = [
+            { id: 'SRV-001', name: 'Banho Simples', category: 'Banho Simples', price: 45.00, duration: 40, active: true },
+            { id: 'SRV-002', name: 'Banho Especial', category: 'Banho Especial', price: 65.00, duration: 60, active: true },
+            { id: 'SRV-003', name: 'Tosa Completa', category: 'Tosa Completa', price: 70.00, duration: 60, active: true },
+            { id: 'SRV-004', name: 'Tosa Higiênica', category: 'Tosa Higiênica', price: 35.00, duration: 30, active: true },
+            { id: 'SRV-005', name: 'Corte de Unhas', category: 'Corte de Unhas', price: 20.00, duration: 15, active: true },
+            { id: 'SRV-006', name: 'Limpeza de Ouvido', category: 'Limpeza de Ouvido', price: 20.00, duration: 15, active: true },
+            { id: 'SRV-007', name: 'Pacote Mensal (4 Banhos)', category: 'Pacote Mensal', price: 160.00, duration: 40, active: true }
+          ];
+        }
+        if (!Array.isArray(appState.groomingQueue)) appState.groomingQueue = [];
+        appState.entities.forEach(ent => {
+          if (ent.type === 'Cliente' && !Array.isArray(ent.pets)) ent.pets = [];
+        });
+      }
 
       function escapeHtmlStr(str) {
         return String(str ?? '')
@@ -3201,6 +3421,7 @@
             }
           }
         } catch (e) {}
+        ensureGroomingDefaults();
       }
 
       function getSafeLogoDataUrl(dataUrl) {
@@ -3391,6 +3612,7 @@
             }
             licenseState = loginLicense;
             licenseLastNetCheck = Date.now();
+            if (loginLicense.enabled_modules) authenticatedUser.enabled_modules = loginLicense.enabled_modules;
           }
           masterAuth = authenticatedUser.role === 'Super Admin' ? { login: authenticatedUser.name, secret: passInput } : null;
 
@@ -3583,6 +3805,7 @@
           }
 
           cloudSyncHydrated = true;
+          ensureGroomingDefaults();
           await mergePublicOrdersFromIsolatedTable();
           applyCatalogOrdersHandled();
           localStorage.setItem(getScopedStorageKey(), JSON.stringify(appState));
@@ -3718,6 +3941,7 @@
         updateStoreBrandUI();
         updateSuperAdminSupportBanner();
         renderSuperAdminStoreSwitcher();
+        applyModuleVisibility();
         await pullStateFromSupabase(true);
       }
 
@@ -3853,6 +4077,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
                 ${lic.isTrial
                   ? `<button type="button" onclick="openSaasConvertModal('${escapeHtmlStr(t.store_id)}')" class="px-2.5 py-1 rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-[11px] font-extrabold transition">Converter</button>`
                   : `<button type="button" onclick="renewSaasTenantDays('${escapeHtmlStr(t.store_id)}', 30)" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-[11px] font-bold transition">+30d</button>`}
+                <button type="button" onclick="openSaasModulesModal('${escapeHtmlStr(t.store_id)}')" class="px-2.5 py-1 rounded-lg bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/35 text-violet-300 text-[11px] font-bold transition">Módulos</button>
                 <button type="button" onclick="openSaasEditExpiryModal('${escapeHtmlStr(t.store_id)}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-bold transition">Vencimento</button>
                 ${lic.expired
                   ? `<button type="button" onclick="openSaasEditExpiryModal('${escapeHtmlStr(t.store_id)}', { suggestDays: 30 })" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold transition">Liberar</button>`
@@ -4173,6 +4398,142 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
       function findTenantInCache(storeId) {
         const list = loadSaasTenantsLocalCache();
         return list.find(t => t.store_id === storeId) || null;
+      }
+
+      /* ==================== MÓDULOS/FUNÇÕES VISÍVEIS POR LOJA (SUPER ADMIN) ==================== */
+      /* Registro central de funções que o Super Admin pode ocultar/exibir, loja por loja.
+         "newModule: true" = função nova, que vem OCULTA por padrão e precisa ser ativada manualmente
+         para cada loja (nunca liga sozinha). As demais vêm visíveis por padrão (nada muda para quem
+         já usa o sistema, a menos que o Super Admin desmarque explicitamente). */
+      const OPTIONAL_MODULES = [
+        { key: 'estoque', label: 'Almoxarifado & Estoque', group: 'Operacional' },
+        { key: 'financeiro', label: 'Caixa & Financeiro', group: 'Operacional' },
+        { key: 'vendas', label: 'Vendas & PDV', group: 'Operacional' },
+        { key: 'relatorios', label: 'Relatório de Vendas', group: 'Operacional' },
+        { key: 'catalogo', label: 'Catálogo Online & Pedidos', group: 'Operacional' },
+        { key: 'assistente', label: 'Assistente IA Balcão', group: 'Operacional' },
+        { key: 'banho_tosa', label: 'Banho e Tosa', group: 'Operacional', newModule: true },
+        { key: 'orcamentos', label: 'Orçamentos', group: 'Gestão & Sistema' },
+        { key: 'custos', label: 'Custos & Despesas', group: 'Gestão & Sistema' },
+        { key: 'entidades', label: 'Clientes & Fornecedores', group: 'Gestão & Sistema' }
+      ];
+
+      /* Monta o mapa {chave: true/false} de uma loja, já aplicando os padrões acima. */
+      function getEnabledModulesMap(storeId) {
+        const map = {};
+        OPTIONAL_MODULES.forEach(m => { map[m.key] = !m.newModule; });
+        let source = null;
+        if (currentUser && !canManageSaasPlatform() && currentUser.storeId === storeId && currentUser.enabled_modules) {
+          source = currentUser.enabled_modules;
+        } else {
+          const t = findTenantInCache(storeId);
+          if (t && t.enabled_modules) source = t.enabled_modules;
+        }
+        if (source && typeof source === 'object') {
+          Object.keys(source).forEach(k => { map[k] = !!source[k]; });
+        }
+        return map;
+      }
+
+      function isModuleEnabledForActiveStore(moduleKey) {
+        return getEnabledModulesMap(getActiveStoreId())[moduleKey] !== false;
+      }
+
+      /* Mostra/oculta no menu lateral tudo que tiver data-module="..." conforme a config da loja ativa. */
+      function applyModuleVisibility() {
+        document.querySelectorAll('[data-module]').forEach(el => {
+          const key = el.getAttribute('data-module');
+          el.classList.toggle('hidden', !isModuleEnabledForActiveStore(key));
+        });
+        /* Algumas telas montam botões ligados a um módulo dentro de uma tabela gerada em JS
+           (ex.: botão "Pets" por cliente), então não bastam data-module: precisam ser redesenhadas. */
+        if (document.getElementById('entities-table-body')) {
+          try { renderEntitiesTable(); } catch (eErr) {}
+        }
+      }
+
+      /* Salva a configuração de módulos de UMA loja (local + nuvem, se a coluna já existir no banco). */
+      async function saveStoreModulesConfig(storeId, modulesMap) {
+        if (!canManageSaasPlatform()) return { ok: false };
+        const list = loadSaasTenantsLocalCache();
+        const found = list.find(t => t.store_id === storeId);
+        if (found) found.enabled_modules = modulesMap;
+        saveSaasTenantsLocalCache(list);
+
+        let cloudOk = false;
+        if (supabaseClient) {
+          try {
+            const { error } = await supabaseClient
+              .from('saas_tenants')
+              .update({ enabled_modules: modulesMap })
+              .eq('store_id', storeId);
+            if (!error) cloudOk = true;
+          } catch (e) {}
+        }
+
+        if (storeId === getActiveStoreId()) applyModuleVisibility();
+        renderSaasTenantsTable(list);
+        return { ok: cloudOk };
+      }
+
+      function copySaasModulesSql() {
+        const sqlText = `-- Execute no SQL Editor do Supabase para habilitar o controle de funções visíveis por loja:
+ALTER TABLE public.saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSONB DEFAULT '{}'::jsonb;
+-- Se você usa a função erp_get_store_license (RPC) com lista fixa de colunas (sem SELECT *),
+-- lembre de incluir "enabled_modules" também no retorno dela, senão o funcionário da loja
+-- não recebe a configuração ao logar (o Super Admin continua vendo normalmente).`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sqlText).then(() => {
+            showToast('SQL copiado! Cole no SQL Editor do Supabase e clique em Run.');
+          }).catch(() => showToast('Não foi possível copiar automaticamente.', true));
+        }
+      }
+
+      let saasModulesCtx = null;
+
+      function openSaasModulesModal(storeId) {
+        if (!canManageSaasPlatform()) return showToast('Acesso restrito ao Super Admin da plataforma.', true);
+        const t = findTenantInCache(storeId);
+        if (!t) return showToast('Loja não encontrada na lista. Clique em "Atualizar Lojas".', true);
+        saasModulesCtx = { storeId };
+        document.getElementById('saas-modules-store-name').textContent = t.store_name || storeId;
+        document.getElementById('saas-modules-store-id').textContent = storeId;
+        const map = getEnabledModulesMap(storeId);
+        const listEl = document.getElementById('saas-modules-list');
+        listEl.innerHTML = OPTIONAL_MODULES.map(m => `
+          <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-900/70 border border-slate-800 cursor-pointer hover:border-slate-600 transition">
+            <span class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-200">${escapeHtmlStr(m.label)}</span>
+              ${m.newModule ? '<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">Nova função</span>' : ''}
+            </span>
+            <input type="checkbox" data-module-key="${m.key}" ${map[m.key] ? 'checked' : ''} class="w-4 h-4 accent-emerald-500 shrink-0" />
+          </label>`).join('');
+        document.getElementById('saas-modules-modal').classList.remove('hidden');
+      }
+
+      function closeSaasModulesModal() {
+        document.getElementById('saas-modules-modal')?.classList.add('hidden');
+        saasModulesCtx = null;
+      }
+
+      async function saveSaasModulesFromModal() {
+        if (!saasModulesCtx) return;
+        const storeId = saasModulesCtx.storeId;
+        const map = {};
+        document.querySelectorAll('#saas-modules-list input[data-module-key]').forEach(inp => {
+          map[inp.getAttribute('data-module-key')] = inp.checked;
+        });
+        const btn = document.getElementById('saas-modules-save-btn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
+        try {
+          const r = await saveStoreModulesConfig(storeId, map);
+          showToast(r.ok
+            ? `Funções visíveis da loja "${storeId}" atualizadas (salvas na nuvem)!`
+            : `Funções da loja "${storeId}" atualizadas neste navegador. Para valer para todos os acessos, copie e rode o SQL de módulos (botão ao lado de "Copiar SQL Permissão RLS").`, !r.ok);
+          closeSaasModulesModal();
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Salvar funções'; }
+        }
       }
 
       /* Completa as linhas vindas do banco com campos de licença guardados localmente (só se o banco ainda não os devolver). */
@@ -4528,6 +4889,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
           account_status: String(d.account_status || 'ACTIVE').toUpperCase(),
           expires_at: d.expires_at || null,
           license_type: String(d.license_type || 'PAID').toUpperCase(),
+          enabled_modules: (d.enabled_modules && typeof d.enabled_modules === 'object') ? d.enabled_modules : null,
           source,
           serverNowMs: sn
         };
@@ -4977,6 +5339,8 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
           el.classList.toggle('hidden', !superAdm);
         });
 
+        applyModuleVisibility();
+
         document.getElementById('btn-edit-store-identity')?.classList.toggle('hidden', !master);
         document.getElementById('dropdown-store-btn')?.classList.toggle('hidden', !master);
         document.getElementById('initial-cash-card')?.classList.toggle('hidden', !master);
@@ -5201,6 +5565,9 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         if (viewId === 'database' && !canManageSaasPlatform()) {
           return showToast('Acesso restrito ao Super Admin.', true);
         }
+        if (OPTIONAL_MODULES.some(m => m.key === viewId) && !isModuleEnabledForActiveStore(viewId)) {
+          return showToast('Esta função não está disponível para esta loja.', true);
+        }
 
         document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
         const target = document.getElementById(`view-${viewId}`);
@@ -5227,6 +5594,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         if (viewId === 'orcamentos') { populateQuoteFormOptions(); renderQuoteDraftItems(); renderQuotesTable(); }
         if (viewId === 'custos') renderCostsTable();
         if (viewId === 'entidades') renderEntitiesTable();
+        if (viewId === 'banho_tosa') { ensureGroomingDefaults(); renderGroomingServicesTable(); renderGroomingPetOptions(); renderGroomingQueueTable(); }
         if (viewId === 'saas_lojas') { syncSaasTenantsFromSupabase(); fetchPlatformNotices(); renderPlatformNoticeAdmin(); }
         if (viewId === 'equipe') syncTeamFromSupabase();
         if (viewId === 'historico') renderAuditLog();
@@ -8945,10 +9313,418 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
             <td class="py-3 px-3 font-semibold text-white">${escapeHtmlStr(e.name)}</td>
             <td class="py-3 px-3 text-slate-400 font-mono">${escapeHtmlStr(e.doc || '-')}</td>
             <td class="py-3 px-3 text-slate-300">${escapeHtmlStr(e.phone || '-')}</td>
-            <td class="py-3 px-3 text-right">
+            <td class="py-3 px-3 text-right space-x-2 whitespace-nowrap">
+              ${e.type === 'Cliente' && isModuleEnabledForActiveStore('banho_tosa') ? `<button onclick="openPetsModal('${escapeHtmlStr(e.id)}')" class="text-pink-400 hover:underline font-semibold">Pets (${(e.pets || []).length})</button>` : ''}
               ${e.id !== 'ENT-001' ? `<button onclick="deleteEntity('${escapeHtmlStr(e.id)}')" class="text-red-400 hover:underline font-semibold">Remover</button>` : '-'}
             </td>
           </tr>`).join('');
+      }
+
+      /* ==================== PETS DO CLIENTE (usado também pela tela Banho e Tosa) ==================== */
+      let petsModalCtx = null;
+
+      function openPetsModal(entityId) {
+        const ent = appState.entities.find(x => x.id === entityId);
+        if (!ent) return;
+        if (!Array.isArray(ent.pets)) ent.pets = [];
+        petsModalCtx = { entityId };
+        document.getElementById('pets-modal-client-name').textContent = ent.name;
+        document.getElementById('pet-form-name').value = '';
+        document.getElementById('pet-form-species').value = 'Cão';
+        document.getElementById('pet-form-breed').value = '';
+        document.getElementById('pet-form-age').value = '';
+        document.getElementById('pet-form-size').value = 'Médio';
+        document.getElementById('pet-form-weight').value = '';
+        document.getElementById('pet-form-notes').value = '';
+        renderPetsModalList();
+        document.getElementById('pets-modal').classList.remove('hidden');
+      }
+
+      function closePetsModal() {
+        document.getElementById('pets-modal')?.classList.add('hidden');
+        petsModalCtx = null;
+      }
+
+      function renderPetsModalList() {
+        if (!petsModalCtx) return;
+        const ent = appState.entities.find(x => x.id === petsModalCtx.entityId);
+        const listEl = document.getElementById('pets-modal-list');
+        if (!ent || !listEl) return;
+        const pets = ent.pets || [];
+        listEl.innerHTML = pets.length === 0
+          ? '<p class="text-[11px] text-slate-500 text-center py-3">Nenhum pet cadastrado para este cliente ainda.</p>'
+          : pets.map(p => `
+            <div class="p-2.5 rounded-lg bg-slate-900/70 border border-slate-800 flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-white">${escapeHtmlStr(p.name)} <span class="text-slate-400 font-normal">• ${escapeHtmlStr(p.species || '-')} ${p.breed ? '• ' + escapeHtmlStr(p.breed) : ''}</span></div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Porte: ${escapeHtmlStr(p.size || '-')} ${p.age ? '• Idade: ' + escapeHtmlStr(p.age) : ''} ${p.weight ? '• Peso: ' + escapeHtmlStr(p.weight) + 'kg' : ''}</div>
+                ${p.notes ? `<div class="text-[11px] text-amber-300 mt-0.5">${escapeHtmlStr(p.notes)}</div>` : ''}
+              </div>
+              <button type="button" onclick="removePetFromClient('${escapeHtmlStr(p.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold shrink-0">Remover</button>
+            </div>`).join('');
+      }
+
+      function addPetToClient(e) {
+        e.preventDefault();
+        if (!petsModalCtx) return;
+        const ent = appState.entities.find(x => x.id === petsModalCtx.entityId);
+        if (!ent) return;
+        const name = document.getElementById('pet-form-name').value.trim();
+        if (!name) return showToast('Informe o nome do pet.', true);
+        if (!Array.isArray(ent.pets)) ent.pets = [];
+        ent.pets.push({
+          id: 'PET-' + Date.now().toString().slice(-6),
+          name,
+          species: document.getElementById('pet-form-species').value,
+          breed: document.getElementById('pet-form-breed').value.trim(),
+          age: document.getElementById('pet-form-age').value.trim(),
+          size: document.getElementById('pet-form-size').value,
+          weight: document.getElementById('pet-form-weight').value.trim(),
+          notes: document.getElementById('pet-form-notes').value.trim()
+        });
+        logAudit('Cadastro de pet', `${name} (tutor: ${ent.name})`);
+        saveState();
+        renderPetsModalList();
+        renderEntitiesTable();
+        document.getElementById('pet-form-name').value = '';
+        document.getElementById('pet-form-breed').value = '';
+        document.getElementById('pet-form-age').value = '';
+        document.getElementById('pet-form-weight').value = '';
+        document.getElementById('pet-form-notes').value = '';
+        showToast(`Pet "${name}" cadastrado!`);
+      }
+
+      function removePetFromClient(petId) {
+        if (!petsModalCtx) return;
+        const ent = appState.entities.find(x => x.id === petsModalCtx.entityId);
+        if (!ent || !Array.isArray(ent.pets)) return;
+        ent.pets = ent.pets.filter(p => p.id !== petId);
+        saveState();
+        renderPetsModalList();
+        renderEntitiesTable();
+        renderGroomingPetOptions();
+      }
+
+      /* Lista achatada de todos os pets de todos os clientes, usada no formulário da fila de Banho e Tosa. */
+      function getAllPetsFlat() {
+        const out = [];
+        (appState.entities || []).forEach(ent => {
+          if (ent.type === 'Cliente' && Array.isArray(ent.pets)) {
+            ent.pets.forEach(p => out.push({ clientId: ent.id, clientName: ent.name, petId: p.id, petName: p.name }));
+          }
+        });
+        return out;
+      }
+
+      /* ==================== CADASTRO RÁPIDO DE PET (botão "+ Pet" / "+ Cadastrar Pet") ==================== */
+      function populateQuickPetClientSelect() {
+        const sel = document.getElementById('qpet-client');
+        if (!sel) return;
+        const clients = (appState.entities || []).filter(e => e.type === 'Cliente');
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">-- Selecione o tutor (cliente) --</option>' +
+          clients.map(c => `<option value="${escapeHtmlStr(c.id)}">${escapeHtmlStr(c.name)}</option>`).join('');
+        if (clients.some(c => c.id === prev)) sel.value = prev;
+      }
+
+      function openQuickPetModal() {
+        populateQuickPetClientSelect();
+        document.getElementById('qpet-name').value = '';
+        document.getElementById('qpet-species').value = 'Cão';
+        document.getElementById('qpet-breed').value = '';
+        document.getElementById('qpet-age').value = '';
+        document.getElementById('qpet-size').value = 'Médio';
+        document.getElementById('qpet-weight').value = '';
+        document.getElementById('qpet-notes').value = '';
+        document.getElementById('quick-pet-modal').classList.remove('hidden');
+      }
+
+      function closeQuickPetModal() {
+        document.getElementById('quick-pet-modal')?.classList.add('hidden');
+      }
+
+      function addPetQuick(e) {
+        e.preventDefault();
+        const clientId = document.getElementById('qpet-client').value;
+        const ent = appState.entities.find(x => x.id === clientId);
+        if (!ent) return showToast('Selecione o tutor (cliente) deste pet.', true);
+        const name = document.getElementById('qpet-name').value.trim();
+        if (!name) return showToast('Informe o nome do pet.', true);
+        if (!Array.isArray(ent.pets)) ent.pets = [];
+
+        const newPet = {
+          id: 'PET-' + Date.now().toString().slice(-6),
+          name,
+          species: document.getElementById('qpet-species').value,
+          breed: document.getElementById('qpet-breed').value.trim(),
+          age: document.getElementById('qpet-age').value.trim(),
+          size: document.getElementById('qpet-size').value,
+          weight: document.getElementById('qpet-weight').value.trim(),
+          notes: document.getElementById('qpet-notes').value.trim()
+        };
+        ent.pets.push(newPet);
+        logAudit('Cadastro de pet', `${name} (tutor: ${ent.name})`);
+        saveState();
+        closeQuickPetModal();
+
+        try { renderEntitiesTable(); } catch (eErr) {}
+        try {
+          renderGroomingPetOptions();
+          const grmSel = document.getElementById('grm-queue-pet');
+          if (grmSel) grmSel.value = newPet.id;
+        } catch (eErr) {}
+
+        showToast(`Pet "${name}" cadastrado para ${ent.name}!`);
+      }
+
+      /* ==================== BANHO E TOSA ==================== */
+      function renderGroomingServicesTable() {
+        ensureGroomingDefaults();
+        const tbody = document.getElementById('grooming-services-table-body');
+        if (!tbody) return;
+        tbody.innerHTML = appState.groomingServices.map(s => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(s.name)}</td>
+            <td class="py-2 px-3 text-slate-400">${escapeHtmlStr(s.category || '-')}</td>
+            <td class="py-2 px-3 text-right text-emerald-400 font-semibold">${formatBRL(s.price)}</td>
+            <td class="py-2 px-3 text-right text-slate-400">${s.duration ? s.duration + ' min' : '-'}</td>
+            <td class="py-2 px-3 text-center">
+              <button onclick="toggleGroomingServiceActive('${escapeHtmlStr(s.id)}')" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${s.active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700/60 text-slate-400'}">${s.active ? 'ATIVO' : 'INATIVO'}</button>
+            </td>
+            <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">
+              <button onclick="editGroomingService('${escapeHtmlStr(s.id)}')" class="text-sky-400 hover:underline font-semibold">Editar</button>
+              <button onclick="deleteGroomingService('${escapeHtmlStr(s.id)}')" class="text-red-400 hover:underline font-semibold">Remover</button>
+            </td>
+          </tr>`).join('');
+        renderGroomingServiceOptions();
+      }
+
+      function addGroomingService(e) {
+        e.preventDefault();
+        ensureGroomingDefaults();
+        const name = document.getElementById('grm-srv-name').value.trim();
+        if (!name) return showToast('Informe o nome do serviço.', true);
+        const editId = document.getElementById('grm-srv-edit-id').value;
+        const category = document.getElementById('grm-srv-category').value;
+        const price = parseFloat(document.getElementById('grm-srv-price').value) || 0;
+        const duration = parseInt(document.getElementById('grm-srv-duration').value, 10) || 0;
+
+        if (editId) {
+          const s = appState.groomingServices.find(x => x.id === editId);
+          if (!s) return showToast('Este serviço não existe mais (pode já ter sido removido).', true);
+          s.name = name;
+          s.category = category;
+          s.price = price;
+          s.duration = duration;
+          logAudit('Serviço de Banho e Tosa editado', name);
+          cancelGroomingServiceEdit();
+          saveState();
+          renderGroomingServicesTable();
+          showToast(`Serviço "${name}" atualizado!`);
+          return;
+        }
+
+        appState.groomingServices.push({
+          id: 'SRV-' + Date.now().toString().slice(-6),
+          name,
+          category,
+          price,
+          duration,
+          active: true
+        });
+        logAudit('Serviço de Banho e Tosa cadastrado', name);
+        saveState();
+        renderGroomingServicesTable();
+        document.getElementById('grm-srv-name').value = '';
+        document.getElementById('grm-srv-price').value = '';
+        document.getElementById('grm-srv-duration').value = '';
+        showToast(`Serviço "${name}" cadastrado!`);
+      }
+
+      function editGroomingService(id) {
+        const s = appState.groomingServices.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('grm-srv-edit-id').value = s.id;
+        document.getElementById('grm-srv-name').value = s.name;
+        document.getElementById('grm-srv-category').value = s.category || 'Outro';
+        document.getElementById('grm-srv-price').value = s.price;
+        document.getElementById('grm-srv-duration').value = s.duration;
+        const btn = document.getElementById('grm-srv-submit-btn');
+        if (btn) btn.textContent = 'Salvar';
+        document.getElementById('grm-srv-cancel-edit')?.classList.remove('hidden');
+        document.getElementById('grm-srv-name')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      function cancelGroomingServiceEdit() {
+        document.getElementById('grm-srv-edit-id').value = '';
+        document.getElementById('grm-srv-name').value = '';
+        document.getElementById('grm-srv-price').value = '';
+        document.getElementById('grm-srv-duration').value = '';
+        const btn = document.getElementById('grm-srv-submit-btn');
+        if (btn) btn.textContent = '+';
+        document.getElementById('grm-srv-cancel-edit')?.classList.add('hidden');
+      }
+
+      function toggleGroomingServiceActive(id) {
+        const s = appState.groomingServices.find(x => x.id === id);
+        if (!s) return;
+        s.active = !s.active;
+        saveState();
+        renderGroomingServicesTable();
+      }
+
+      function deleteGroomingService(id) {
+        appState.groomingServices = appState.groomingServices.filter(s => s.id !== id);
+        saveState();
+        renderGroomingServicesTable();
+      }
+
+      function renderGroomingPetOptions() {
+        const sel = document.getElementById('grm-queue-pet');
+        if (!sel) return;
+        const pets = getAllPetsFlat();
+        sel.innerHTML = '<option value="">-- Selecione um pet cadastrado (opcional) --</option>' +
+          pets.map(p => `<option value="${escapeHtmlStr(p.petId)}">${escapeHtmlStr(p.petName)} (tutor: ${escapeHtmlStr(p.clientName)})</option>`).join('');
+      }
+
+      function renderGroomingServiceOptions() {
+        const sel = document.getElementById('grm-queue-service');
+        if (!sel) return;
+        const active = (appState.groomingServices || []).filter(s => s.active);
+        sel.innerHTML = active.map(s => `<option value="${escapeHtmlStr(s.id)}">${escapeHtmlStr(s.name)} — ${formatBRL(s.price)}</option>`).join('');
+      }
+
+      function addGroomingQueueItem(e) {
+        e.preventDefault();
+        ensureGroomingDefaults();
+        const petSel = document.getElementById('grm-queue-pet');
+        const avulso = document.getElementById('grm-queue-avulso').value.trim();
+        const serviceId = document.getElementById('grm-queue-service').value;
+        const service = appState.groomingServices.find(s => s.id === serviceId);
+        if (!service) return showToast('Cadastre ao menos um serviço ativo antes de usar a fila.', true);
+
+        let petLabel = avulso;
+        let clientId = null, petId = null;
+        if (petSel.value) {
+          const pets = getAllPetsFlat();
+          const found = pets.find(p => p.petId === petSel.value);
+          if (found) {
+            petLabel = `${found.petName} (tutor: ${found.clientName})`;
+            clientId = found.clientId;
+            petId = found.petId;
+          }
+        }
+        if (!petLabel) return showToast('Selecione um pet cadastrado ou digite um nome avulso.', true);
+
+        appState.groomingQueue.unshift({
+          id: 'GRM-' + Date.now().toString().slice(-6),
+          clientId,
+          petId,
+          petLabel,
+          serviceId: service.id,
+          serviceName: service.name,
+          servicePrice: Number(service.price || 0),
+          payment: document.getElementById('grm-queue-payment')?.value || 'Pix',
+          notes: document.getElementById('grm-queue-notes').value.trim(),
+          status: 'Aguardando',
+          executedBy: '',
+          saleId: null,
+          createdAt: new Date().toLocaleString('pt-BR')
+        });
+        logAudit('Atendimento Banho e Tosa adicionado à fila', petLabel);
+        saveState();
+        renderGroomingQueueTable();
+        document.getElementById('grm-queue-avulso').value = '';
+        document.getElementById('grm-queue-notes').value = '';
+        petSel.value = '';
+        showToast('Atendimento adicionado à fila!');
+      }
+
+      function renderGroomingQueueTable() {
+        ensureGroomingDefaults();
+        const tbody = document.getElementById('grooming-queue-table-body');
+        if (!tbody) return;
+        const statusColor = { 'Aguardando': 'bg-amber-500/15 text-amber-300', 'Em Atendimento': 'bg-sky-500/15 text-sky-300', 'Concluído': 'bg-emerald-500/15 text-emerald-400' };
+        tbody.innerHTML = appState.groomingQueue.length === 0
+          ? '<tr><td colspan="7" class="py-6 text-center text-slate-500">Nenhum atendimento na fila.</td></tr>'
+          : appState.groomingQueue.map(q => `
+            <tr class="hover:bg-slate-800/40">
+              <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(q.petLabel)}</td>
+              <td class="py-2 px-3 text-slate-300">${escapeHtmlStr(q.serviceName)}</td>
+              <td class="py-2 px-3 text-slate-400">${escapeHtmlStr(q.notes || '-')}</td>
+              <td class="py-2 px-3 text-slate-300">${escapeHtmlStr(q.executedBy || '-')}</td>
+              <td class="py-2 px-3 text-right">
+                <div class="font-extrabold text-emerald-400 tabular-nums">${formatBRL(q.servicePrice)}</div>
+                ${q.saleId ? `<button type="button" onclick="printSaleReceipt('${escapeHtmlStr(q.saleId)}')" class="text-[10px] text-sky-400 hover:underline font-semibold">Venda ${escapeHtmlStr(q.saleId)} • Cupom</button>` : `<div class="text-[10px] text-slate-500">${escapeHtmlStr(q.payment || 'Pix')}</div>`}
+              </td>
+              <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColor[q.status] || ''}">${escapeHtmlStr(q.status).toUpperCase()}</span></td>
+              <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
+                ${q.status === 'Aguardando' ? `<button onclick="advanceGroomingQueueItem('${escapeHtmlStr(q.id)}', 'Em Atendimento')" class="px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[11px] font-bold">Iniciar</button>` : ''}
+                ${q.status === 'Em Atendimento' ? `<button onclick="advanceGroomingQueueItem('${escapeHtmlStr(q.id)}', 'Concluído')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-bold">Concluir</button>` : ''}
+                <button onclick="removeGroomingQueueItem('${escapeHtmlStr(q.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold">Remover</button>
+              </td>
+            </tr>`).join('');
+      }
+
+      function advanceGroomingQueueItem(id, newStatus) {
+        const q = appState.groomingQueue.find(x => x.id === id);
+        if (!q) return;
+        if (newStatus === 'Em Atendimento') {
+          const who = window.prompt('Quem vai executar este serviço?', currentUser?.name || '');
+          if (who === null) return;
+          q.executedBy = who.trim() || (currentUser?.name || '');
+        }
+        q.status = newStatus;
+        if (newStatus === 'Concluído' && !q.saleId) {
+          registerGroomingSale(q);
+        }
+        logAudit('Atendimento Banho e Tosa atualizado', `${q.petLabel} → ${newStatus}`);
+        saveState();
+        renderGroomingQueueTable();
+      }
+
+      /* Gera a venda + lançamento de caixa correspondentes a um atendimento de Banho e Tosa concluído.
+         Não mexe em estoque (não é produto) e não roda duas vezes para o mesmo atendimento (q.saleId guarda isso). */
+      function registerGroomingSale(q) {
+        const nowStr = new Date().toLocaleString('pt-BR');
+        const saleId = 'VND-BT-' + q.id.replace('GRM-', '');
+        const price = Number(q.servicePrice || 0);
+        const payment = q.payment || 'Pix';
+
+        appState.sales.unshift({
+          id: saleId,
+          date: nowStr,
+          customer: q.petLabel,
+          payment,
+          items: [{ productId: null, name: q.serviceName, price, qty: 1 }],
+          subtotal: price,
+          discount: 0,
+          total: price,
+          source: 'banho_tosa',
+          groomingQueueId: q.id
+        });
+
+        appState.transactions.unshift({
+          id: 'TX-' + Date.now().toString().slice(-6),
+          date: nowStr,
+          type: 'entrada',
+          desc: `Banho e Tosa ${saleId} - ${q.petLabel} (${q.serviceName})`,
+          method: payment,
+          amount: price
+        });
+
+        q.saleId = saleId;
+        logAudit('Venda de Banho e Tosa lançada', `${saleId} • ${q.petLabel} • ${q.serviceName} • ${formatBRL(price)}`);
+        try { updateDashboardKPIs(); } catch (eErr) {}
+        try { renderSalesReport(); } catch (eErr) {}
+        try { renderFinancials(); } catch (eErr) {}
+        showToast(`Venda ${saleId} (${formatBRL(price)}) lançada no Caixa e no Relatório de Vendas!`);
+      }
+
+      function removeGroomingQueueItem(id) {
+        appState.groomingQueue = appState.groomingQueue.filter(q => q.id !== id);
+        saveState();
+        renderGroomingQueueTable();
       }
 
       function addEntity(e) {
@@ -8960,7 +9736,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         if (!name) return;
 
         logAudit('Cadastro de ' + (type || 'cliente').toLowerCase(), name);
-        appState.entities.push({ id: 'ENT-' + Date.now().toString().slice(-5), type, name, doc, phone });
+        appState.entities.push({ id: 'ENT-' + Date.now().toString().slice(-5), type, name, doc, phone, pets: type === 'Cliente' ? [] : undefined });
         document.getElementById('entity-name').value = '';
         document.getElementById('entity-doc').value = '';
         document.getElementById('entity-phone').value = '';
@@ -10145,6 +10921,25 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
 
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
       Object.assign(window, {
+        openSaasModulesModal,
+        closeSaasModulesModal,
+        saveSaasModulesFromModal,
+        copySaasModulesSql,
+        openPetsModal,
+        closePetsModal,
+        addPetToClient,
+        removePetFromClient,
+        openQuickPetModal,
+        closeQuickPetModal,
+        addPetQuick,
+        addGroomingService,
+        editGroomingService,
+        cancelGroomingServiceEdit,
+        toggleGroomingServiceActive,
+        deleteGroomingService,
+        addGroomingQueueItem,
+        advanceGroomingQueueItem,
+        removeGroomingQueueItem,
         handleCloudLogin,
         logoutSession,
         openSubscriptionBlockedModal,
