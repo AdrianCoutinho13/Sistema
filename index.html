@@ -5403,7 +5403,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
               p_role: role,
               p_plain_password: plainPassword
             });
-            if (error) throw error;
+            if (error) throw new Error('[função SaaS] ' + (saasErr.message || saasErr.details || 'erro sem detalhe') + '  |  [função antiga] ' + error.message);
           }
 
           document.getElementById('team-user-input').value = '';
