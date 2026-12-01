@@ -3431,11 +3431,18 @@
         });
       }
 
+      /* Lista da equipe exibida na tela (independente do appState, que a sincronização pode substituir). */
+      let teamUsersCache = [];
+      function getTeamUserByIdx(idx) {
+        const src = teamUsersCache.length ? teamUsersCache : (appState.team || []);
+        return src[idx];
+      }
+
       let teamPermCtx = null;
       function openTeamPermissions(idx) {
         if (!isMasterAdmin()) return showToast('Apenas o Master Admin pode alterar permissões.', true);
-        const u = (appState.team || [])[idx];
-        if (!u) return;
+        const u = getTeamUserByIdx(idx);
+        if (!u) return showToast('Não encontrei esse usuário. Clique em "Atualizar Lista" e tente de novo.', true);
         teamPermCtx = { username: u.username, id: u.id };
         document.getElementById('team-perm-user').textContent = u.username;
         const blocked = getBlockedPerms(u);
@@ -5245,6 +5252,7 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
           }
 
           appState.team = users;
+          teamUsersCache = users;
           tbody.innerHTML = users.length
             ? users.map((u, uIdx) => `
               <tr class="hover:bg-slate-800/40">
@@ -5272,8 +5280,8 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
 
       function openTeamPasswordChange(idx) {
         if (!isMasterAdmin()) return showToast('Apenas o Master Admin pode trocar a senha da equipe.', true);
-        const u = (appState.team || [])[idx];
-        if (!u) return;
+        const u = getTeamUserByIdx(idx);
+        if (!u) return showToast('Não encontrei esse usuário. Clique em "Atualizar Lista" e tente de novo.', true);
         if (String(u.role || '').toLowerCase().includes('super') && !isSuperAdmin()) {
           return showToast('Apenas o Super Admin pode trocar a senha de outro Super Admin.', true);
         }
