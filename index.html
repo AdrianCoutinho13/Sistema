@@ -793,6 +793,112 @@
     </div>
   </div>
 
+  <!-- ==================== LICENÇA: BLOQUEIO AUTOMÁTICO POR VENCIMENTO (TESTE / MENSALIDADE) ==================== -->
+  <div id="license-block-overlay" class="hidden fixed inset-0 z-[300] flex items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="w-full max-w-md erp-card p-6 sm:p-8 border border-red-500/50 shadow-2xl text-center space-y-5 relative overflow-hidden">
+      <div class="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-red-600 via-amber-500 to-red-600"></div>
+      <div class="w-16 h-16 rounded-2xl bg-red-500/15 border border-red-500/40 text-red-400 mx-auto flex items-center justify-center shadow-lg">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div class="space-y-1.5">
+        <span id="license-block-badge" class="inline-block px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-[11px] font-extrabold uppercase tracking-wider text-red-400">ARC Tech • Aviso de Licença</span>
+        <h3 id="license-block-title" class="text-xl font-extrabold text-white tracking-tight">Licença vencida</h3>
+        <p id="license-block-message" class="text-xs text-slate-300 leading-relaxed pt-1"></p>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900/95 border border-slate-800 space-y-1">
+        <div id="license-block-detail" class="text-[11px] font-semibold text-slate-300"></div>
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 pt-1">Suporte & Regularização ARC Tech</div>
+        <div class="text-lg font-extrabold text-emerald-400 font-mono tracking-wide">(19) 98781-9352</div>
+        <div class="text-[11px] text-slate-400">Seus dados estão preservados. Após a regularização o acesso é restaurado automaticamente.</div>
+      </div>
+      <div class="space-y-2.5 pt-1">
+        <a id="license-block-wa" href="#" target="_blank" rel="noopener noreferrer"
+          class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition">
+          <span>Regularizar pelo WhatsApp (19) 98781-9352</span>
+        </a>
+        <button type="button" id="license-block-recheck-btn" onclick="recheckLicenseNow()" class="w-full py-2.5 px-4 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-xs font-bold text-sky-300 transition">
+          Já regularizei — verificar novamente
+        </button>
+        <button type="button" id="license-block-logout-btn" onclick="licenseOverlayLogout()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 transition">
+          Sair do sistema
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GESTÃO SAAS: EDITAR DATA DE VENCIMENTO ==================== -->
+  <div id="saas-expiry-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md erp-card p-5 space-y-4">
+      <div>
+        <h3 class="text-base font-extrabold text-white">Editar data de vencimento</h3>
+        <p class="text-[11px] text-slate-400 mt-0.5">Loja: <strong id="saas-expiry-store-name" class="text-white"></strong> <code id="saas-expiry-store-id" class="text-sky-400"></code></p>
+        <p class="text-[11px] text-slate-400">Vencimento atual: <strong id="saas-expiry-current" class="text-slate-200"></strong></p>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-[11px] font-semibold text-slate-300">Novo vencimento (data e hora)</label>
+        <input type="datetime-local" id="saas-expiry-input" oninput="updateSaasExpiryPreview()" class="erp-input w-full px-3 py-2 text-xs font-semibold" />
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="addSaasExpiryQuick(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200">+1 dia</button>
+          <button type="button" onclick="addSaasExpiryQuick(7)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200">+7 dias</button>
+          <button type="button" onclick="addSaasExpiryQuick(30)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200">+30 dias</button>
+        </div>
+        <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+          <input type="checkbox" id="saas-expiry-lifetime" onchange="updateSaasExpiryPreview()" class="w-4 h-4 accent-sky-500" />
+          <span>Sem vencimento (vitalício / sem limite)</span>
+        </label>
+      </div>
+      <div id="saas-expiry-preview" class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] text-slate-300"></div>
+      <p class="text-[10px] text-slate-500">Somente a validade da licença é alterada. Nenhum dado da loja (produtos, vendas, clientes, usuários) é tocado.</p>
+      <div class="flex gap-2 justify-end">
+        <button type="button" onclick="closeSaasEditExpiryModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button>
+        <button type="button" id="saas-expiry-save-btn" onclick="saveSaasEditExpiry()" class="btn-accent px-4 py-2 text-xs font-bold">Salvar vencimento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GESTÃO SAAS: CONVERTER TESTE EM MENSALIDADE ==================== -->
+  <div id="saas-convert-modal" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md erp-card p-5 space-y-4">
+      <div>
+        <h3 class="text-base font-extrabold text-white">Converter teste em mensalidade</h3>
+        <p class="text-[11px] text-slate-400 mt-0.5">Loja: <strong id="saas-convert-store-name" class="text-white"></strong> <code id="saas-convert-store-id" class="text-sky-400"></code></p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Plano</label>
+          <select id="saas-convert-plan" class="erp-input w-full px-3 py-2 text-xs font-bold">
+            <option value="Básico">Básico</option>
+            <option value="Pro">Pro</option>
+            <option value="Enterprise">Enterprise</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-300 mb-1">Dias de mensalidade</label>
+          <input type="number" id="saas-convert-days" min="1" max="3650" value="30" oninput="updateSaasConvertPreview()" class="erp-input w-full px-3 py-2 text-xs font-bold text-center" />
+        </div>
+      </div>
+      <div id="saas-convert-preview" class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-[11px] text-slate-300"></div>
+      <p class="text-[10px] text-emerald-400/90">A loja já cadastrada é aproveitada: todos os dados, configurações, usuários, produtos, vendas e clientes são preservados. Nada é recadastrado.</p>
+      <div class="flex gap-2 justify-end">
+        <button type="button" onclick="closeSaasConvertModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button>
+        <button type="button" id="saas-convert-confirm-btn" onclick="confirmSaasConvert()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">Converter em mensalidade</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMAÇÃO DE SENHA DO SUPER ADMIN (gravações de licença) ==================== -->
+  <div id="master-auth-modal" class="hidden fixed inset-0 z-[320] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm erp-card p-5 space-y-3">
+      <h3 class="text-base font-extrabold text-white">Confirme sua senha de Super Admin</h3>
+      <p class="text-[11px] text-slate-400">As alterações de licença são validadas no servidor. A senha fica só na memória desta sessão e não é salva.</p>
+      <input type="password" id="master-auth-input" autocomplete="current-password" onkeydown="if(event.key==='Enter'){confirmMasterAuthModal();}" class="erp-input w-full px-3 py-2.5 text-xs" placeholder="Senha do Super Admin" />
+      <div class="flex gap-2 justify-end">
+        <button type="button" onclick="cancelMasterAuthModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button>
+        <button type="button" onclick="confirmMasterAuthModal()" class="btn-accent px-4 py-2 text-xs font-bold">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== HEADER SUPERIOR EXECUTIVO ==================== -->
   <div id="notice-panel" class="hidden fixed z-[85] erp-card shadow-2xl overflow-hidden" style="width: 390px; max-width: calc(100vw - 16px);">
     <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
@@ -936,6 +1042,15 @@
         Ver Todas as Lojas
       </button>
     </div>
+  </div>
+
+  <!-- ==================== AVISO DE LICENÇA (TESTE / VENCIMENTO PRÓXIMO) ==================== -->
+  <div id="license-status-banner" class="hidden px-4 lg:px-7 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b">
+    <div class="flex items-center gap-2 font-semibold">
+      <span id="license-banner-icon">⏳</span>
+      <span id="license-banner-text"></span>
+    </div>
+    <a id="license-banner-wa" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-white/20 text-[11px] font-extrabold text-white transition">Falar com a ARC Tech</a>
   </div>
 
   <!-- ==================== LAYOUT PRINCIPAL ==================== -->
@@ -2067,6 +2182,14 @@
                 <input type="text" id="saas-new-whatsapp" placeholder="(19) 99999-0000" class="erp-input w-full px-3 py-2 text-xs font-mono" />
               </div>
             </div>
+
+            <label class="flex items-start gap-3 p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 cursor-pointer">
+              <input type="checkbox" id="saas-new-trial" onchange="onSaasTrialToggle()" class="mt-0.5 w-4 h-4 accent-sky-500" />
+              <span>
+                <span class="block text-xs font-extrabold text-sky-300">Teste gratuito de 1 dia (24 horas)</span>
+                <span class="block text-[11px] text-slate-400">A loja é criada normalmente e usa o ERP completo por 24h. Ao vencer, o acesso é bloqueado automaticamente (sem apagar dados). Se o cliente gostar, use o botão "Converter" na lista: a mesma loja vira mensalidade, sem recadastrar nada.</span>
+              </span>
+            </label>
 
             <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
               <div class="md:col-span-4">
@@ -3202,7 +3325,7 @@
           if (!saasErr && Array.isArray(saasUsers) && saasUsers.length > 0) {
             const matched = saasUsers[0];
             if (matched.account_status === 'SUSPENDED') {
-              openSubscriptionBlockedModal(matched.store_name || matched.store_id || 'Sua Loja');
+              await showBlockedAtLogin(matched);
               return;
             }
             const rawStoreId = matched.store_id || 'main_store';
@@ -3255,6 +3378,22 @@
             }
           }
 
+          let loginLicense = null;
+          if (LICENSE_ENFORCEMENT_ENABLED && authenticatedUser.role !== 'Super Admin') {
+            loginLicense = await fetchStoreLicense(authenticatedUser.storeId);
+            if (loginLicense && loginLicense.found !== false) {
+              if (!loginLicense.store_name) loginLicense.store_name = authenticatedUser.storeName || '';
+              const loginLicInfo = getTenantLicenseInfo(loginLicense, licenseNowMs());
+              if (loginLicInfo.blocked) {
+                showLicenseBlockOverlay(loginLicense, loginLicInfo, 'login');
+                return;
+              }
+            }
+            licenseState = loginLicense;
+            licenseLastNetCheck = Date.now();
+          }
+          masterAuth = authenticatedUser.role === 'Super Admin' ? { login: authenticatedUser.name, secret: passInput } : null;
+
           loginAttempts = 0;
           const isPlatSuper = String(authenticatedUser.role || '').toLowerCase().includes('super');
 
@@ -3266,6 +3405,7 @@
           appState.store.name = authenticatedUser.storeName === 'Central SaaS • Master Platform' ? 'FOR COMERCE SERVIÇOS E REPAROS' : (authenticatedUser.storeName || 'Eletro Shop');
           loadLocalState();
           applyAuthenticatedSession();
+          try { applyLicenseState(); } catch (eLic) {}
           await pullStateFromSupabase(false);
           logAudit('Login', `${authenticatedUser.name} entrou no sistema`);
           saveState(true);
@@ -3559,7 +3699,8 @@
         }
         const list = saasTenantsCache.length > 0 ? saasTenantsCache : loadSaasTenantsLocalCache();
         sel.innerHTML = list.map(t => {
-          const stIcon = t.account_status === 'SUSPENDED' ? '🔴' : '🟢';
+          const _li = getTenantLicenseInfo(t);
+          const stIcon = _li.blocked ? '🔴' : (_li.isTrial ? '🧪' : '🟢');
           return `<option value="${escapeHtmlStr(t.store_id)}" ${t.store_id === getActiveStoreId() ? 'selected' : ''}>${stIcon} ${escapeHtmlStr(t.store_name)} (${escapeHtmlStr(t.store_id)})</option>`;
         }).join('');
         sel.classList.remove('hidden');
@@ -3622,6 +3763,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
             }
 
             if (dbRows && dbRows.length > 0) {
+              dbRows = await enrichTenantsWithLicense(dbRows, list);
               const mergedMap = new Map();
               dbRows.forEach(r => mergedMap.set(r.store_id, r));
               list.forEach(localItem => {
@@ -3652,7 +3794,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         if (!tbody) return;
 
         const total = list.length;
-        const activeCount = list.filter(t => t.account_status !== 'SUSPENDED').length;
+        const activeCount = list.filter(t => !getTenantLicenseInfo(t).blocked).length;
         const suspendedCount = total - activeCount;
 
         const kpiTotal = document.getElementById('saas-kpi-total');
@@ -3671,10 +3813,15 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
 
         tbody.innerHTML = list.map(t => {
           const isSuspended = t.account_status === 'SUSPENDED';
+          const lic = getTenantLicenseInfo(t);
           const isCurrent = t.store_id === currentActive;
           const expText = t.expires_at
-            ? new Date(t.expires_at).toLocaleDateString('pt-BR')
+            ? (lic.isTrial ? formatLicenseDateTime(lic.expMs) : new Date(t.expires_at).toLocaleDateString('pt-BR'))
             : 'Vitalício / Sem limite';
+          const expSub = !lic.hasExpiry ? ''
+            : (lic.expired
+              ? '<div class="text-[10px] text-red-400 font-bold">vencida</div>'
+              : `<div class="text-[10px] text-slate-400 font-medium">faltam ${formatLicenseRemaining(lic.msLeft)}</div>`);
 
           return `
             <tr class="hover:bg-slate-800/40 ${isCurrent ? 'bg-emerald-500/10' : ''}">
@@ -3686,23 +3833,32 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
                 <div class="text-[11px] font-mono text-sky-400">${escapeHtmlStr(t.store_id)}</div>
               </td>
               <td class="py-3 px-3">
-                <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-bold">Plano ${escapeHtmlStr(t.plan_type || 'Pro')}</span>
+                <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-bold">Plano ${escapeHtmlStr(t.plan_type || 'Pro')}</span>${lic.isTrial ? ' <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 text-[10px] font-bold">TESTE 24h</span>' : ''}
                 <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtmlStr(t.owner_whatsapp || 'Sem WhatsApp')}</div>
               </td>
-              <td class="py-3 px-3 text-slate-300 font-semibold">${expText}</td>
+              <td class="py-3 px-3 text-slate-300 font-semibold">${expText}${expSub}</td>
               <td class="py-3 px-3 text-center">
-                ${isSuspended
-                  ? '<span class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-400 text-[10px] font-extrabold">BLOQUEADA</span>'
-                  : '<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-extrabold">ATIVA</span>'}
+                ${lic.expired
+                  ? '<span class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-400 text-[10px] font-extrabold">VENCIDA</span>'
+                  : (isSuspended
+                    ? '<span class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-red-400 text-[10px] font-extrabold">BLOQUEADA</span>'
+                    : (lic.isTrial
+                      ? '<span class="px-2.5 py-1 rounded-full bg-violet-500/15 border border-violet-500/35 text-violet-300 text-[10px] font-extrabold">EM TESTE</span>'
+                      : '<span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 text-[10px] font-extrabold">ATIVA</span>'))}
               </td>
               <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
                 <button type="button" onclick="accessSaasStoreFromTable('${escapeHtmlStr(t.store_id)}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 text-[11px] font-extrabold transition">
                   Acessar Loja
                 </button>
-                <button type="button" onclick="renewSaasTenantDays('${escapeHtmlStr(t.store_id)}', 30)" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-[11px] font-bold transition">+30d</button>
-                ${isSuspended
+                ${lic.isTrial
+                  ? `<button type="button" onclick="openSaasConvertModal('${escapeHtmlStr(t.store_id)}')" class="px-2.5 py-1 rounded-lg bg-violet-500 hover:bg-violet-400 text-white text-[11px] font-extrabold transition">Converter</button>`
+                  : `<button type="button" onclick="renewSaasTenantDays('${escapeHtmlStr(t.store_id)}', 30)" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-[11px] font-bold transition">+30d</button>`}
+                <button type="button" onclick="openSaasEditExpiryModal('${escapeHtmlStr(t.store_id)}')" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-bold transition">Vencimento</button>
+                ${lic.expired
+                  ? `<button type="button" onclick="openSaasEditExpiryModal('${escapeHtmlStr(t.store_id)}', { suggestDays: 30 })" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold transition">Liberar</button>`
+                  : (isSuspended
                   ? `<button type="button" onclick="toggleSaasTenantStatus('${escapeHtmlStr(t.store_id)}', 'ACTIVE')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold transition">Liberar</button>`
-                  : `<button type="button" onclick="toggleSaasTenantStatus('${escapeHtmlStr(t.store_id)}', 'SUSPENDED')" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-[11px] font-bold transition">Bloquear</button>`}
+                  : `<button type="button" onclick="toggleSaasTenantStatus('${escapeHtmlStr(t.store_id)}', 'SUSPENDED')" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-[11px] font-bold transition">Bloquear</button>`)}
               </td>
             </tr>
           `;
@@ -3723,7 +3879,8 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         const storeId = (document.getElementById('saas-new-store-id')?.value || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
         const storeName = (document.getElementById('saas-new-store-name')?.value || '').trim();
         const planType = document.getElementById('saas-new-plan')?.value || 'Pro';
-        const days = Math.max(1, parseInt(document.getElementById('saas-new-days')?.value || '30', 10));
+        const trialMode = !!document.getElementById('saas-new-trial')?.checked;
+        const days = trialMode ? 1 : Math.max(1, parseInt(document.getElementById('saas-new-days')?.value || '30', 10));
         const whatsapp = (document.getElementById('saas-new-whatsapp')?.value || '').trim();
         const adminUser = (document.getElementById('saas-admin-username')?.value || '').trim();
         const adminEmail = (document.getElementById('saas-admin-email')?.value || '').trim();
@@ -3731,6 +3888,20 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
 
         if (!storeId || !storeName || !adminUser || adminPass.length < 6) {
           return showToast('Preencha ID da loja, Nome Fantasia, Usuário Master Admin e senha (mín. 6 dígitos).', true);
+        }
+
+        if (trialMode) {
+          /* Proteção: teste gratuito só para loja NOVA (nunca sobrescreve a validade de uma loja já existente). */
+          let alreadyExists = !!findTenantInCache(storeId);
+          if (!alreadyExists && supabaseClient) {
+            try {
+              const { data: exRows } = await supabaseClient.rpc('erp_list_saas_tenants');
+              if (Array.isArray(exRows) && exRows.some(r => r.store_id === storeId)) alreadyExists = true;
+            } catch (eEx) {}
+          }
+          if (alreadyExists) {
+            return showToast('Esse ID de loja já existe. O teste gratuito só pode ser usado ao cadastrar uma loja NOVA.', true);
+          }
         }
 
         const btn = document.getElementById('saas-create-btn');
@@ -3742,9 +3913,21 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
         let savedInCloud = false;
         let cloudMsg = '';
+        let trialAdminOk = false;
 
         try {
           if (supabaseClient) {
+            const adm = await createStoreViaAdminRpc({ storeId, storeName, plan: planType, days, whatsapp, trial: trialMode, adminUser, adminEmail, adminPass });
+            if (adm.ok) {
+              savedInCloud = true;
+              trialAdminOk = true;
+            } else if (adm.cancelled) {
+              return showToast('Cadastro cancelado: senha do Super Admin não informada.', true);
+            } else {
+              return showToast('Não foi possível cadastrar a loja: ' + adm.error + (adm.missing ? ' Rode o arquivo migracao_licencas_arc_tech.sql e tente de novo.' : ''), true);
+            }
+          }
+          if (supabaseClient && !savedInCloud) {
             try {
               const { error: rpcErr } = await supabaseClient.rpc('erp_create_saas_tenant', {
                 p_store_id: storeId,
@@ -3819,6 +4002,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
             }
           }
 
+          const trialFlagSaved = trialAdminOk;
           const currentCache = loadSaasTenantsLocalCache();
           const idx = currentCache.findIndex(x => x.store_id === storeId);
           const newEntry = {
@@ -3827,14 +4011,16 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
             plan_type: planType,
             account_status: 'ACTIVE',
             expires_at: expiresAt,
-            owner_whatsapp: whatsapp
+            owner_whatsapp: whatsapp,
+            license_type: trialMode ? 'TRIAL' : 'PAID',
+            trial_started_at: trialMode ? new Date().toISOString() : null
           };
           if (idx >= 0) currentCache[idx] = newEntry;
           else currentCache.push(newEntry);
           saveSaasTenantsLocalCache(currentCache);
 
           if (savedInCloud) {
-            showToast(`Loja "${storeName}" (${storeId}) cadastrada na nuvem com Master Admin "${adminUser}"!`);
+            showToast(`Loja "${storeName}" (${storeId}) cadastrada na nuvem com Master Admin "${adminUser}"!` + (trialMode ? (trialFlagSaved ? ' Teste gratuito de 24h ativo.' : ' Teste de 24h ativo (rode a migração SQL de licenças para registrar o tipo "teste" na nuvem).') : ''));
           } else {
             showToast(`Loja "${storeName}" registrada! Para sincronizar no Supabase, clique em "Copiar SQL Permissão RLS". (${cloudMsg})`, true);
           }
@@ -3845,6 +4031,8 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
           document.getElementById('saas-admin-username').value = '';
           document.getElementById('saas-admin-email').value = '';
           document.getElementById('saas-admin-password').value = '';
+          const trialCbReset = document.getElementById('saas-new-trial');
+          if (trialCbReset && trialCbReset.checked) { trialCbReset.checked = false; onSaasTrialToggle(); }
 
           await syncSaasTenantsFromSupabase();
         } catch (err) {
@@ -3886,6 +4074,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         showToast(newStatus === 'SUSPENDED'
           ? `Acesso da loja "${storeId}" BLOQUEADO por falta de pagamento.`
           : `Acesso da loja "${storeId}" LIBERADO com sucesso!`);
+        await persistLegacyLicenseChange(storeId, { account_status: newStatus });
       }
 
       async function renewSaasTenantDays(storeId, extraDays) {
@@ -3911,7 +4100,640 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         }
 
         showToast(`Assinatura da loja "${storeId}" renovada por +${extraDays} dias!`);
+        await persistLegacyLicenseChange(storeId, { expires_at: newExpiry, account_status: 'ACTIVE' });
       }
+
+      /* ==================== LICENÇAS SAAS: TESTE GRÁTIS • CONVERSÃO • VENCIMENTO • BLOQUEIO AUTOMÁTICO ==================== */
+      /* Chave de emergência: mude para false para desligar SOMENTE o bloqueio automático por data (não apaga nada). */
+      const LICENSE_ENFORCEMENT_ENABLED = true;
+      const LICENSE_WARN_DAYS = 5;
+      const LICENSE_SUPPORT_WA = '5519987819352';
+
+      let licenseState = null;
+      let licenseServerOffsetMs = 0;
+      let licenseLastNetCheck = 0;
+      let licenseChecking = false;
+      let licenseOverlayMode = '';
+      let licenseOverlayStoreId = '';
+      let saasExpiryCtx = null;
+      let saasConvertCtx = null;
+
+      function licenseNowMs() {
+        return Date.now() + (licenseServerOffsetMs || 0);
+      }
+
+      /* Calcula o estado de acesso a partir de status + validade (função pura). */
+      function getTenantLicenseInfo(t, nowMs) {
+        const now = typeof nowMs === 'number' ? nowMs : Date.now();
+        const status = String((t && t.account_status) || 'ACTIVE').toUpperCase();
+        const expMs = t && t.expires_at ? Date.parse(t.expires_at) : NaN;
+        const hasExpiry = !isNaN(expMs);
+        const isTrial = String((t && t.license_type) || '').toUpperCase() === 'TRIAL';
+        const suspended = status === 'SUSPENDED';
+        const expired = hasExpiry && expMs <= now;
+        return {
+          isTrial,
+          suspended,
+          expired,
+          hasExpiry,
+          expMs: hasExpiry ? expMs : null,
+          msLeft: hasExpiry ? expMs - now : null,
+          blocked: suspended || expired,
+          reason: expired ? 'EXPIRED' : (suspended ? 'SUSPENDED' : '')
+        };
+      }
+
+      function formatLicenseRemaining(ms) {
+        if (ms <= 0) return '0 min';
+        const totalMin = Math.ceil(ms / 60000);
+        const d = Math.floor(totalMin / 1440);
+        const h = Math.floor((totalMin % 1440) / 60);
+        const m = totalMin % 60;
+        if (totalMin >= 2880) return `${d} dia${d > 1 ? 's' : ''}${h > 0 ? ` e ${h}h` : ''}`;
+        const hh = Math.floor(totalMin / 60);
+        if (hh > 0) return `${hh}h${m > 0 ? ' ' + String(m).padStart(2, '0') + 'min' : ''}`;
+        if (h > 0) return `${h}h${m > 0 ? ' ' + String(m).padStart(2, '0') + 'min' : ''}`;
+        return `${m} min`;
+      }
+
+      function formatLicenseDateTime(ms) {
+        try {
+          return new Date(ms).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+        } catch (e) {
+          return new Date(ms).toISOString();
+        }
+      }
+
+      function toLocalInputValue(ms) {
+        const d = new Date(ms);
+        const p = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+
+      function findTenantInCache(storeId) {
+        const list = loadSaasTenantsLocalCache();
+        return list.find(t => t.store_id === storeId) || null;
+      }
+
+      /* Completa as linhas vindas do banco com campos de licença guardados localmente (só se o banco ainda não os devolver). */
+      async function enrichTenantsWithLicense(dbRows, localList) {
+        const localMap = new Map((localList || []).map(x => [x.store_id, x]));
+        return dbRows.map(r => {
+          const merged = { ...r };
+          const loc = localMap.get(r.store_id);
+          if (merged.license_type == null) merged.license_type = (loc && loc.license_type) || 'PAID';
+          if (merged.trial_started_at == null && loc && loc.trial_started_at) merged.trial_started_at = loc.trial_started_at;
+          if (merged.converted_at == null && loc && loc.converted_at) merged.converted_at = loc.converted_at;
+          return merged;
+        });
+      }
+
+      /* ---------- Autenticação do Super Admin para gravar licenças (conferida no SERVIDOR) ---------- */
+      let masterAuth = null;
+      let masterAuthResolver = null;
+
+      function requireMasterAuth() {
+        if (masterAuth && masterAuth.secret) return Promise.resolve(masterAuth);
+        return new Promise(resolve => {
+          const modal = document.getElementById('master-auth-modal');
+          const input = document.getElementById('master-auth-input');
+          if (!modal || !input) return resolve(null);
+          masterAuthResolver = resolve;
+          input.value = '';
+          modal.classList.remove('hidden');
+          setTimeout(() => input.focus(), 50);
+        });
+      }
+
+      function confirmMasterAuthModal() {
+        const input = document.getElementById('master-auth-input');
+        const secret = (input && input.value) || '';
+        if (!secret) return showToast('Digite a senha do Super Admin.', true);
+        masterAuth = { login: currentUser ? currentUser.name : '', secret };
+        document.getElementById('master-auth-modal').classList.add('hidden');
+        input.value = '';
+        const r = masterAuthResolver; masterAuthResolver = null;
+        if (r) r(masterAuth);
+      }
+
+      function cancelMasterAuthModal() {
+        document.getElementById('master-auth-modal')?.classList.add('hidden');
+        const input = document.getElementById('master-auth-input');
+        if (input) input.value = '';
+        const r = masterAuthResolver; masterAuthResolver = null;
+        if (r) r(null);
+      }
+
+      function classifyLicenseRpcError(error, res) {
+        const msg = String((error && error.message) || error || '');
+        if (msg.includes('NOT_SUPER_ADMIN')) {
+          masterAuth = null;
+          res.error = 'Senha do Super Admin incorreta.';
+        } else if (msg.includes('STORE_EXISTS')) {
+          res.exists = true;
+          res.error = 'Já existe uma loja com esse ID.';
+        } else if (msg.includes('USERNAME_EXISTS')) {
+          res.error = 'Esse usuário já existe em outra loja. Escolha outro nome de usuário Master Admin.';
+        } else if (msg.includes('EMAIL_EXISTS')) {
+          res.error = 'Esse e-mail já está em uso. Use outro.';
+        } else if ((error && error.code === 'PGRST202') || /could not find the function|does not exist/i.test(msg)) {
+          res.missing = true;
+          res.error = 'Migração SQL de licenças ainda não aplicada no Supabase.';
+        } else {
+          res.error = msg || 'Falha ao gravar na nuvem.';
+        }
+      }
+
+      /*
+       * Grava campos de licença na nuvem pela RPC segura erp_admin_set_license (confere a senha do Super Admin
+       * no servidor e altera SOMENTE vencimento/tipo/status/plano). Só retorna ok quando a nuvem confirma.
+       */
+      async function persistTenantLicense(storeId, f) {
+        const res = { ok: false, cancelled: false, missing: false, exists: false, error: '' };
+        if (!supabaseClient) {
+          res.error = 'Sem conexão com a nuvem.';
+          return res;
+        }
+        const auth = await requireMasterAuth();
+        if (!auth) {
+          res.cancelled = true;
+          res.error = 'Operação cancelada (senha do Super Admin não informada).';
+          return res;
+        }
+        const clearExpiry = f.expires_at === null;
+        const hasExpiry = typeof f.expires_at === 'string';
+        try {
+          const { data, error } = await supabaseClient.rpc('erp_admin_set_license', {
+            p_admin_login: auth.login,
+            p_admin_password: auth.secret,
+            p_store_id: storeId,
+            p_expires_at: hasExpiry ? f.expires_at : null,
+            p_clear_expiry: clearExpiry,
+            p_license_type: f.license_type || null,
+            p_account_status: f.account_status || null,
+            p_plan_type: f.plan_type || null
+          });
+          if (!error && data && data.ok === true) {
+            res.ok = true;
+            return res;
+          }
+          if (error) classifyLicenseRpcError(error, res);
+          else res.error = (data && data.error === 'store_not_found') ? 'Loja não encontrada no banco.' : 'A nuvem não confirmou a gravação.';
+        } catch (e) {
+          classifyLicenseRpcError(e, res);
+        }
+        return res;
+      }
+
+      /* Mesmo caminho seguro, usado pelos botões antigos (Bloquear/Liberar/+30d), que antes não gravavam na nuvem. */
+      async function persistLegacyLicenseChange(storeId, fields) {
+        try {
+          const r = await persistTenantLicense(storeId, fields);
+          if (!r.ok) {
+            showToast('Atenção: a alteração NÃO foi gravada na nuvem (' + r.error + '). Ao atualizar a lista ela pode voltar ao valor anterior.', true);
+          }
+        } catch (e) {}
+      }
+
+      /* Cadastro de loja nova direto no banco (tenant + Master Admin) pela RPC segura erp_admin_create_store. */
+      async function createStoreViaAdminRpc(p) {
+        const res = { ok: false, cancelled: false, missing: false, exists: false, error: '' };
+        const auth = await requireMasterAuth();
+        if (!auth) {
+          res.cancelled = true;
+          return res;
+        }
+        try {
+          const { data, error } = await supabaseClient.rpc('erp_admin_create_store', {
+            p_admin_login: auth.login,
+            p_admin_password: auth.secret,
+            p_store_id: p.storeId,
+            p_store_name: p.storeName,
+            p_plan_type: p.plan,
+            p_days: p.days,
+            p_owner_whatsapp: p.whatsapp,
+            p_license_type: p.trial ? 'TRIAL' : 'PAID',
+            p_new_username: p.adminUser,
+            p_new_email: p.adminEmail || '',
+            p_new_password: p.adminPass
+          });
+          if (!error && data && data.ok === true) {
+            res.ok = true;
+            return res;
+          }
+          if (error) classifyLicenseRpcError(error, res);
+          else res.error = 'A nuvem não confirmou o cadastro.';
+        } catch (e) {
+          classifyLicenseRpcError(e, res);
+        }
+        return res;
+      }
+
+      /* Login de loja bloqueada: mostra a tela de licença (teste encerrado / vencida / pendência); se não der, o modal antigo. */
+      async function showBlockedAtLogin(matched) {
+        try {
+          if (LICENSE_ENFORCEMENT_ENABLED) {
+            const lic = await fetchStoreLicense(matched.store_id);
+            if (lic && lic.found !== false) {
+              if (!lic.store_name) lic.store_name = matched.store_name || '';
+              const info = getTenantLicenseInfo(lic, licenseNowMs());
+              if (info.blocked) {
+                showLicenseBlockOverlay(lic, info, 'login');
+                return;
+              }
+            }
+          }
+        } catch (e) {}
+        openSubscriptionBlockedModal(matched.store_name || matched.store_id || 'Sua Loja');
+      }
+
+      function applyLicenseFieldsToLocalCache(storeId, fields) {
+        const list = loadSaasTenantsLocalCache();
+        const found = list.find(t => t.store_id === storeId);
+        if (found) Object.assign(found, fields);
+        saveSaasTenantsLocalCache(list);
+        renderSaasTenantsTable(list);
+        renderSuperAdminStoreSwitcher();
+        updateSuperAdminSupportBanner();
+      }
+
+      /* ---------- 1) Cadastro com teste gratuito de 24h ---------- */
+      function onSaasTrialToggle() {
+        const cb = document.getElementById('saas-new-trial');
+        const days = document.getElementById('saas-new-days');
+        if (!cb || !days) return;
+        if (cb.checked) {
+          days.dataset.prev = days.value;
+          days.value = 1;
+          days.disabled = true;
+        } else {
+          days.disabled = false;
+          if (days.dataset.prev) days.value = days.dataset.prev;
+        }
+      }
+
+      /* ---------- 4) Editar data de vencimento ---------- */
+      function openSaasEditExpiryModal(storeId, opts) {
+        if (!canManageSaasPlatform()) return showToast('Acesso restrito ao Super Admin da plataforma.', true);
+        const t = findTenantInCache(storeId);
+        if (!t) return showToast('Loja não encontrada na lista. Clique em "Atualizar Lojas".', true);
+        const suggestDays = opts && opts.suggestDays ? opts.suggestDays : 0;
+        saasExpiryCtx = { storeId };
+        document.getElementById('saas-expiry-store-name').textContent = t.store_name || storeId;
+        document.getElementById('saas-expiry-store-id').textContent = storeId;
+        const info = getTenantLicenseInfo(t);
+        document.getElementById('saas-expiry-current').textContent = info.hasExpiry ? formatLicenseDateTime(info.expMs) : 'Vitalício / Sem limite';
+        const input = document.getElementById('saas-expiry-input');
+        const life = document.getElementById('saas-expiry-lifetime');
+        if (suggestDays) {
+          input.value = toLocalInputValue(Date.now() + suggestDays * 86400000);
+          life.checked = false;
+        } else if (info.hasExpiry) {
+          input.value = toLocalInputValue(info.expMs);
+          life.checked = false;
+        } else {
+          input.value = toLocalInputValue(Date.now() + 30 * 86400000);
+          life.checked = true;
+        }
+        updateSaasExpiryPreview();
+        document.getElementById('saas-expiry-modal').classList.remove('hidden');
+      }
+
+      function closeSaasEditExpiryModal() {
+        document.getElementById('saas-expiry-modal')?.classList.add('hidden');
+        saasExpiryCtx = null;
+      }
+
+      function addSaasExpiryQuick(days) {
+        const input = document.getElementById('saas-expiry-input');
+        const life = document.getElementById('saas-expiry-lifetime');
+        if (!input) return;
+        const cur = input.value ? new Date(input.value).getTime() : NaN;
+        const base = !isNaN(cur) && cur > Date.now() ? cur : Date.now();
+        input.value = toLocalInputValue(base + days * 86400000);
+        if (life) life.checked = false;
+        updateSaasExpiryPreview();
+      }
+
+      function updateSaasExpiryPreview() {
+        const box = document.getElementById('saas-expiry-preview');
+        const input = document.getElementById('saas-expiry-input');
+        const life = document.getElementById('saas-expiry-lifetime');
+        if (!box || !input || !life) return;
+        input.disabled = life.checked;
+        if (life.checked) {
+          box.innerHTML = 'Resultado: <strong class="text-emerald-400">ATIVA</strong> sem data de vencimento.';
+          return;
+        }
+        const ms = input.value ? new Date(input.value).getTime() : NaN;
+        if (isNaN(ms)) {
+          box.innerHTML = '<span class="text-amber-400">Informe uma data e hora válidas.</span>';
+          return;
+        }
+        if (ms <= Date.now()) {
+          box.innerHTML = 'Resultado: <strong class="text-red-400">BLOQUEADA</strong> imediatamente (data já passou). Os dados são mantidos.';
+        } else {
+          box.innerHTML = `Resultado: <strong class="text-emerald-400">ATIVA</strong> por mais <strong class="text-white">${formatLicenseRemaining(ms - Date.now())}</strong> (até ${formatLicenseDateTime(ms)}). Se a loja estava bloqueada, o acesso é restaurado.`;
+        }
+      }
+
+      async function saveSaasEditExpiry() {
+        if (!canManageSaasPlatform() || !saasExpiryCtx) return;
+        const storeId = saasExpiryCtx.storeId;
+        const life = document.getElementById('saas-expiry-lifetime').checked;
+        const raw = document.getElementById('saas-expiry-input').value;
+        let iso = null;
+        if (!life) {
+          const ms = raw ? new Date(raw).getTime() : NaN;
+          if (isNaN(ms)) return showToast('Informe uma data e hora válidas.', true);
+          iso = new Date(ms).toISOString();
+          if (ms <= Date.now() && !window.confirm('A data escolhida já passou: a loja será BLOQUEADA agora (os dados continuam salvos). Continuar?')) return;
+        }
+        const willBlock = iso !== null && Date.parse(iso) <= Date.now();
+        const newStatus = willBlock ? 'SUSPENDED' : 'ACTIVE';
+        const btn = document.getElementById('saas-expiry-save-btn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
+        try {
+          const r = await persistTenantLicense(storeId, { expires_at: iso, account_status: newStatus });
+          if (!r.ok) {
+            return showToast('Não foi possível gravar na nuvem. Nada foi alterado. ' + (r.error || ''), true);
+          }
+          applyLicenseFieldsToLocalCache(storeId, { expires_at: iso, account_status: newStatus });
+          closeSaasEditExpiryModal();
+          showToast(life
+            ? `Loja "${storeId}" agora sem vencimento (ATIVA).`
+            : (willBlock ? `Vencimento de "${storeId}" atualizado. Loja BLOQUEADA (data passada).` : `Vencimento de "${storeId}" atualizado para ${formatLicenseDateTime(Date.parse(iso))}. Loja ATIVA.`));
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Salvar vencimento'; }
+        }
+      }
+
+      /* ---------- 2) Converter teste em mensalidade (preserva 100% dos dados) ---------- */
+      function openSaasConvertModal(storeId) {
+        if (!canManageSaasPlatform()) return showToast('Acesso restrito ao Super Admin da plataforma.', true);
+        const t = findTenantInCache(storeId);
+        if (!t) return showToast('Loja não encontrada na lista. Clique em "Atualizar Lojas".', true);
+        saasConvertCtx = { storeId };
+        document.getElementById('saas-convert-store-name').textContent = t.store_name || storeId;
+        document.getElementById('saas-convert-store-id').textContent = storeId;
+        const planSel = document.getElementById('saas-convert-plan');
+        if (planSel) planSel.value = ['Básico', 'Pro', 'Enterprise'].includes(t.plan_type) ? t.plan_type : 'Pro';
+        document.getElementById('saas-convert-days').value = 30;
+        updateSaasConvertPreview();
+        document.getElementById('saas-convert-modal').classList.remove('hidden');
+      }
+
+      function closeSaasConvertModal() {
+        document.getElementById('saas-convert-modal')?.classList.add('hidden');
+        saasConvertCtx = null;
+      }
+
+      function updateSaasConvertPreview() {
+        const box = document.getElementById('saas-convert-preview');
+        if (!box) return;
+        const days = Math.max(1, parseInt(document.getElementById('saas-convert-days')?.value || '30', 10) || 30);
+        const ms = Date.now() + days * 86400000;
+        box.innerHTML = `Nova mensalidade válida até <strong class="text-white">${formatLicenseDateTime(ms)}</strong> (${days} dia${days > 1 ? 's' : ''}). Status: <strong class="text-emerald-400">ATIVA</strong>.`;
+      }
+
+      async function confirmSaasConvert() {
+        if (!canManageSaasPlatform() || !saasConvertCtx) return;
+        const storeId = saasConvertCtx.storeId;
+        const days = Math.max(1, parseInt(document.getElementById('saas-convert-days')?.value || '30', 10) || 30);
+        const plan = document.getElementById('saas-convert-plan')?.value || 'Pro';
+        const iso = new Date(Date.now() + days * 86400000).toISOString();
+        const btn = document.getElementById('saas-convert-confirm-btn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Convertendo...'; }
+        try {
+          const r = await persistTenantLicense(storeId, { expires_at: iso, account_status: 'ACTIVE', license_type: 'PAID', plan_type: plan, converted: true });
+          if (!r.ok) {
+            return showToast('Não foi possível gravar na nuvem. Nada foi alterado. ' + (r.error || ''), true);
+          }
+          applyLicenseFieldsToLocalCache(storeId, { expires_at: iso, account_status: 'ACTIVE', license_type: 'PAID', plan_type: plan, converted_at: new Date().toISOString() });
+          closeSaasConvertModal();
+          showToast(`Loja "${storeId}" convertida em mensalidade (${plan}) até ${formatLicenseDateTime(Date.parse(iso))}. Todos os dados foram preservados.`);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Converter em mensalidade'; }
+        }
+      }
+
+      /* ---------- 3) Verificação de licença no lado da loja + bloqueio automático ---------- */
+      function normalizeLicense(storeId, d, source) {
+        const sn = d.server_now ? Date.parse(d.server_now) : NaN;
+        return {
+          store_id: storeId,
+          found: d.found !== false,
+          store_name: d.store_name || '',
+          plan_type: d.plan_type || '',
+          account_status: String(d.account_status || 'ACTIVE').toUpperCase(),
+          expires_at: d.expires_at || null,
+          license_type: String(d.license_type || 'PAID').toUpperCase(),
+          source,
+          serverNowMs: sn
+        };
+      }
+
+      /* Retorna a licença da loja, ou null se não foi possível consultar (nesse caso o estado anterior é mantido). */
+      async function fetchStoreLicense(storeId) {
+        if (!storeId) return null;
+        if (supabaseClient) {
+          try {
+            const { data, error } = await supabaseClient.rpc('erp_get_store_license', { p_store_id: storeId });
+            if (!error && data && typeof data === 'object') {
+              const d = Array.isArray(data) ? data[0] : data;
+              if (d) {
+                const lic = normalizeLicense(storeId, d, 'rpc');
+                if (!isNaN(lic.serverNowMs)) licenseServerOffsetMs = lic.serverNowMs - Date.now();
+                return lic;
+              }
+            }
+          } catch (e) {}
+          try {
+            const { data, error } = await supabaseClient.rpc('erp_list_saas_tenants');
+            if (!error && Array.isArray(data)) {
+              const row = data.find(x => x.store_id === storeId);
+              if (row) return normalizeLicense(storeId, row, 'list');
+              return { store_id: storeId, found: false, account_status: 'ACTIVE', expires_at: null, license_type: 'PAID', source: 'list', serverNowMs: NaN };
+            }
+          } catch (e) {}
+        }
+        const cached = findTenantInCache(storeId);
+        if (cached) return normalizeLicense(storeId, cached, 'cache');
+        return null;
+      }
+
+      function buildLicenseWaLink(lic, info) {
+        const nome = lic.store_name || lic.store_id || 'Cliente';
+        let text;
+        if (info && info.isTrial && !info.blocked) text = `Olá ARC Tech! Estou testando o sistema na loja "${nome}" e quero contratar a mensalidade.`;
+        else if (info && info.blocked) text = `Olá ARC Tech! O sistema da loja "${nome}" está bloqueado (licença vencida/pendente) e quero regularizar para recuperar o acesso.`;
+        else text = `Olá ARC Tech! Quero renovar a mensalidade da loja "${nome}".`;
+        return `https://wa.me/${LICENSE_SUPPORT_WA}?text=${encodeURIComponent(text)}`;
+      }
+
+      function showLicenseBlockOverlay(lic, info, mode) {
+        const el = document.getElementById('license-block-overlay');
+        if (!el) return;
+        licenseOverlayMode = mode;
+        licenseOverlayStoreId = lic.store_id;
+        const nome = lic.store_name || lic.store_id || 'Sua loja';
+        const when = info.expMs ? formatLicenseDateTime(info.expMs) : '';
+        let badge = 'ARC Tech • Aviso de Licença';
+        let title;
+        let msg;
+        if (info.reason === 'EXPIRED' && info.isTrial) {
+          badge = 'Teste gratuito encerrado';
+          title = 'Seu período de teste terminou';
+          msg = `O teste gratuito da loja ${nome} terminou em ${when}. Para continuar usando o ARC Tech, contrate a mensalidade. Todos os seus dados estão preservados e o acesso volta assim que a assinatura for ativada.`;
+        } else if (info.reason === 'EXPIRED') {
+          badge = 'Licença vencida';
+          title = 'Mensalidade vencida';
+          msg = `A licença da loja ${nome} venceu em ${when}. Regularize o pagamento para recuperar o acesso. Nenhum dado foi perdido.`;
+        } else {
+          badge = 'Pendência de pagamento';
+          title = 'Acesso suspenso por pendência';
+          msg = `O acesso da loja ${nome} está suspenso por pendência na assinatura. Regularize para recuperar o acesso. Nenhum dado foi perdido.`;
+        }
+        document.getElementById('license-block-badge').textContent = badge;
+        document.getElementById('license-block-title').textContent = title;
+        document.getElementById('license-block-message').textContent = msg;
+        document.getElementById('license-block-detail').textContent = when ? `Loja: ${nome} • Vencimento: ${when}` : `Loja: ${nome}`;
+        document.getElementById('license-block-wa').href = buildLicenseWaLink(lic, info);
+        document.getElementById('license-block-logout-btn').textContent = mode === 'login' ? 'Voltar ao login' : 'Sair do sistema';
+        el.classList.remove('hidden');
+      }
+
+      function hideLicenseBlockOverlay() {
+        document.getElementById('license-block-overlay')?.classList.add('hidden');
+        licenseOverlayMode = '';
+        licenseOverlayStoreId = '';
+      }
+
+      function licenseOverlayLogout() {
+        const wasSession = licenseOverlayMode === 'session';
+        hideLicenseBlockOverlay();
+        if (wasSession && currentUser) logoutSession();
+      }
+
+      async function recheckLicenseNow() {
+        const btn = document.getElementById('license-block-recheck-btn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Verificando...'; }
+        try {
+          if (licenseOverlayMode === 'login' || !currentUser) {
+            const lic = await fetchStoreLicense(licenseOverlayStoreId);
+            const info = lic && lic.found !== false ? getTenantLicenseInfo(lic, licenseNowMs()) : null;
+            if (lic && info && !info.blocked) {
+              hideLicenseBlockOverlay();
+              showToast('Acesso liberado! Entre com seu usuário e senha.');
+            } else {
+              showToast('A licença ainda consta como vencida/pendente.', true);
+            }
+          } else {
+            licenseChecking = false;
+            await checkStoreLicense();
+            if (licenseOverlayMode) showToast('A licença ainda consta como vencida/pendente.', true);
+            else showToast('Acesso restaurado!');
+          }
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Já regularizei — verificar novamente'; }
+        }
+      }
+
+      function renderLicenseBanner(lic, info) {
+        const el = document.getElementById('license-status-banner');
+        if (!el) return;
+        if (!lic || !info || !info.hasExpiry || info.blocked) {
+          el.classList.add('hidden');
+          return;
+        }
+        const daysLeft = info.msLeft / 86400000;
+        let text = '';
+        let tone = '';
+        let icon = '⏳';
+        if (info.isTrial) {
+          const urgent = info.msLeft <= 2 * 3600000;
+          tone = urgent ? 'bg-red-500/15 border-red-500/40 text-red-200' : 'bg-sky-500/15 border-sky-500/35 text-sky-200';
+          icon = urgent ? '⚠️' : '🧪';
+          text = `Teste gratuito ativo — termina em ${formatLicenseRemaining(info.msLeft)} (${formatLicenseDateTime(info.expMs)}). Gostou? Contrate a mensalidade e continue sem perder nenhum dado.`;
+        } else if (daysLeft <= LICENSE_WARN_DAYS) {
+          const urgent = daysLeft <= 1;
+          tone = urgent ? 'bg-red-500/15 border-red-500/40 text-red-200' : 'bg-amber-500/15 border-amber-500/35 text-amber-200';
+          icon = urgent ? '⚠️' : '⏰';
+          text = `Sua mensalidade vence em ${formatLicenseRemaining(info.msLeft)} (${formatLicenseDateTime(info.expMs)}). Regularize para evitar o bloqueio do acesso.`;
+        } else {
+          el.classList.add('hidden');
+          return;
+        }
+        el.className = 'px-4 lg:px-7 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b ' + tone;
+        document.getElementById('license-banner-icon').textContent = icon;
+        document.getElementById('license-banner-text').textContent = text;
+        document.getElementById('license-banner-wa').href = buildLicenseWaLink(lic, info);
+        el.classList.remove('hidden');
+      }
+
+      function applyLicenseState() {
+        if (!LICENSE_ENFORCEMENT_ENABLED) {
+          renderLicenseBanner(null);
+          return;
+        }
+        if (!currentUser || canManageSaasPlatform() || !licenseState || licenseState.found === false) {
+          renderLicenseBanner(null);
+          if (licenseOverlayMode === 'session') hideLicenseBlockOverlay();
+          return;
+        }
+        const info = getTenantLicenseInfo(licenseState, licenseNowMs());
+        if (info.blocked) {
+          renderLicenseBanner(null);
+          showLicenseBlockOverlay(licenseState, info, 'session');
+        } else {
+          if (licenseOverlayMode === 'session') hideLicenseBlockOverlay();
+          renderLicenseBanner(licenseState, info);
+        }
+      }
+
+      async function checkStoreLicense() {
+        if (!LICENSE_ENFORCEMENT_ENABLED) return;
+        if (!currentUser || canManageSaasPlatform()) return;
+        if (licenseChecking) return;
+        licenseChecking = true;
+        try {
+          const lic = await fetchStoreLicense(currentUser.storeId || getActiveStoreId());
+          if (lic) {
+            if (!lic.store_name) lic.store_name = currentUser.storeName || '';
+            licenseState = lic;
+          }
+          licenseLastNetCheck = Date.now();
+        } finally {
+          licenseChecking = false;
+        }
+        applyLicenseState();
+      }
+
+      async function licenseTick() {
+        try {
+          if (!currentUser) {
+            licenseState = null;
+            masterAuth = null;
+            renderLicenseBanner(null);
+            return;
+          }
+          if (canManageSaasPlatform()) {
+            renderLicenseBanner(null);
+            return;
+          }
+          const every = licenseOverlayMode === 'session' ? 30000 : 60000;
+          if (Date.now() - licenseLastNetCheck >= every) await checkStoreLicense();
+          else applyLicenseState();
+        } catch (e) {}
+      }
+
+      setInterval(licenseTick, 15000);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) {
+          licenseLastNetCheck = 0;
+          licenseTick();
+        }
+      });
 
       /* ==================== PERFIS & EQUIPE CRIPTOGRAFADOS (BCRYPT) ==================== */
       async function syncTeamFromSupabase() {
@@ -9310,6 +10132,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
               activeStoreId = isPlatSuper ? (activeStoreId || 'for_comerce') : (parsedUser.storeId || 'main_store');
               loadLocalState();
               applyAuthenticatedSession();
+              await checkStoreLicense();
               await pullStateFromSupabase(false);
               if (canManageSaasPlatform()) await syncSaasTenantsFromSupabase();
               return;
@@ -9452,6 +10275,20 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         createNewSaasTenant,
         toggleSaasTenantStatus,
         renewSaasTenantDays,
+        onSaasTrialToggle,
+        openSaasEditExpiryModal,
+        closeSaasEditExpiryModal,
+        addSaasExpiryQuick,
+        updateSaasExpiryPreview,
+        saveSaasEditExpiry,
+        openSaasConvertModal,
+        closeSaasConvertModal,
+        updateSaasConvertPreview,
+        confirmSaasConvert,
+        recheckLicenseNow,
+        licenseOverlayLogout,
+        confirmMasterAuthModal,
+        cancelMasterAuthModal,
         syncTeamFromSupabase,
         saveTeamMemberCrypto,
         previewPublicCatalogMode,
