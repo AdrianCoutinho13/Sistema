@@ -4669,38 +4669,46 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
 
       /* Salva a configuração de módulos de UMA loja (local + nuvem, se a coluna já existir no banco). */
       async function saveStoreModulesConfig(storeId, modulesMap) {
-        if (!canManageSaasPlatform()) return { ok: false };
+        const res = { ok: false, cancelled: false, missing: false, error: '' };
+        if (!canManageSaasPlatform()) { res.error = 'Acesso restrito ao Super Admin.'; return res; }
+        if (!supabaseClient) { res.error = 'Sem conexão com a nuvem.'; return res; }
+        const auth = await requireMasterAuth();
+        if (!auth) { res.cancelled = true; res.error = 'Operação cancelada (senha do Super Admin não informada).'; return res; }
+        try {
+          const { data, error } = await supabaseClient.rpc('erp_admin_set_store_modules', {
+            p_admin_login: auth.login,
+            p_admin_password: auth.secret,
+            p_store_id: storeId,
+            p_modules: modulesMap
+          });
+          if (!error && data && data.ok === true) {
+            res.ok = true;
+          } else if (error) {
+            classifyLicenseRpcError(error, res);
+          } else {
+            res.error = (data && data.error === 'store_not_found') ? 'Loja não encontrada no banco.' : 'A nuvem não confirmou a gravação.';
+          }
+        } catch (e) {
+          classifyLicenseRpcError(e, res);
+        }
+        if (!res.ok) return res;
+
+        /* Só atualiza a tela depois que a nuvem confirmou. */
         const list = loadSaasTenantsLocalCache();
         const found = list.find(t => t.store_id === storeId);
         if (found) found.enabled_modules = modulesMap;
         saveSaasTenantsLocalCache(list);
-
-        let cloudOk = false;
-        if (supabaseClient) {
-          try {
-            const { data: updRows, error } = await supabaseClient
-              .from('erp_saas_tenants')
-              .update({ enabled_modules: modulesMap })
-              .eq('store_id', storeId)
-              .select('store_id');
-            if (!error && Array.isArray(updRows) && updRows.length > 0) cloudOk = true;
-            else console.warn('Falha ao gravar enabled_modules na nuvem:', error || 'nenhuma linha atualizada (RLS/permissão?)');
-          } catch (e) { console.warn('Erro ao gravar enabled_modules:', e); }
-        }
-
         if (storeId === getActiveStoreId()) applyModuleVisibility();
         renderSaasTenantsTable(list);
-        return { ok: cloudOk };
+        return res;
       }
 
       function copySaasModulesSql() {
-        const sqlText = `-- Funções visíveis por loja. Seguro: só ADICIONA uma coluna e uma função de leitura; não altera nem apaga nenhum dado.
+        const sqlText = `-- Funções visíveis por loja (versão segura: só o Super Admin grava, conferido no servidor).
+-- Só ADICIONA coluna e funções; não altera nem apaga nenhum dado das lojas.
 ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSONB DEFAULT '{}'::jsonb;
 
--- Permite o painel gravar SOMENTE essa coluna (sem abrir as demais).
-GRANT SELECT, UPDATE (enabled_modules) ON public.erp_saas_tenants TO anon, authenticated;
-
--- Função de leitura usada no login da loja (devolve apenas as funções da PRÓPRIA loja informada).
+-- 1) Leitura usada no login da loja (devolve apenas as funções da PRÓPRIA loja informada).
 CREATE OR REPLACE FUNCTION public.erp_get_store_modules(p_store_id text)
 RETURNS jsonb
 LANGUAGE sql
@@ -4715,7 +4723,47 @@ AS $$
 $$;
 GRANT EXECUTE ON FUNCTION public.erp_get_store_modules(text) TO anon, authenticated;
 
--- Faz a API do Supabase enxergar a coluna/função nova imediatamente.
+-- 2) Gravação protegida pela senha do Super Admin (altera SOMENTE enabled_modules da loja informada).
+CREATE OR REPLACE FUNCTION public.erp_admin_set_store_modules(
+  p_admin_login text, p_admin_password text, p_store_id text, p_modules jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $$
+BEGIN
+  PERFORM public.erp_assert_super_admin(p_admin_login, p_admin_password);
+  IF p_modules IS NULL OR jsonb_typeof(p_modules) <> 'object' THEN
+    RAISE EXCEPTION 'modules invalido';
+  END IF;
+  UPDATE public.erp_saas_tenants SET enabled_modules = p_modules WHERE store_id = p_store_id;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'store_not_found');
+  END IF;
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.erp_admin_set_store_modules(text, text, text, jsonb) TO anon, authenticated;
+
+-- 3) Lista as funções de todas as lojas (só Super Admin) para o painel.
+CREATE OR REPLACE FUNCTION public.erp_admin_list_store_modules(p_admin_login text, p_admin_password text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $$
+BEGIN
+  PERFORM public.erp_assert_super_admin(p_admin_login, p_admin_password);
+  RETURN COALESCE(
+    (SELECT jsonb_object_agg(t.store_id, COALESCE(t.enabled_modules, '{}'::jsonb)) FROM public.erp_saas_tenants t),
+    '{}'::jsonb
+  );
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.erp_admin_list_store_modules(text, text) TO anon, authenticated;
+
+-- Faz a API do Supabase enxergar as funções novas imediatamente.
 NOTIFY pgrst, 'reload schema';`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(sqlText).then(() => {
@@ -4762,9 +4810,12 @@ NOTIFY pgrst, 'reload schema';`;
         if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
         try {
           const r = await saveStoreModulesConfig(storeId, map);
-          showToast(r.ok
-            ? `Funções visíveis da loja "${storeId}" atualizadas (salvas na nuvem)!`
-            : `Funções da loja "${storeId}" atualizadas neste navegador. Para valer para todos os acessos, copie e rode o SQL de módulos (botão ao lado de "Copiar SQL Permissão RLS").`, !r.ok);
+          if (!r.ok) {
+            return showToast(r.missing
+              ? 'Falta rodar o SQL de módulos no Supabase (botão "Copiar SQL de Módulos"). Nada foi alterado.'
+              : 'Não foi possível gravar na nuvem. Nada foi alterado. ' + (r.error || ''), true);
+          }
+          showToast(`Funções visíveis da loja "${storeId}" atualizadas e salvas na nuvem!`);
           closeSaasModulesModal();
         } finally {
           if (btn) { btn.disabled = false; btn.textContent = 'Salvar funções'; }
@@ -4778,10 +4829,25 @@ NOTIFY pgrst, 'reload schema';`;
            busca direto na tabela para não perder a configuração das funções de cada loja. */
         const modsMap = new Map();
         if (supabaseClient && dbRows.some(r => !r.enabled_modules)) {
-          try {
-            const { data: modRows, error: modErr } = await supabaseClient.from('erp_saas_tenants').select('store_id,enabled_modules');
-            if (!modErr && Array.isArray(modRows)) modRows.forEach(m => { if (m.enabled_modules && typeof m.enabled_modules === 'object') modsMap.set(m.store_id, m.enabled_modules); });
-          } catch (eMods) {}
+          let gotFromRpc = false;
+          if (masterAuth && masterAuth.secret) {
+            try {
+              const { data: allMods, error: allErr } = await supabaseClient.rpc('erp_admin_list_store_modules', {
+                p_admin_login: masterAuth.login,
+                p_admin_password: masterAuth.secret
+              });
+              if (!allErr && allMods && typeof allMods === 'object' && !Array.isArray(allMods)) {
+                Object.keys(allMods).forEach(k => { if (allMods[k] && typeof allMods[k] === 'object') modsMap.set(k, allMods[k]); });
+                gotFromRpc = true;
+              }
+            } catch (eMods) {}
+          }
+          if (!gotFromRpc) {
+            try {
+              const { data: modRows, error: modErr } = await supabaseClient.from('erp_saas_tenants').select('store_id,enabled_modules');
+              if (!modErr && Array.isArray(modRows)) modRows.forEach(m => { if (m.enabled_modules && typeof m.enabled_modules === 'object') modsMap.set(m.store_id, m.enabled_modules); });
+            } catch (eMods) {}
+          }
         }
         return dbRows.map(r => {
           const merged = { ...r };
