@@ -1213,6 +1213,14 @@
               </span>
               <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-300">Novo</span>
             </button>
+
+            <button onclick="navigateTo('cotacoes')" data-nav="cotacoes" data-module="cotacoes" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                <span>Cotação de Compras</span>
+              </span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300">Novo</span>
+            </button>
           </nav>
         </div>
 
@@ -2510,6 +2518,25 @@
       </section>
 
       <!-- ==================== VIEW 12: SEGURANÇA & DATABASE ==================== -->
+      <section id="view-cotacoes" class="view-section hidden space-y-6">
+        <style>
+          .cot-in{width:100%;min-width:70px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:5px 7px;font-size:12px;color:#fff}
+          .cot-in:focus{outline:none;border-color:#3b82f6}
+          .cot-min{background:rgba(16,185,129,.2)!important;border-color:#10b981!important;color:#6ee7b7!important;font-weight:700}
+          .cot-w{width:22px;height:22px;flex:none;border-radius:50%;border:1px solid #475569;color:transparent;font-size:11px;line-height:1}
+          .cot-w.on{background:#10b981;border-color:#10b981;color:#fff}
+        </style>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold tracking-tight text-white">Cotação de Compras</h2>
+            <p class="text-xs text-slate-400">Compare preços de várias lojas, destaque o menor e envie o mapa ao administrador em PDF, imagem ou Excel.</p>
+          </div>
+          <button onclick="cotNew()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white">+ Nova cotação</button>
+        </div>
+        <div id="cot-list" class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-x-auto"></div>
+        <div id="cot-editor" class="hidden space-y-4"></div>
+      </section>
+
       <section id="view-historico" class="view-section hidden space-y-6">
         <div>
           <h2 class="text-2xl font-extrabold tracking-tight text-white">Histórico de Atividades</h2>
@@ -3330,6 +3357,259 @@
 
       /* Garante que lojas já existentes (criadas antes desta função) ganhem essas estruturas
          na primeira vez que abrirem o sistema, sem apagar nada que já exista. */
+      /* ===== COTAÇÃO DE COMPRAS (mapa comparativo de preços) ===== */
+      let cotCurrentId = null;
+      const COT_LIBS = {
+        pdf: ['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'],
+        xlsx: ['https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'],
+        img: ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js']
+      };
+      const cotLoaded = {};
+      function cotLoadLibs(key) {
+        return COT_LIBS[key].reduce((p, url) => p.then(() => cotLoaded[url] || (cotLoaded[url] = new Promise((ok, fail) => {
+          const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = () => fail(new Error('Não foi possível carregar a biblioteca de exportação (verifique a internet).')); document.head.appendChild(s);
+        }))), Promise.resolve());
+      }
+      const cotE = v => escapeHtmlStr(v);
+      const cotUid = () => 'x' + Math.random().toString(36).slice(2, 8);
+      function cotList() { if (!Array.isArray(appState.purchaseQuotes)) appState.purchaseQuotes = []; return appState.purchaseQuotes; }
+      function cotCur() { return cotList().find(q => q.id === cotCurrentId) || null; }
+      function cotNum(v) {
+        if (typeof v === 'number') return v;
+        let s = String(v ?? '').replace(/[^\d,.\-]/g, ''); if (!s) return 0;
+        if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+        const n = parseFloat(s); return isFinite(n) ? n : 0;
+      }
+      const cotFmt = n => (n > 0 ? n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—');
+      const cotSave = () => saveState(true);
+
+      function cotNew() {
+        const L = cotList();
+        const q = { id: cotUid(), number: 'COT-' + String(L.length + 1).padStart(3, '0'), obra: '', responsavel: (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || '', deadline: '', status: 'Rascunho', createdAt: new Date().toISOString(), suppliers: [], items: [], freight: {}, winner: {} };
+        L.unshift(q); cotCurrentId = q.id; cotSave(); cotRender();
+      }
+      function cotOpen(id) { cotCurrentId = id; cotRender(); document.getElementById('cot-editor')?.scrollIntoView({ behavior: 'smooth' }); }
+      function cotClose() { cotCurrentId = null; cotRender(); }
+      function cotDel(id) {
+        if (!confirm('Excluir esta cotação? Não dá para desfazer.')) return;
+        appState.purchaseQuotes = cotList().filter(q => q.id !== id); if (cotCurrentId === id) cotCurrentId = null; cotSave(); cotRender();
+      }
+      function cotDup(id) {
+        const o = cotList().find(q => q.id === id); if (!o) return;
+        const L = cotList();
+        const q = { ...JSON.parse(JSON.stringify(o)), id: cotUid(), number: 'COT-' + String(L.length + 1).padStart(3, '0'), status: 'Rascunho', createdAt: new Date().toISOString(), freight: {}, winner: {} };
+        q.items.forEach(it => { it.prices = {}; });
+        L.unshift(q); cotCurrentId = q.id; cotSave(); cotRender(); showToast('Cotação duplicada (itens e lojas mantidos, preços limpos).');
+      }
+      function cotField(k, v) { const q = cotCur(); if (!q) return; q[k] = v; cotSave(); if (k === 'status' || k === 'obra') cotRenderList(); }
+
+      function cotAddItems() {
+        const q = cotCur(); const ta = document.getElementById('cot-paste-items'); if (!q || !ta) return;
+        let n = 0;
+        ta.value.split(/\r?\n/).forEach(line => {
+          if (!line.trim()) return;
+          const p = line.split(/\t|;/).map(x => x.trim());
+          let unit = 'UN', qty = 1;
+          if (p.length >= 3) { unit = (p[1] || 'UN').toUpperCase(); qty = cotNum(p[2]) || 1; }
+          else if (p.length === 2) { if (/^[\d.,]+$/.test(p[1])) qty = cotNum(p[1]) || 1; else unit = p[1].toUpperCase(); }
+          q.items.push({ id: cotUid(), desc: p[0], unit, qty, prices: {} }); n++;
+        });
+        ta.value = ''; cotSave(); cotRenderBody(); showToast(n + ' item(ns) adicionado(s).');
+      }
+      function cotAddSupplier() {
+        const q = cotCur(); const inp = document.getElementById('cot-sup-name'); if (!q || !inp) return;
+        const name = inp.value.trim(); if (!name) return showToast('Digite o nome da loja/fornecedor.', true);
+        if (q.suppliers.length >= 6) return showToast('Máximo de 6 fornecedores por cotação.', true);
+        q.suppliers.push({ id: cotUid(), name, pay: '', delivery: '' }); inp.value = ''; cotSave(); cotRenderBody();
+      }
+      function cotDelSupplier(id) {
+        const q = cotCur(); if (!q || !confirm('Remover este fornecedor e os preços dele?')) return;
+        q.suppliers = q.suppliers.filter(s => s.id !== id);
+        q.items.forEach(it => { delete it.prices[id]; }); Object.keys(q.winner).forEach(k => { if (q.winner[k] === id) delete q.winner[k]; });
+        cotSave(); cotRenderBody();
+      }
+      function cotDelItem(id) { const q = cotCur(); if (!q) return; q.items = q.items.filter(i => i.id !== id); delete q.winner[id]; cotSave(); cotRenderBody(); }
+      function cotItemField(id, k, v) { const q = cotCur(); const it = q && q.items.find(i => i.id === id); if (!it) return; it[k] = k === 'qty' ? (cotNum(v) || 1) : v; cotSave(); cotRecalc(); }
+      function cotSup(id, k, v) { const q = cotCur(); const s = q && q.suppliers.find(x => x.id === id); if (s) { s[k] = v; cotSave(); } }
+      function cotPrice(iid, sid, v) {
+        const q = cotCur(); const it = q && q.items.find(i => i.id === iid); if (!it) return;
+        const n = cotNum(v); if (n > 0) it.prices[sid] = n; else { delete it.prices[sid]; if (q.winner[iid] === sid) delete q.winner[iid]; }
+        cotSave(); cotRecalc();
+      }
+      function cotFreight(sid, v) { const q = cotCur(); if (!q) return; q.freight[sid] = cotNum(v); cotSave(); cotRecalc(); }
+      function cotWinner(iid, sid) {
+        const q = cotCur(); const it = q && q.items.find(i => i.id === iid); if (!it || !(it.prices[sid] > 0)) return showToast('Lance o preço desta loja antes de escolhê-la.', true);
+        if (q.winner[iid] === sid) delete q.winner[iid]; else q.winner[iid] = sid; cotSave(); cotRecalc();
+      }
+      function cotAutoWinners() {
+        const q = cotCur(); if (!q) return; q.winner = {};
+        q.items.forEach(it => { let best = null; q.suppliers.forEach(s => { const p = it.prices[s.id]; if (p > 0 && (best === null || p < it.prices[best])) best = s.id; }); if (best) q.winner[it.id] = best; });
+        cotSave(); cotRecalc(); showToast('Menor preço de cada item marcado como escolhido.');
+      }
+      function cotPastePrices() {
+        const q = cotCur(); const sid = document.getElementById('cot-paste-sup')?.value; const ta = document.getElementById('cot-paste-prices');
+        if (!q || !sid || !ta) return showToast('Adicione um fornecedor primeiro.', true);
+        const lines = ta.value.split(/\r?\n/); let n = 0;
+        q.items.forEach((it, i) => { const v = cotNum(lines[i]); if (v > 0) { it.prices[sid] = v; n++; } });
+        ta.value = ''; cotSave(); cotRenderBody(); showToast(n + ' preço(s) aplicado(s), na ordem dos itens.');
+      }
+      function cotCopyRequest() {
+        const q = cotCur(); if (!q) return;
+        const txt = `*Pedido de cotação ${q.number}*${q.obra ? '\nObra: ' + q.obra : ''}${q.deadline ? '\nResponder até: ' + q.deadline.split('-').reverse().join('/') : ''}\n\n` + q.items.map((it, i) => `${i + 1}) ${it.desc} - ${String(it.qty).replace('.', ',')} ${it.unit}`).join('\n') + '\n\nPor favor, informe preço unitário, prazo de entrega e condição de pagamento.';
+        (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => showToast('Lista copiada! Cole no WhatsApp da loja.'), () => showToast('Não foi possível copiar automaticamente.', true));
+      }
+
+      /* Cálculo central: usado na tela e nas exportações. */
+      function cotCalc(q) {
+        const totals = {}; q.suppliers.forEach(s => { totals[s.id] = { sum: 0, missing: 0 }; });
+        let best = 0, bestItems = 0, chosen = 0, chosenN = 0; const mins = {};
+        q.items.forEach(it => {
+          let min = 0;
+          q.suppliers.forEach(s => { const p = it.prices[s.id] || 0; if (p > 0) { totals[s.id].sum += p * it.qty; if (!min || p < min) min = p; } else totals[s.id].missing++; });
+          mins[it.id] = min; if (min) { best += min * it.qty; bestItems++; }
+          const w = q.winner[it.id]; if (w && it.prices[w] > 0) { chosen += it.prices[w] * it.qty; chosenN++; }
+        });
+        q.suppliers.forEach(s => { const t = totals[s.id]; t.total = t.sum > 0 ? t.sum + (q.freight[s.id] || 0) : 0; });
+        const full = q.suppliers.filter(s => totals[s.id].missing === 0 && totals[s.id].total > 0).sort((a, b) => totals[a.id].total - totals[b.id].total)[0] || null;
+        return { totals, best, bestItems, chosen, chosenN, mins, full };
+      }
+
+      function cotRecalc() {
+        const q = cotCur(); if (!q) return; const c = cotCalc(q);
+        document.querySelectorAll('[data-p]').forEach(inp => {
+          const [iid, sid] = inp.dataset.p.split('|'); const it = q.items.find(i => i.id === iid); const p = it && it.prices[sid] || 0;
+          inp.classList.toggle('cot-min', p > 0 && p === c.mins[iid]);
+        });
+        document.querySelectorAll('[data-w]').forEach(b => { const [iid, sid] = b.dataset.w.split('|'); b.classList.toggle('on', q.winner[iid] === sid); });
+        q.suppliers.forEach(s => {
+          const t = c.totals[s.id];
+          const a = document.getElementById('cot-tot-' + s.id); if (a) a.textContent = t.total > 0 ? formatBRL(t.total) : '—';
+          const m = document.getElementById('cot-miss-' + s.id); if (m) { m.textContent = t.missing ? t.missing + ' sem preço' : 'completo'; m.className = t.missing ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold'; }
+        });
+        const el = document.getElementById('cot-summary'); if (!el) return;
+        const lines = [];
+        lines.push(`Melhor combinação (menor preço de cada item): <b class="text-emerald-300">${formatBRL(c.best)}</b> em ${c.bestItems} de ${q.items.length} itens.`);
+        if (c.full) { const eco = c.totals[c.full.id].total - c.best; lines.push(`Melhor loja única completa: <b>${cotE(c.full.name)}</b> por ${formatBRL(c.totals[c.full.id].total)}${eco > 0.004 ? ` → comprando item a item você economiza <b class="text-emerald-300">${formatBRL(eco)}</b>.` : '.'}`); }
+        else if (q.suppliers.length) lines.push('<span class="text-amber-300">Nenhuma loja respondeu todos os itens, então os totais por loja não são comparáveis diretamente.</span>');
+        if (q.items.length) lines.push(`Escolhidos para compra: <b class="text-white">${formatBRL(c.chosen)}</b> (${c.chosenN} de ${q.items.length} itens).`);
+        el.innerHTML = lines.map(l => `<p>${l}</p>`).join('');
+      }
+
+      function cotRenderList() {
+        const el = document.getElementById('cot-list'); if (!el) return; const L = cotList();
+        const bt = 'px-2 py-1 rounded-lg border text-[11px] font-bold ';
+        el.innerHTML = L.length ? `<table class="w-full text-xs"><thead class="text-slate-400 text-left"><tr><th class="p-3">Nº</th><th class="p-3">Obra</th><th class="p-3">Itens</th><th class="p-3">Lojas</th><th class="p-3">Status</th><th class="p-3 text-right">Ações</th></tr></thead><tbody>` + L.map(q => `<tr class="border-t border-slate-800 text-slate-200 ${q.id === cotCurrentId ? 'bg-slate-800/50' : ''}"><td class="p-3 font-bold">${cotE(q.number)}</td><td class="p-3">${cotE(q.obra) || '<span class="text-slate-500">sem obra</span>'}</td><td class="p-3">${q.items.length}</td><td class="p-3">${q.suppliers.length}</td><td class="p-3">${cotE(q.status)}</td><td class="p-3 text-right whitespace-nowrap"><button onclick="cotOpen('${q.id}')" class="${bt}border-blue-500/40 text-blue-300">Abrir</button> <button onclick="cotDup('${q.id}')" class="${bt}border-slate-600 text-slate-300">Duplicar</button> <button onclick="cotDel('${q.id}')" class="${bt}border-rose-500/40 text-rose-300">Excluir</button></td></tr>`).join('') + '</tbody></table>' : '<p class="p-6 text-sm text-slate-400">Nenhuma cotação ainda. Clique em "+ Nova cotação" para começar.</p>';
+      }
+
+      function cotRender() { cotRenderList(); const ed = document.getElementById('cot-editor'); if (!ed) return; const q = cotCur(); ed.classList.toggle('hidden', !q); if (q) cotRenderEditor(q); }
+
+      function cotRenderEditor(q) {
+        const ed = document.getElementById('cot-editor'); const f = 'cot-in';
+        const btn = (c, t, fn) => `<button onclick="${fn}" class="px-3 py-2 rounded-xl border text-xs font-bold ${c}">${t}</button>`;
+        ed.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between"><h3 class="font-bold text-white text-sm">${cotE(q.number)}</h3>${btn('border-slate-600 text-slate-300', '← Voltar à lista', 'cotClose()')}</div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <label class="text-[11px] text-slate-400">Obra / cliente<input class="${f}" value="${cotE(q.obra)}" onchange="cotField('obra',this.value)"></label>
+            <label class="text-[11px] text-slate-400">Responsável<input class="${f}" value="${cotE(q.responsavel)}" onchange="cotField('responsavel',this.value)"></label>
+            <label class="text-[11px] text-slate-400">Prazo de resposta<input type="date" class="${f}" value="${cotE(q.deadline)}" onchange="cotField('deadline',this.value)"></label>
+            <label class="text-[11px] text-slate-400">Status<select class="${f}" onchange="cotField('status',this.value)">${['Rascunho', 'Enviada', 'Respondida parcialmente', 'Respondida', 'Fechada'].map(s => `<option ${s === q.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+          </div></div>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2"><h4 class="text-xs font-bold text-white">1. Itens</h4>
+              <textarea id="cot-paste-items" rows="4" class="${f}" placeholder="Cole aqui uma lista (uma linha por item). Formatos aceitos:&#10;Arruela lisa 1/4; UN; 100&#10;Cabo flex 2,5mm; MT; 50&#10;(também funciona colando colunas do Excel)"></textarea>
+              <div class="flex flex-wrap gap-2">${btn('border-blue-500/40 text-blue-300', 'Adicionar itens', 'cotAddItems()')}${btn('border-slate-600 text-slate-300', 'Copiar lista p/ WhatsApp', 'cotCopyRequest()')}</div></div>
+            <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2"><h4 class="text-xs font-bold text-white">2. Fornecedores (até 6)</h4>
+              <div class="flex gap-2"><input id="cot-sup-name" class="${f}" placeholder="Nome da loja" onkeydown="if(event.key==='Enter')cotAddSupplier()">${btn('border-blue-500/40 text-blue-300 shrink-0', 'Adicionar', 'cotAddSupplier()')}</div>
+              <details class="text-xs text-slate-300"><summary class="cursor-pointer font-bold text-slate-200">Colar uma coluna de preços de uma loja</summary>
+                <div class="space-y-2 mt-2"><select id="cot-paste-sup" class="${f}">${q.suppliers.map(s => `<option value="${s.id}">${cotE(s.name)}</option>`).join('')}</select>
+                <textarea id="cot-paste-prices" rows="4" class="${f}" placeholder="Um preço por linha, na mesma ordem dos itens (linha em branco = sem preço)"></textarea>${btn('border-blue-500/40 text-blue-300', 'Aplicar preços', 'cotPastePrices()')}</div></details></div>
+          </div>
+          <div id="cot-body"></div>`;
+        cotRenderBody();
+      }
+
+      function cotRenderBody() {
+        const q = cotCur(); const el = document.getElementById('cot-body'); if (!q || !el) return;
+        if (!q.items.length || !q.suppliers.length) { el.innerHTML = '<p class="text-xs text-slate-400 p-3">Adicione os itens e pelo menos um fornecedor para ver o mapa comparativo.</p>'; return; }
+        const f = 'cot-in', S = q.suppliers;
+        el.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="text-xs font-bold text-white">3. Mapa comparativo <span class="font-normal text-slate-400">(● marca a loja escolhida; verde = menor preço)</span></h4>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="cotAutoWinners()" class="px-3 py-1.5 rounded-xl border border-emerald-500/40 text-emerald-300 text-xs font-bold">Marcar menores preços</button>
+              <button onclick="cotExportPdf()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">PDF</button>
+              <button onclick="cotExportImg()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Imagem / WhatsApp</button>
+              <button onclick="cotExportXlsx()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Excel</button></div></div>
+          <div class="overflow-x-auto"><table class="text-xs text-slate-200 w-full" style="min-width:${300 + S.length * 150}px"><thead><tr class="text-slate-400 text-left"><th class="p-1">Item</th><th class="p-1 w-14">Un.</th><th class="p-1 w-16">Qtd.</th>${S.map(s => `<th class="p-1">${cotE(s.name)} <button onclick="cotDelSupplier('${s.id}')" class="text-rose-400 text-[10px]" title="Remover loja">✕</button></th>`).join('')}<th class="p-1 w-6"></th></tr></thead><tbody>
+          ${q.items.map(it => `<tr class="border-t border-slate-800"><td class="p-1"><input class="${f}" value="${cotE(it.desc)}" onchange="cotItemField('${it.id}','desc',this.value)"></td><td class="p-1"><input class="${f}" value="${cotE(it.unit)}" onchange="cotItemField('${it.id}','unit',this.value)"></td><td class="p-1"><input class="${f}" value="${cotE(String(it.qty).replace('.', ','))}" onchange="cotItemField('${it.id}','qty',this.value)"></td>${S.map(s => `<td class="p-1"><div class="flex items-center gap-1"><input data-p="${it.id}|${s.id}" inputmode="decimal" class="${f}" value="${it.prices[s.id] > 0 ? it.prices[s.id].toFixed(2).replace('.', ',') : ''}" placeholder="0,00" onchange="cotPrice('${it.id}','${s.id}',this.value)"><button data-w="${it.id}|${s.id}" onclick="cotWinner('${it.id}','${s.id}')" class="cot-w" title="Escolher esta loja">✓</button></div></td>`).join('')}<td class="p-1"><button onclick="cotDelItem('${it.id}')" class="text-rose-400" title="Remover item">✕</button></td></tr>`).join('')}
+          </tbody><tfoot class="border-t-2 border-slate-700">
+            <tr><td class="p-1 text-slate-400" colspan="3">Frete (R$)</td>${S.map(s => `<td class="p-1"><input class="${f}" inputmode="decimal" value="${q.freight[s.id] > 0 ? String(q.freight[s.id]).replace('.', ',') : ''}" placeholder="0,00" onchange="cotFreight('${s.id}',this.value)"></td>`).join('')}<td></td></tr>
+            <tr><td class="p-1 text-slate-400" colspan="3">Cond. pagamento</td>${S.map(s => `<td class="p-1"><input class="${f}" value="${cotE(s.pay)}" onchange="cotSup('${s.id}','pay',this.value)"></td>`).join('')}<td></td></tr>
+            <tr><td class="p-1 text-slate-400" colspan="3">Prazo de entrega</td>${S.map(s => `<td class="p-1"><input class="${f}" value="${cotE(s.delivery)}" onchange="cotSup('${s.id}','delivery',this.value)"></td>`).join('')}<td></td></tr>
+            <tr class="font-bold text-white"><td class="p-1" colspan="3">TOTAL</td>${S.map(s => `<td class="p-1" id="cot-tot-${s.id}">—</td>`).join('')}<td></td></tr>
+            <tr><td class="p-1 text-slate-400" colspan="3">Situação</td>${S.map(s => `<td class="p-1" id="cot-miss-${s.id}"></td>`).join('')}<td></td></tr></tfoot></table></div>
+          <div id="cot-summary" class="text-xs text-slate-300 space-y-1 border-t border-slate-800 pt-3"></div></div>`;
+        cotRecalc();
+      }
+
+      /* ---------- Exportações (PDF, imagem, Excel) ---------- */
+      function cotMapData(q) {
+        const c = cotCalc(q), S = q.suppliers;
+        const head = ['Item', 'Un.', 'Qtd.'];
+        S.forEach(s => { head.push(s.name + ' - Unit.'); head.push(s.name + ' - Total'); }); head.push('Escolhido');
+        const rows = q.items.map(it => {
+          const r = [it.desc, it.unit, it.qty];
+          S.forEach(s => { const p = it.prices[s.id] || 0; r.push(p || null); r.push(p ? p * it.qty : null); });
+          const w = S.find(s => s.id === q.winner[it.id]); r.push(w ? w.name : ''); return r;
+        });
+        const foot = [['Frete', '', ''], ['Total', '', ''], ['Itens sem preço', '', ''], ['Cond. pagamento', '', ''], ['Prazo de entrega', '', '']];
+        S.forEach(s => { const t = c.totals[s.id];
+          foot[0].push('', q.freight[s.id] || null); foot[1].push('', t.total || null); foot[2].push('', t.missing); foot[3].push(s.pay || '', ''); foot[4].push(s.delivery || '', ''); });
+        foot.forEach(r => r.push(''));
+        foot[1][foot[1].length - 1] = 'Escolhidos: ' + formatBRL(c.chosen);
+        return { head, rows, foot, c, S };
+      }
+      const cotCell = v => (typeof v === 'number' ? cotFmt(v) : (v ?? ''));
+      const cotTitle = q => `Mapa de cotação ${q.number}${q.obra ? ' - ' + q.obra : ''}`;
+      const cotFile = q => 'Mapa-' + q.number + (q.obra ? '-' + q.obra.replace(/[^\w]+/g, '_') : '');
+
+      async function cotExportPdf() {
+        const q = cotCur(); if (!q) return;
+        try {
+          await cotLoadLibs('pdf'); const { jsPDF } = window.jspdf; const d = cotMapData(q);
+          const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+          doc.setFontSize(13); doc.text(cotTitle(q), 30, 32); doc.setFontSize(8);
+          doc.text(`Responsável: ${q.responsavel || '-'}   Criada em: ${new Date(q.createdAt).toLocaleDateString('pt-BR')}   Status: ${q.status}`, 30, 46);
+          doc.autoTable({ head: [d.head], body: d.rows.map(r => r.map(cotCell)), foot: d.foot.map(r => r.map(cotCell)), startY: 56, theme: 'grid', styles: { fontSize: 7, cellPadding: 2 }, headStyles: { fillColor: [30, 41, 59] }, footStyles: { fillColor: [241, 245, 249], textColor: 20 },
+            didParseCell: h => { if (h.section === 'body' && h.column.index >= 3 && h.column.index < 3 + d.S.length * 2 && (h.column.index - 3) % 2 === 0) { const it = q.items[h.row.index], s = d.S[(h.column.index - 3) / 2]; const p = it.prices[s.id] || 0; if (p > 0 && p === d.c.mins[it.id]) { h.cell.styles.fillColor = [187, 247, 208]; h.cell.styles.fontStyle = 'bold'; } } } });
+          doc.save(cotFile(q) + '.pdf');
+        } catch (e) { showToast(e.message || 'Erro ao gerar o PDF.', true); }
+      }
+      async function cotExportXlsx() {
+        const q = cotCur(); if (!q) return;
+        try {
+          await cotLoadLibs('xlsx'); const d = cotMapData(q);
+          const ws = XLSX.utils.aoa_to_sheet([[cotTitle(q)], ['Responsável: ' + (q.responsavel || '-'), 'Status: ' + q.status], [], d.head, ...d.rows, ...d.foot.map(r => r.map(v => v === null ? '' : v))]);
+          ws['!cols'] = d.head.map((h, i) => ({ wch: i === 0 ? 42 : 16 }));
+          const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Mapa'); XLSX.writeFile(wb, cotFile(q) + '.xlsx');
+        } catch (e) { showToast(e.message || 'Erro ao gerar o Excel.', true); }
+      }
+      async function cotExportImg() {
+        const q = cotCur(); if (!q) return;
+        try {
+          await cotLoadLibs('img'); const d = cotMapData(q);
+          const td = 'border:1px solid #999;padding:4px 6px;font:12px Arial;color:#111;';
+          const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-99999px;top:0;background:#fff;padding:16px;';
+          box.innerHTML = `<div style="font:bold 16px Arial;color:#111;margin-bottom:4px">${cotE(cotTitle(q))}</div><div style="font:12px Arial;color:#444;margin-bottom:8px">Responsável: ${cotE(q.responsavel || '-')} | Criada em ${new Date(q.createdAt).toLocaleDateString('pt-BR')} | ${cotE(q.status)}</div><table style="border-collapse:collapse"><tr>${d.head.map(h => `<th style="${td}background:#1e293b;color:#fff;text-align:left">${cotE(h)}</th>`).join('')}</tr>${d.rows.map((r, ri) => `<tr>${r.map((v, ci) => { const isMin = ci >= 3 && ci < 3 + d.S.length * 2 && (ci - 3) % 2 === 0 && v && v === d.c.mins[q.items[ri].id]; return `<td style="${td}${isMin ? 'background:#bbf7d0;font-weight:bold;' : ''}${typeof v === 'number' ? 'text-align:right;' : ''}">${cotE(cotCell(v))}</td>`; }).join('')}</tr>`).join('')}${d.foot.map(r => `<tr>${r.map(v => `<td style="${td}background:#f1f5f9;font-weight:bold">${cotE(cotCell(v))}</td>`).join('')}</tr>`).join('')}</table>`;
+          document.body.appendChild(box);
+          const canvas = await html2canvas(box, { scale: 2, backgroundColor: '#ffffff' }); box.remove();
+          canvas.toBlob(blob => {
+            const file = new File([blob], cotFile(q) + '.png', { type: 'image/png' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: cotTitle(q) }).catch(() => {});
+            else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); showToast('Imagem baixada. Envie pelo WhatsApp Web ou celular.'); }
+          });
+        } catch (e) { showToast(e.message || 'Erro ao gerar a imagem.', true); }
+      }
+
       function ensureGroomingDefaults() {
         if (!Array.isArray(appState.groomingServices)) {
           appState.groomingServices = [
@@ -4628,6 +4908,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         { key: 'catalogo', label: 'Catálogo Online & Pedidos', group: 'Operacional' },
         { key: 'assistente', label: 'Assistente IA Balcão', group: 'Operacional' },
         { key: 'banho_tosa', label: 'Banho e Tosa', group: 'Operacional', newModule: true },
+        { key: 'cotacoes', label: 'Cotação de Compras', group: 'Operacional', newModule: true },
         { key: 'orcamentos', label: 'Orçamentos', group: 'Gestão & Sistema' },
         { key: 'custos', label: 'Custos & Despesas', group: 'Gestão & Sistema' },
         { key: 'entidades', label: 'Clientes & Fornecedores', group: 'Gestão & Sistema' }
@@ -5944,6 +6225,7 @@ NOTIFY pgrst, 'reload schema';`;
         if (viewId === 'orcamentos') { populateQuoteFormOptions(); renderQuoteDraftItems(); renderQuotesTable(); }
         if (viewId === 'custos') renderCostsTable();
         if (viewId === 'entidades') renderEntitiesTable();
+        if (viewId === 'cotacoes') cotRender();
         if (viewId === 'banho_tosa') { ensureGroomingDefaults(); renderGroomingServicesTable(); renderGroomingPetOptions(); renderGroomingQueueTable(); }
         if (viewId === 'saas_lojas') { syncSaasTenantsFromSupabase(); fetchPlatformNotices(); renderPlatformNoticeAdmin(); }
         if (viewId === 'equipe') syncTeamFromSupabase();
