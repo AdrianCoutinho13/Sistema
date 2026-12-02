@@ -1663,14 +1663,26 @@
           <div>
             <h2 class="text-xl font-extrabold tracking-tight text-white">Relatório Gerencial & Fechamento de Caixa</h2>
             <p class="text-xs text-slate-400 mt-0.5">Receitas por modalidade, despesas da loja sincronizadas, edição de itens/quantidades vendidas e impressão em PDF</p>
+            <p id="report-period-caption" class="text-[11px] font-semibold text-sky-400 mt-1"></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="report-period-select" onchange="renderSalesReport()" class="erp-input px-3 py-2 text-xs">
-              <option value="today">Hoje</option>
+            <select id="report-period-select" onchange="onReportPeriodChange()" class="erp-input px-3 py-2 text-xs">
+              <option value="today">Hoje (1 dia)</option>
+              <option value="yesterday">Ontem</option>
               <option value="7days">Últimos 7 dias</option>
+              <option value="15days">Últimos 15 dias</option>
               <option value="30days">Últimos 30 dias</option>
+              <option value="thismonth">Este mês</option>
+              <option value="lastmonth">Mês passado</option>
               <option value="all" selected>Todo o Período</option>
+              <option value="custom">Escolher dia / período...</option>
             </select>
+            <div id="report-custom-range" class="hidden flex items-center gap-1.5">
+              <label class="text-[11px] text-slate-400">De</label>
+              <input type="date" id="report-date-from" onchange="renderSalesReport()" class="erp-input px-2 py-1.5 text-xs" />
+              <label class="text-[11px] text-slate-400">até</label>
+              <input type="date" id="report-date-to" onchange="renderSalesReport()" class="erp-input px-2 py-1.5 text-xs" />
+            </div>
             <button onclick="printSalesReportPDF()" class="btn-accent px-4 py-2 text-xs font-bold flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
               <span>Gerar PDF Fechamento + Assinaturas</span>
@@ -3472,17 +3484,88 @@
         syncTeamFromSupabase();
       }
 
-      function isDateInReportPeriod(dateStr, period) {
-        if (!period || period === 'all' || !dateStr) return true;
-        const parts = String(dateStr).split(' ')[0].split('/');
-        if (parts.length !== 3) return true;
-        const itemDate = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]));
+      /* Lê a data de uma venda/despesa em qualquer formato: "26/11/2026 14:00", "26/11/2026, 14:00:00" ou "2026-11-26T..." */
+      function parseReportDate(dateStr) {
+        const str = String(dateStr || '');
+        let m = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+        if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+        m = str.match(/(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return null;
+      }
+
+      function parseDateInputValue(v) {
+        const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+      }
+
+      /* Devolve [início, fim] do período (dias inteiros) ou null para "todo o período" */
+      function getReportPeriodRange(period) {
         const now = new Date();
         const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        if (period === 'today') return itemDate >= todayStart;
-        const days = period === '7days' ? 7 : 30;
-        const limit = new Date(todayStart.getTime() - days * 86400000);
-        return itemDate >= limit;
+        const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+        switch (period) {
+          case 'today': return [todayStart, todayStart];
+          case 'yesterday': { const y = addDays(todayStart, -1); return [y, y]; }
+          case '7days': return [addDays(todayStart, -6), todayStart];
+          case '15days': return [addDays(todayStart, -14), todayStart];
+          case '30days': return [addDays(todayStart, -29), todayStart];
+          case 'thismonth': return [new Date(now.getFullYear(), now.getMonth(), 1), todayStart];
+          case 'lastmonth': return [new Date(now.getFullYear(), now.getMonth() - 1, 1), new Date(now.getFullYear(), now.getMonth(), 0)];
+          case 'custom': {
+            let from = parseDateInputValue(document.getElementById('report-date-from')?.value);
+            let to = parseDateInputValue(document.getElementById('report-date-to')?.value);
+            if (!from && !to) return null;
+            if (!from) from = to;
+            if (!to) to = from;
+            return from <= to ? [from, to] : [to, from];
+          }
+          default: return null;
+        }
+      }
+
+      function isDateInReportPeriod(dateStr, period) {
+        const range = getReportPeriodRange(period);
+        if (!range || !dateStr) return true;
+        const d = parseReportDate(dateStr);
+        if (!d) return true;
+        return d >= range[0] && d <= range[1];
+      }
+
+      function formatReportRange(range) {
+        if (!range) return '';
+        const f = (d) => d.toLocaleDateString('pt-BR');
+        return range[0].getTime() === range[1].getTime() ? f(range[0]) : `${f(range[0])} a ${f(range[1])}`;
+      }
+
+      function getReportPeriodLabel(periodCode, periodSel) {
+        const range = getReportPeriodRange(periodCode);
+        if (periodCode === 'custom') return range ? formatReportRange(range) : 'Todo o Período';
+        const base = periodSel?.options[periodSel.selectedIndex]?.text || 'Todo o Período';
+        return range && periodCode !== 'today' && periodCode !== 'yesterday' ? `${base} (${formatReportRange(range)})` : (range ? `${base.replace(' (1 dia)', '')} (${formatReportRange(range)})` : base);
+      }
+
+      function onReportPeriodChange() {
+        const period = document.getElementById('report-period-select')?.value || 'all';
+        const box = document.getElementById('report-custom-range');
+        if (box) box.classList.toggle('hidden', period !== 'custom');
+        if (period === 'custom') {
+          const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const from = document.getElementById('report-date-from');
+          const to = document.getElementById('report-date-to');
+          if (from && !from.value) from.value = iso(new Date());
+          if (to && !to.value) to.value = from.value;
+        }
+        renderSalesReport();
+      }
+
+      function updateReportPeriodCaption(period, salesCount) {
+        const el = document.getElementById('report-period-caption');
+        if (!el) return;
+        const range = getReportPeriodRange(period);
+        el.textContent = range
+          ? `Período: ${formatReportRange(range)} • ${salesCount} venda(s)`
+          : `Período: todo o histórico • ${salesCount} venda(s)`;
       }
 
       function initSupabaseClient() {
@@ -8582,6 +8665,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         const period = document.getElementById('report-period-select')?.value || 'all';
         const sales = (appState.sales || []).filter(s => isDateInReportPeriod(s.date, period));
         const periodExpenses = (appState.costs || []).filter(c => isDateInReportPeriod(c.date, period));
+        updateReportPeriodCaption(period, sales.length);
 
         const grossRevenue = sales.reduce((acc, s) => acc + Number(s.subtotal || s.total || 0), 0);
         const totalDiscount = sales.reduce((acc, s) => acc + Number(s.discount || 0), 0);
@@ -8875,7 +8959,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const printLogoHtml = renderPrintBrandLogoHtml(badgeColor, iconObj, 52);
         const periodSel = document.getElementById('report-period-select');
         const periodCode = periodSel?.value || 'all';
-        const periodLabel = periodSel?.options[periodSel.selectedIndex]?.text || 'Todo o Período';
+        const periodLabel = getReportPeriodLabel(periodCode, periodSel);
 
         const sales = (appState.sales || []).filter(s => isDateInReportPeriod(s.date, periodCode));
         const periodExpenses = (appState.costs || []).filter(c => isDateInReportPeriod(c.date, periodCode));
@@ -11182,6 +11266,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         toggleWhatsAppWidget,
         waLauncherClick,
         printSaleReceipt,
+        onReportPeriodChange,
         openGroupsManager,
         closeGroupsManager,
         deleteProductGroupAt,
