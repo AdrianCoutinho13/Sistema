@@ -4684,13 +4684,16 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
           if (!error && data && data.ok === true) {
             res.ok = true;
           } else if (error) {
+            res.raw = String(error.message || error.code || '');
             classifyLicenseRpcError(error, res);
           } else {
             res.error = (data && data.error === 'store_not_found') ? 'Loja não encontrada no banco.' : 'A nuvem não confirmou a gravação.';
           }
         } catch (e) {
+          res.raw = String((e && e.message) || e || '');
           classifyLicenseRpcError(e, res);
         }
+        if (!res.ok && res.raw) console.warn('erp_admin_set_store_modules falhou:', res.raw);
         if (!res.ok) return res;
 
         /* Só atualiza a tela depois que a nuvem confirmou. */
@@ -4812,7 +4815,7 @@ NOTIFY pgrst, 'reload schema';`;
           const r = await saveStoreModulesConfig(storeId, map);
           if (!r.ok) {
             return showToast(r.missing
-              ? 'Falta rodar o SQL de módulos no Supabase (botão "Copiar SQL de Módulos"). Nada foi alterado.'
+              ? 'Função não encontrada no Supabase. Rode o SQL de módulos (botão "Copiar SQL de Módulos") e tente de novo. Detalhe: ' + (r.raw || '')
               : 'Não foi possível gravar na nuvem. Nada foi alterado. ' + (r.error || ''), true);
           }
           showToast(`Funções visíveis da loja "${storeId}" atualizadas e salvas na nuvem!`);
