@@ -3819,7 +3819,7 @@
             }
             licenseState = loginLicense;
             licenseLastNetCheck = Date.now();
-            if (loginLicense.enabled_modules) authenticatedUser.enabled_modules = loginLicense.enabled_modules;
+            if (loginLicense && loginLicense.enabled_modules) authenticatedUser.enabled_modules = loginLicense.enabled_modules;
           }
           masterAuth = authenticatedUser.role === 'Super Admin' ? { login: authenticatedUser.name, secret: passInput } : null;
 
@@ -4678,12 +4678,14 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         let cloudOk = false;
         if (supabaseClient) {
           try {
-            const { error } = await supabaseClient
+            const { data: updRows, error } = await supabaseClient
               .from('erp_saas_tenants')
               .update({ enabled_modules: modulesMap })
-              .eq('store_id', storeId);
-            if (!error) cloudOk = true;
-          } catch (e) {}
+              .eq('store_id', storeId)
+              .select('store_id');
+            if (!error && Array.isArray(updRows) && updRows.length > 0) cloudOk = true;
+            else console.warn('Falha ao gravar enabled_modules na nuvem:', error || 'nenhuma linha atualizada (RLS/permissão?)');
+          } catch (e) { console.warn('Erro ao gravar enabled_modules:', e); }
         }
 
         if (storeId === getActiveStoreId()) applyModuleVisibility();
@@ -4692,11 +4694,29 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
       }
 
       function copySaasModulesSql() {
-        const sqlText = `-- Execute no SQL Editor do Supabase para habilitar o controle de funções visíveis por loja:
+        const sqlText = `-- Funções visíveis por loja. Seguro: só ADICIONA uma coluna e uma função de leitura; não altera nem apaga nenhum dado.
 ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSONB DEFAULT '{}'::jsonb;
--- Se você usa a função erp_get_store_license (RPC) com lista fixa de colunas (sem SELECT *),
--- lembre de incluir "enabled_modules" também no retorno dela, senão o funcionário da loja
--- não recebe a configuração ao logar (o Super Admin continua vendo normalmente).`;
+
+-- Permite o painel gravar SOMENTE essa coluna (sem abrir as demais).
+GRANT SELECT, UPDATE (enabled_modules) ON public.erp_saas_tenants TO anon, authenticated;
+
+-- Função de leitura usada no login da loja (devolve apenas as funções da PRÓPRIA loja informada).
+CREATE OR REPLACE FUNCTION public.erp_get_store_modules(p_store_id text)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT COALESCE(
+    (SELECT t.enabled_modules FROM public.erp_saas_tenants t WHERE t.store_id = p_store_id LIMIT 1),
+    '{}'::jsonb
+  );
+$$;
+GRANT EXECUTE ON FUNCTION public.erp_get_store_modules(text) TO anon, authenticated;
+
+-- Faz a API do Supabase enxergar a coluna/função nova imediatamente.
+NOTIFY pgrst, 'reload schema';`;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(sqlText).then(() => {
             showToast('SQL copiado! Cole no SQL Editor do Supabase e clique em Run.');
@@ -4754,9 +4774,22 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
       /* Completa as linhas vindas do banco com campos de licença guardados localmente (só se o banco ainda não os devolver). */
       async function enrichTenantsWithLicense(dbRows, localList) {
         const localMap = new Map((localList || []).map(x => [x.store_id, x]));
+        /* A RPC erp_list_saas_tenants costuma ter lista fixa de colunas e não devolve enabled_modules:
+           busca direto na tabela para não perder a configuração das funções de cada loja. */
+        const modsMap = new Map();
+        if (supabaseClient && dbRows.some(r => !r.enabled_modules)) {
+          try {
+            const { data: modRows, error: modErr } = await supabaseClient.from('erp_saas_tenants').select('store_id,enabled_modules');
+            if (!modErr && Array.isArray(modRows)) modRows.forEach(m => { if (m.enabled_modules && typeof m.enabled_modules === 'object') modsMap.set(m.store_id, m.enabled_modules); });
+          } catch (eMods) {}
+        }
         return dbRows.map(r => {
           const merged = { ...r };
           const loc = localMap.get(r.store_id);
+          if (!merged.enabled_modules) {
+            if (modsMap.has(r.store_id)) merged.enabled_modules = modsMap.get(r.store_id);
+            else if (loc && loc.enabled_modules) merged.enabled_modules = loc.enabled_modules;
+          }
           if (merged.license_type == null) merged.license_type = (loc && loc.license_type) || 'PAID';
           if (merged.trial_started_at == null && loc && loc.trial_started_at) merged.trial_started_at = loc.trial_started_at;
           if (merged.converted_at == null && loc && loc.converted_at) merged.converted_at = loc.converted_at;
@@ -5111,7 +5144,30 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
       }
 
       /* Retorna a licença da loja, ou null se não foi possível consultar (nesse caso o estado anterior é mantido). */
+      /* Busca as funções habilitadas da loja (RPC nova; se não existir, leitura direta da coluna). */
+      async function fetchStoreEnabledModules(storeId) {
+        if (!supabaseClient || !storeId) return null;
+        try {
+          const { data, error } = await supabaseClient.rpc('erp_get_store_modules', { p_store_id: storeId });
+          if (!error && data && typeof data === 'object' && !Array.isArray(data)) return data;
+        } catch (e) {}
+        try {
+          const { data, error } = await supabaseClient.from('erp_saas_tenants').select('enabled_modules').eq('store_id', storeId).maybeSingle();
+          if (!error && data && data.enabled_modules && typeof data.enabled_modules === 'object') return data.enabled_modules;
+        } catch (e) {}
+        return null;
+      }
+
       async function fetchStoreLicense(storeId) {
+        const lic = await fetchStoreLicenseBase(storeId);
+        if (lic && lic.found !== false && !lic.enabled_modules) {
+          const mods = await fetchStoreEnabledModules(storeId);
+          if (mods) lic.enabled_modules = mods;
+        }
+        return lic;
+      }
+
+      async function fetchStoreLicenseBase(storeId) {
         if (!storeId) return null;
         if (supabaseClient) {
           try {
@@ -5278,6 +5334,11 @@ ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSO
           if (lic) {
             if (!lic.store_name) lic.store_name = currentUser.storeName || '';
             licenseState = lic;
+            if (lic.enabled_modules) {
+              const changed = JSON.stringify(currentUser.enabled_modules || {}) !== JSON.stringify(lic.enabled_modules);
+              currentUser.enabled_modules = lic.enabled_modules;
+              if (changed) applyModuleVisibility();
+            }
           }
           licenseLastNetCheck = Date.now();
         } finally {
