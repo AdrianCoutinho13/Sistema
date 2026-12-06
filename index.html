@@ -576,6 +576,27 @@
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.55); }
   </style>
+  <style id="mobile-overlap-fixes">
+    /* Correções de sobreposição no celular */
+    @media (max-width: 1023px) {
+      #sidebar { z-index: 60 !important; box-shadow: 8px 0 30px rgba(0,0,0,.5); }
+    }
+    @media (max-width: 640px) {
+      html, body { max-width: 100vw; overflow-x: hidden; }
+      .erp-header { gap: .5rem; padding-left: .75rem; padding-right: .75rem; }
+      #header-store-subtitle { display: none; }
+      #header-store-name { max-width: 38vw; }
+      #super-admin-store-switcher { max-width: 40vw; font-size: 11px; }
+      .view-section { min-width: 0; max-width: 100%; }
+      .view-section > *, .view-section .grid > * { min-width: 0; }
+      .view-section .flex.items-center.justify-between { flex-wrap: wrap; row-gap: .5rem; }
+      .view-section .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+      #wa-floating-launcher { bottom: 1rem; right: .75rem; padding: .7rem; }
+      #wa-floating-launcher span { display: none; }
+      #wa-floating-panel { right: .5rem; bottom: 4.5rem; }
+      #toast-box { left: .5rem; right: .5rem; bottom: 4.75rem; max-width: none; }
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col" oncontextmenu="return false;" ondragstart="return false;">
 
@@ -2458,6 +2479,19 @@
             </table>
           </div>
         </div>
+              <div id="support-tickets-card" class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white">Chamados de suporte</h3>
+              <p class="text-[11px] text-slate-400">Pedidos de ajuda enviados pelo bot das lojas.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="supLoad(false)" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">Atualizar</button>
+              <button onclick="supCopySql()" class="px-3 py-1.5 rounded-xl border border-slate-600 text-slate-300 text-xs font-bold">Copiar SQL de Suporte</button>
+            </div>
+          </div>
+          <div id="sup-tickets-list" class="space-y-2"></div>
+        </div>
       </section>
 
       <!-- ==================== VIEW 11: PERFIS & EQUIPE (SENHAS CRIPTOGRAFADAS) ==================== -->
@@ -3567,6 +3601,217 @@
             else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); showToast('Imagem baixada. Envie pelo WhatsApp Web ou celular.'); }
           });
         } catch (e) { showToast(e.message || 'Erro ao gerar a imagem.', true); }
+      }
+
+      /* ===== BOT DE AJUDA + CHAMADOS DE SUPORTE ===== */
+      const SUPPORT_WHATSAPP = ''; /* número do suporte com DDI+DDD, ex.: '5519999999999'. Vazio = esconde o botão de WhatsApp. */
+      const BOT_POS_KEY = 'erp_help_bot_pos_v1';
+      const BOT_FAQ = [
+        { q: 'Como fazer uma venda?', kw: 'venda vender pdv balcao cobrar finalizar pagamento', a: 'Clique em "Nova Venda" (botão no topo) ou abra "Vendas & PDV" no menu. Adicione os produtos, escolha a forma de pagamento e finalize.' },
+        { q: 'Como cadastrar um produto?', kw: 'cadastrar produto novo item adicionar mercadoria', a: 'Abra "Almoxarifado & Estoque" no menu e use a opção de adicionar produto. Preencha nome, preço, custo e quantidade em estoque.' },
+        { q: 'Como dar entrada no estoque?', kw: 'entrada estoque repor reposicao compra quantidade', a: 'Em "Almoxarifado & Estoque", encontre o produto e atualize a quantidade disponível.' },
+        { q: 'Como fazer um orçamento?', kw: 'orcamento orcar proposta cotacao cliente', a: 'Abra "Orçamentos" no menu, crie um novo orçamento, adicione os itens e envie ou imprima para o cliente.' },
+        { q: 'Como cadastrar cliente ou fornecedor?', kw: 'cliente fornecedor cadastrar contato cadastro', a: 'Abra "Clientes & Fornecedores" no menu e adicione um novo cadastro com nome e telefone.' },
+        { q: 'Onde vejo o caixa e o financeiro?', kw: 'caixa financeiro fechamento dinheiro saldo entradas saidas', a: 'Abra "Caixa & Financeiro" no menu para ver entradas, saídas e o saldo.' },
+        { q: 'Como lançar uma despesa?', kw: 'despesa custo gasto conta pagar lancar', a: 'Abra "Custos & Despesas" no menu e registre o gasto com descrição, valor e data.' },
+        { q: 'Onde vejo o relatório de vendas?', kw: 'relatorio vendas historico vendido periodo', a: 'Abra "Relatório de Vendas" no menu para consultar as vendas por período.' },
+        { q: 'Como criar um funcionário ou mudar permissões?', kw: 'funcionario usuario senha permissao equipe perfil acesso', a: 'Abra "Perfis & Equipe" no menu. Só o administrador da loja tem acesso a essa tela.' },
+        { q: 'Como funciona o Catálogo Online?', kw: 'catalogo online pedidos site link cliente vitrine', a: 'Em "Catálogo Online & Pedidos" você vê o link da vitrine e os pedidos que os clientes enviam.' },
+        { q: 'Como usar a Cotação de Compras?', kw: 'cotacao compras fornecedores mapa preco ordem de compra', a: 'Abra "Cotação de Compras", clique em "Nova cotação", cole os itens, adicione as lojas e lance os preços. O mapa destaca o menor preço e você gera a ordem de compra.' },
+        { q: 'Como usar o Banho e Tosa?', kw: 'banho tosa agenda pet animal agendamento', a: 'Abra "Banho e Tosa" no menu para agendar e acompanhar os atendimentos dos pets.' },
+        { q: 'Não consigo entrar / esqueci a senha', kw: 'senha entrar login acessar esqueci bloqueado', a: 'Peça ao administrador da loja para conferir seu usuário e senha em "Perfis & Equipe". Se ainda não resolver, fale com o suporte.' },
+        { q: 'O sistema está lento ou sem conexão', kw: 'lento travando internet conexao nuvem sincronizar offline', a: 'Confira a internet do aparelho. O indicador "Nuvem" no topo mostra se está sincronizado. Se o problema continuar, fale com o suporte.' }
+      ];
+      const BOT_STOP = new Set(['como', 'onde', 'para', 'qual', 'quais', 'fazer', 'posso', 'preciso', 'quero', 'tenho', 'minha', 'meu', 'sobre', 'esta', 'isso', 'uma', 'umas', 'dos', 'das', 'que', 'com', 'por']);
+      let botRoot = null, botPos = null, botMode = 'chat', botChipFns = [];
+      const botNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const botClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+      function botBuild() {
+        if (botRoot) return;
+        const st = document.createElement('style');
+        st.textContent = `#help-bot-btn{position:fixed;width:52px;height:52px;border-radius:50%;background:#7c3aed;color:#fff;font-size:24px;border:2px solid rgba(255,255,255,.25);box-shadow:0 8px 24px rgba(0,0,0,.45);cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;z-index:70}
+#help-bot-panel{position:fixed;display:none;flex-direction:column;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:71;overflow:hidden;font:13px/1.45 system-ui,sans-serif}
+#help-bot-panel .hb-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#1e293b;font-weight:700}
+#help-bot-msgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+#help-bot-msgs .b{background:#1e293b;border-radius:12px 12px 12px 2px;padding:8px 10px;max-width:92%;align-self:flex-start}
+#help-bot-msgs .u{background:#7c3aed;color:#fff;border-radius:12px 12px 2px 12px;padding:8px 10px;max-width:88%;align-self:flex-end}
+#help-bot-chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px;max-height:96px;overflow-y:auto;border-top:1px solid #1e293b}
+#help-bot-chips button{background:#1e293b;border:1px solid #475569;color:#cbd5e1;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:600}
+#help-bot-chips button.hot{border-color:#7c3aed;color:#c4b5fd}
+#help-bot-panel .hb-in{display:flex;gap:6px;padding:8px;border-top:1px solid #1e293b}
+#help-bot-input{flex:1;min-width:0;background:#020617;border:1px solid #334155;border-radius:10px;padding:7px 9px;color:#fff;font-size:13px}
+#help-bot-send{background:#7c3aed;color:#fff;border-radius:10px;padding:0 12px;font-weight:700}`;
+        document.head.appendChild(st);
+        botRoot = document.createElement('div'); botRoot.id = 'help-bot'; botRoot.style.display = 'none';
+        botRoot.innerHTML = `<button id="help-bot-btn" type="button" aria-label="Ajuda da loja" title="Ajuda (arraste para mover)">💬</button>
+          <div id="help-bot-panel"><div class="hb-head"><span>Ajuda da loja</span><button id="help-bot-close" type="button" aria-label="Fechar" style="padding:0 6px">✕</button></div><div id="help-bot-msgs"></div><div id="help-bot-chips"></div><div class="hb-in"><input id="help-bot-input" type="text" placeholder="Digite sua dúvida..." autocomplete="off"><button id="help-bot-send" type="button">Enviar</button></div></div>`;
+        document.body.appendChild(botRoot);
+        try { botPos = JSON.parse(localStorage.getItem(BOT_POS_KEY) || 'null'); } catch (e) { botPos = null; }
+        if (!botPos || typeof botPos.x !== 'number') botPos = { x: window.innerWidth - 70, y: window.innerHeight - 170 };
+        const btn = document.getElementById('help-bot-btn'); let drag = null;
+        btn.addEventListener('pointerdown', e => { drag = { sx: e.clientX, sy: e.clientY, ox: botPos.x, oy: botPos.y, moved: false }; btn.setPointerCapture(e.pointerId); });
+        btn.addEventListener('pointermove', e => {
+          if (!drag) return; const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+          if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
+          if (drag.moved) { botPos.x = drag.ox + dx; botPos.y = drag.oy + dy; botPlace(); }
+        });
+        btn.addEventListener('pointerup', () => { if (!drag) return; const m = drag.moved; drag = null; if (m) { try { localStorage.setItem(BOT_POS_KEY, JSON.stringify(botPos)); } catch (e) {} } else botToggle(); });
+        btn.addEventListener('pointercancel', () => { drag = null; });
+        document.getElementById('help-bot-close').addEventListener('click', botToggle);
+        document.getElementById('help-bot-send').addEventListener('click', botSend);
+        document.getElementById('help-bot-input').addEventListener('keydown', e => { if (e.key === 'Enter') botSend(); });
+        document.getElementById('help-bot-chips').addEventListener('click', e => { const b = e.target.closest('[data-chip]'); if (b && botChipFns[+b.dataset.chip]) botChipFns[+b.dataset.chip](); });
+        window.addEventListener('resize', botPlace);
+        botPlace(); botSay('Oi! Sou o assistente de ajuda da loja. Escolha uma opção abaixo ou digite sua dúvida.'); botChips();
+      }
+      function botPlace() {
+        const btn = document.getElementById('help-bot-btn'), panel = document.getElementById('help-bot-panel'); if (!btn || !panel) return;
+        const W = window.innerWidth, H = window.innerHeight;
+        botPos.x = botClamp(botPos.x, 4, W - 56); botPos.y = botClamp(botPos.y, 4, H - 56);
+        btn.style.left = botPos.x + 'px'; btn.style.top = botPos.y + 'px';
+        const w = Math.min(360, W - 16); panel.style.width = w + 'px'; panel.style.left = botClamp(botPos.x + 52 - w, 8, W - w - 8) + 'px';
+        if (botPos.y > H / 2) { panel.style.top = 'auto'; panel.style.bottom = (H - botPos.y + 8) + 'px'; panel.style.maxHeight = Math.min(480, botPos.y - 16) + 'px'; }
+        else { panel.style.bottom = 'auto'; panel.style.top = (botPos.y + 60) + 'px'; panel.style.maxHeight = Math.min(480, H - botPos.y - 72) + 'px'; }
+      }
+      function botToggle() {
+        const panel = document.getElementById('help-bot-panel'); if (!panel) return;
+        const open = panel.style.display !== 'flex'; panel.style.display = open ? 'flex' : 'none';
+        if (open) { botPlace(); document.getElementById('help-bot-input')?.focus(); }
+      }
+      function botSync() {
+        const show = !!currentUser; if (show) botBuild(); if (botRoot) botRoot.style.display = show ? 'block' : 'none';
+      }
+      function botSay(html, user) {
+        const box = document.getElementById('help-bot-msgs'); if (!box) return;
+        const d = document.createElement('div'); d.className = user ? 'u' : 'b'; if (user) d.textContent = html; else d.innerHTML = html; box.appendChild(d); box.scrollTop = box.scrollHeight;
+      }
+      function botChips(extra) {
+        const el = document.getElementById('help-bot-chips'); if (!el) return; botChipFns = [];
+        const list = (extra || []).map(x => ({ ...x, hot: true }));
+        list.push({ t: 'Vendas de hoje', fn: () => botAsk('vendas de hoje') }, { t: 'Estoque baixo', fn: () => botAsk('estoque baixo') });
+        BOT_FAQ.slice(0, 6).forEach(f => list.push({ t: f.q, fn: () => botAsk(f.q) }));
+        list.push({ t: '🆘 Falar com o suporte', fn: botStartTicket, hot: true });
+        el.innerHTML = list.map(x => { botChipFns.push(x.fn); return `<button type="button" data-chip="${botChipFns.length - 1}" class="${x.hot ? 'hot' : ''}">${cotE(x.t)}</button>`; }).join('');
+      }
+      function botSend() { const inp = document.getElementById('help-bot-input'); const t = (inp.value || '').trim(); if (!t) return; inp.value = ''; botAsk(t); }
+      function botAsk(text) {
+        botSay(text, true);
+        if (botMode === 'ticket') return botSubmitTicket(text);
+        const n = botNorm(text);
+        if (/venda/.test(n) && /hoje|dia/.test(n)) return botSales();
+        if (/estoque/.test(n) && /baixo|acabando|minimo|falta|repor/.test(n)) return botLowStock();
+        const toks = n.split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !BOT_STOP.has(w));
+        let best = null, score = 0;
+        BOT_FAQ.forEach(f => { const hay = botNorm(f.kw + ' ' + f.q); const s = toks.filter(w => hay.includes(w)).length; if (s > score) { score = s; best = f; } });
+        if (best && score >= 1) { botSay(`<b>${cotE(best.q)}</b><br>${cotE(best.a)}`); return botChips(); }
+        const prods = toks.length ? (appState.products || []).filter(p => toks.every(w => botNorm(p.name).includes(w)) || String(p.sku) === text.trim()).slice(0, 5) : [];
+        if (prods.length) { botSay(prods.map(p => `<b>${cotE(p.name)}</b><br>${formatBRL(Number(p.price) || 0)} · estoque: ${cotE(p.stock)}`).join('<hr style="border-color:#334155;margin:6px 0">')); return botChips(); }
+        botSay('Não encontrei uma resposta para isso. Quer chamar o suporte?'); botChips([{ t: '🆘 Chamar o suporte', fn: botStartTicket }]);
+      }
+      function botSales() {
+        const today = new Date().toLocaleDateString('pt-BR'); const L = (appState.sales || []).filter(s => String(s.date || '').startsWith(today));
+        const tot = L.reduce((a, s) => a + (Number(s.total) || 0), 0);
+        botSay(L.length ? `Hoje foram <b>${L.length}</b> venda(s), somando <b>${formatBRL(tot)}</b>.` : 'Ainda não há vendas registradas hoje.'); botChips();
+      }
+      function botLowStock() {
+        const minOf = p => (p.minStock != null && p.minStock !== '') ? Number(p.minStock) : 5;
+        const L = (appState.products || []).filter(p => Number(p.stock) <= minOf(p)).sort((a, b) => a.stock - b.stock);
+        botSay(L.length ? `<b>${L.length}</b> produto(s) com estoque baixo:<br>` + L.slice(0, 10).map(p => `• ${cotE(p.name)} (${cotE(p.stock)})`).join('<br>') + (L.length > 10 ? '<br>…e mais.' : '') : 'Nenhum produto com estoque baixo no momento. 👍'); botChips();
+      }
+      function botStartTicket() { botMode = 'ticket'; botSay('Descreva o problema ou a dúvida em uma mensagem. Vou enviar para o suporte.'); botChips(); }
+      function botWaLink(msg) { return 'https://wa.me/' + SUPPORT_WHATSAPP + '?text=' + encodeURIComponent(msg); }
+      async function botSubmitTicket(text) {
+        botMode = 'chat';
+        const storeId = getActiveStoreId(), user = (currentUser && (currentUser.name || currentUser.login)) || '', msg = text.slice(0, 800);
+        let ok = false, err = '';
+        try {
+          if (!supabaseClient) throw new Error('offline');
+          const { data, error } = await supabaseClient.rpc('erp_create_support_ticket', { p_store_id: storeId, p_user_name: user, p_message: msg });
+          if (!error && data && data.ok) ok = true; else err = (data && data.error) || (error && error.message) || '';
+        } catch (e) { err = 'offline'; }
+        const extra = SUPPORT_WHATSAPP ? [{ t: 'Enviar também pelo WhatsApp', fn: () => window.open(botWaLink(`Loja ${storeId}${user ? ' (' + user + ')' : ''}: ${msg}`), '_blank') }] : [];
+        botSay(ok ? '✅ Chamado enviado! O suporte vai responder assim que possível.' : (err === 'rate_limited' ? 'Você abriu vários chamados há pouco. Aguarde um pouco ou use o WhatsApp.' : 'Não consegui registrar o chamado automaticamente.' + (SUPPORT_WHATSAPP ? ' Use o botão de WhatsApp abaixo.' : ' Tente novamente em instantes.')));
+        botChips(extra);
+      }
+
+      /* ----- Painel do Super Admin: chamados ----- */
+      const SUPPORT_SQL = `-- Chamados de suporte (seguro: só adiciona tabela e funções; não altera dados existentes).
+CREATE TABLE IF NOT EXISTS public.erp_support_tickets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  store_id text NOT NULL,
+  user_name text,
+  message text NOT NULL,
+  status text NOT NULL DEFAULT 'ABERTO',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+ALTER TABLE public.erp_support_tickets ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.erp_support_tickets FROM anon, authenticated;
+
+-- A loja abre um chamado (valida a loja e limita a 5 por hora).
+CREATE OR REPLACE FUNCTION public.erp_create_support_ticket(p_store_id text, p_user_name text, p_message text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $$
+BEGIN
+  IF coalesce(trim(p_message), '') = '' THEN RETURN jsonb_build_object('ok', false, 'error', 'empty'); END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.erp_saas_tenants WHERE store_id = p_store_id) THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'store_not_found');
+  END IF;
+  IF (SELECT count(*) FROM public.erp_support_tickets WHERE store_id = p_store_id AND created_at > now() - interval '1 hour') >= 5 THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'rate_limited');
+  END IF;
+  INSERT INTO public.erp_support_tickets (store_id, user_name, message)
+  VALUES (p_store_id, left(coalesce(p_user_name, ''), 80), left(p_message, 1000));
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.erp_create_support_ticket(text, text, text) TO anon, authenticated;
+
+-- Lista chamados abertos (só Super Admin).
+CREATE OR REPLACE FUNCTION public.erp_admin_list_support_tickets(p_admin_login text, p_admin_password text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $$
+BEGIN
+  PERFORM public.erp_assert_super_admin(p_admin_login, p_admin_password);
+  RETURN coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC)
+    FROM (SELECT * FROM public.erp_support_tickets WHERE status = 'ABERTO' ORDER BY created_at DESC LIMIT 100) t), '[]'::jsonb);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.erp_admin_list_support_tickets(text, text) TO anon, authenticated;
+
+-- Marca um chamado como resolvido (só Super Admin).
+CREATE OR REPLACE FUNCTION public.erp_admin_resolve_support_ticket(p_admin_login text, p_admin_password text, p_ticket_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $$
+BEGIN
+  PERFORM public.erp_assert_super_admin(p_admin_login, p_admin_password);
+  UPDATE public.erp_support_tickets SET status = 'RESOLVIDO', resolved_at = now() WHERE id = p_ticket_id;
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.erp_admin_resolve_support_ticket(text, text, uuid) TO anon, authenticated;
+
+NOTIFY pgrst, 'reload schema';`;
+      function supCopySql() {
+        (navigator.clipboard ? navigator.clipboard.writeText(SUPPORT_SQL) : Promise.reject()).then(() => showToast('SQL de Suporte copiado! Cole no SQL Editor do Supabase e clique em Run.'), () => { const t = document.createElement('textarea'); t.value = SUPPORT_SQL; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); showToast('SQL de Suporte copiado!'); } catch (e) { showToast('Não foi possível copiar.', true); } t.remove(); });
+      }
+      async function supLoad(silent) {
+        const box = document.getElementById('sup-tickets-list'); if (!box || !canManageSaasPlatform()) return;
+        if (silent && !(masterAuth && masterAuth.secret)) { box.innerHTML = '<p class="text-xs text-slate-400">Clique em "Atualizar" e informe sua senha de Super Admin para ver os chamados.</p>'; return; }
+        if (!supabaseClient) { box.innerHTML = '<p class="text-xs text-amber-300">Sem conexão com a nuvem.</p>'; return; }
+        const auth = await requireMasterAuth(); if (!auth) return;
+        try {
+          const { data, error } = await supabaseClient.rpc('erp_admin_list_support_tickets', { p_admin_login: auth.login, p_admin_password: auth.secret });
+          if (error) { box.innerHTML = '<p class="text-xs text-amber-300">Não foi possível ler os chamados. Rode o "SQL de Suporte" (botão ao lado) no Supabase.</p>'; return; }
+          const L = Array.isArray(data) ? data : [];
+          box.innerHTML = L.length ? L.map(t => `<div class="border border-slate-800 rounded-xl p-3 flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><div class="text-xs font-bold text-white">${cotE(t.store_id)} <span class="font-normal text-slate-400">· ${cotE(t.user_name || 'sem nome')} · ${new Date(t.created_at).toLocaleString('pt-BR')}</span></div><div class="text-xs text-slate-200 mt-1 whitespace-pre-wrap break-words">${cotE(t.message)}</div></div><button onclick="supResolve('${cotE(t.id)}')" class="px-3 py-1.5 rounded-xl border border-emerald-500/40 text-emerald-300 text-[11px] font-bold shrink-0">Marcar resolvido</button></div>`).join('') : '<p class="text-xs text-slate-400">Nenhum chamado aberto. 🎉</p>';
+        } catch (e) { box.innerHTML = '<p class="text-xs text-amber-300">Erro ao carregar os chamados.</p>'; }
+      }
+      async function supResolve(id) {
+        const auth = await requireMasterAuth(); if (!auth || !supabaseClient) return;
+        try { await supabaseClient.rpc('erp_admin_resolve_support_ticket', { p_admin_login: auth.login, p_admin_password: auth.secret, p_ticket_id: id }); } catch (e) {}
+        supLoad(false);
       }
 
       function cotRenderList() {
@@ -6302,6 +6547,8 @@ NOTIFY pgrst, 'reload schema';`;
         if (viewId === 'custos') renderCostsTable();
         if (viewId === 'entidades') renderEntitiesTable();
         if (viewId === 'cotacoes') cotRender();
+        if (viewId === 'saas_lojas') supLoad(true);
+        botSync();
         if (viewId === 'banho_tosa') { ensureGroomingDefaults(); renderGroomingServicesTable(); renderGroomingPetOptions(); renderGroomingQueueTable(); }
         if (viewId === 'saas_lojas') { syncSaasTenantsFromSupabase(); fetchPlatformNotices(); renderPlatformNoticeAdmin(); }
         if (viewId === 'equipe') syncTeamFromSupabase();
@@ -11635,7 +11882,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       }
 
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
+      setInterval(botSync, 1500);
       Object.assign(window, {
+        supLoad, supResolve, supCopySql,
         cotToggleSel, cotSelAll, cotGenOrders, cotClearOrders, cotOrderCopy, cotOrderPdf, cotOrderImg,
         cotCur, cotList, cotNew, cotOpen, cotClose, cotDel, cotDup, cotField, cotAddItems, cotAddSupplier, cotDelSupplier, cotDelItem, cotItemField, cotSup, cotPrice, cotFreight, cotWinner, cotAutoWinners, cotPastePrices, cotCopyRequest, cotExportPdf, cotExportImg, cotExportXlsx,
         openSaasModulesModal,
