@@ -1444,6 +1444,14 @@
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/></svg>
               <span>Gerenciar Grupos</span>
             </button>
+            <button type="button" onclick="openProductImport()" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 4v12m0 0l-4-4m4 4l4-4"/></svg>
+              <span>Importar Lista</span>
+            </button>
+            <button type="button" onclick="openProductExport()" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold text-violet-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 16V4m0 0L8 8m4-4l4 4"/></svg>
+              <span>Exportar Lista</span>
+            </button>
             <button type="button" onclick="openProductModal(); setTimeout(() => toggleBarcodeCamera(), 150);" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold text-amber-400 flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2v16H3V4zm4 0h1v16H7V4zm3 0h2v16h-2V4zm4 0h1v16h-1V4zm3 0h2v16h-2V4z"/></svg>
               <span>Bipar EAN</span>
@@ -2657,6 +2665,100 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- ==================== MODAL: IMPORTAR LISTA DE PRODUTOS ==================== -->
+  <div id="modal-import-produtos" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-5xl erp-card p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Importar Lista de Produtos</h3>
+          <p class="text-[11px] text-slate-400">Traga a lista de outro sistema ou fornecedor: PDF, Excel (.xlsx/.xls) ou CSV. Você confere tudo antes de salvar.</p>
+        </div>
+        <button onclick="closeProductImport()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-900/90 border border-dashed border-slate-700 space-y-2">
+        <input type="file" id="stk-import-file" accept=".pdf,.xlsx,.xls,.xlsm,.ods,.csv,.txt" onchange="onProductImportFile(this)" class="block w-full text-xs text-slate-300 file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-sky-500/20 file:text-sky-400 file:font-bold file:text-xs hover:file:bg-sky-500/30 file:cursor-pointer" />
+        <div id="stk-import-status" class="text-xs text-slate-400"></div>
+        <p class="text-[11px] text-slate-500">Dica: a lista deve ter colunas como <b>Código/EAN, Produto, Grupo, Custo, Preço, Estoque</b>. Só o nome e o preço são obrigatórios. PDF escaneado (foto) não pode ser lido — use Excel/CSV nesse caso.</p>
+      </div>
+
+      <div id="stk-import-step2" class="hidden space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Se o produto já existir (mesmo EAN ou nome)</label>
+            <select id="stk-import-mode" class="erp-input w-full px-3 py-2 text-xs">
+              <option value="skip">Manter o atual (não mexer)</option>
+              <option value="update">Atualizar preço e custo</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <label class="flex items-center gap-2 text-[11px] text-slate-300 pb-2"><input type="checkbox" id="stk-import-upd-stock" /> Ao atualizar, trocar também o saldo</label>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Saldo para itens sem quantidade</label>
+            <input type="text" id="stk-import-def-stock" value="0" inputmode="numeric" class="erp-input w-full px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Definir grupo nos selecionados</label>
+            <div class="flex gap-1.5">
+              <input type="text" id="stk-bulk-group" list="stk-groups-list" placeholder="Ex: Ferramentas" class="erp-input w-full px-3 py-2 text-xs" />
+              <button type="button" onclick="stkApplyGroupToAll()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 text-xs font-bold shrink-0">Aplicar</button>
+            </div>
+          </div>
+        </div>
+        <datalist id="stk-groups-list"></datalist>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="stk-import-summary" class="text-xs font-bold text-white"></div>
+          <div class="flex gap-2">
+            <button type="button" onclick="stkToggleAll(true)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold">Marcar todos</button>
+            <button type="button" onclick="stkToggleAll(false)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold">Desmarcar todos</button>
+          </div>
+        </div>
+
+        <div class="overflow-auto rounded-xl border border-slate-800" style="max-height:44vh">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-900">
+              <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                <th class="py-2 px-2"></th>
+                <th class="py-2 px-1">CÓDIGO / EAN</th>
+                <th class="py-2 px-1">PRODUTO</th>
+                <th class="py-2 px-1">GRUPO</th>
+                <th class="py-2 px-1 text-right">CUSTO</th>
+                <th class="py-2 px-1 text-right">PREÇO</th>
+                <th class="py-2 px-1 text-right">ESTOQUE</th>
+                <th class="py-2 px-2">SITUAÇÃO</th>
+              </tr>
+            </thead>
+            <tbody id="stk-import-body" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+        <div id="stk-import-more" class="text-[11px] text-amber-400"></div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeProductImport()" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold text-slate-300">Cancelar</button>
+          <button type="button" id="stk-import-confirm" onclick="stkConfirmImport()" class="btn-accent px-5 py-2 text-xs font-bold">Importar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EXPORTAR LISTA DE PRODUTOS ==================== -->
+  <div id="modal-export-produtos" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md erp-card p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-extrabold text-white">Exportar Lista de Produtos</h3>
+        <button onclick="closeProductExport()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <p id="stk-export-count" class="text-xs text-slate-400"></p>
+      <div class="grid grid-cols-1 gap-2">
+        <button type="button" onclick="exportProducts('xlsx')" class="px-4 py-3 rounded-xl erp-pill text-xs font-bold text-emerald-400 text-left">Excel (.xlsx) <span class="block text-[11px] font-normal text-slate-400">Melhor para editar e reimportar sem perder nada</span></button>
+        <button type="button" onclick="exportProducts('pdf')" class="px-4 py-3 rounded-xl erp-pill text-xs font-bold text-red-400 text-left">PDF <span class="block text-[11px] font-normal text-slate-400">Para imprimir ou enviar a alguém</span></button>
+        <button type="button" onclick="exportProducts('csv')" class="px-4 py-3 rounded-xl erp-pill text-xs font-bold text-sky-400 text-left">CSV <span class="block text-[11px] font-normal text-slate-400">Compatível com outros sistemas</span></button>
+      </div>
+    </div>
   </div>
 
   <!-- ==================== MODAL: PRODUTO ==================== -->
@@ -12025,6 +12127,497 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         refreshAllUI();
       }
 
+      /* ==================== ALMOXARIFADO: IMPORTAR / EXPORTAR LISTA DE PRODUTOS ====================
+         Bloco independente: não altera nenhuma função existente. Só LÊ appState.products e,
+         na importação, ADICIONA (ou, se o usuário escolher, atualiza) produtos. */
+      const STK_PDFJS = {
+        lib: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+        worker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+      };
+      const STK_HEAD = ['Código / EAN', 'Produto', 'Grupo', 'Custo (R$)', 'Preço Venda (R$)', 'Estoque'];
+      const STK_PREVIEW_LIMIT = 500;
+      let stkRows = [];
+      let stkFileName = '';
+      let stkPdfPromise = null;
+
+      /* ---------- utilidades ---------- */
+      const stkNorm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const stkFmt = n => (n === null || n === undefined || isNaN(n)) ? '' : Number(n).toFixed(2).replace('.', ',');
+      const stkFmtBR = n => Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      function stkNum(v) {
+        if (typeof v === 'number') return isFinite(v) ? v : null;
+        let s = String(v ?? '').replace(/R\$|\s/g, '').replace(/[^\d,.\-]/g, '');
+        if (!s || !/\d/.test(s)) return null;
+        const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+        if (lc > -1 && ld > -1) {
+          s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+        } else if (lc > -1) {
+          s = s.replace(',', '.');
+        } else if (ld > -1 && /^-?\d{1,3}(\.\d{3})+$/.test(s)) {
+          s = s.replace(/\./g, '');
+        }
+        const n = parseFloat(s);
+        return isFinite(n) ? n : null;
+      }
+
+      function stkCellText(c) {
+        if (typeof c === 'number') return Number.isInteger(c) ? c.toFixed(0) : String(c);
+        return String(c ?? '').replace(/\s+/g, ' ').trim();
+      }
+
+      /* ---------- detecção de cabeçalho (Código / Produto / Preço / Estoque...) ---------- */
+      const STK_ROLE_TESTS = [
+        ['stock', /(estoque|saldo|qtd|qtde|quant)/],
+        ['cost', /(custo|compra)/],
+        ['group', /(grupo|categ|depart|secao|familia|linha)/],
+        ['sku', /(cod|ean|gtin|barra|sku|refer)/],
+        ['name', /(descri|produto|nome|item|mercadoria|material)/],
+        ['price', /(preco|venda|valor|unit|pvp)/]
+      ];
+      function stkHeaderRoles(cells) {
+        const roles = {};
+        let found = 0;
+        cells.forEach((c, i) => {
+          const t = stkNorm(c);
+          if (!t || t.length > 40 || /total/.test(t) || /^[\d.,\s]+$/.test(t)) return;
+          for (const [role, re] of STK_ROLE_TESTS) {
+            if (re.test(t)) {
+              if (roles[role] === undefined) { roles[role] = i; found++; }
+              break;
+            }
+          }
+        });
+        return (found >= 2 && roles.name !== undefined) ? { roles, n: cells.length } : null;
+      }
+
+      /* ---------- leitura de uma linha "solta" (PDF sem colunas claras) ---------- */
+      function stkParseLooseLine(text) {
+        const tokens = String(text || '').replace(/R\$\s*/g, '').split(/\s+/).filter(Boolean);
+        if (tokens.length < 2) return null;
+        const priceRe = /^\d{1,3}(\.\d{3})*,\d{2}$|^\d+,\d{2}$/;
+        let sku = '';
+        if (/^\d{4,14}$/.test(tokens[0]) && tokens.length > 2) sku = tokens.shift();
+        let lastPriceIdx = -1;
+        const prices = [];
+        tokens.forEach((t, i) => { if (priceRe.test(t)) { prices.push(stkNum(t)); lastPriceIdx = i; } });
+        if (!prices.length) return null;
+        let stock = null;
+        const after = tokens.slice(lastPriceIdx + 1);
+        if (after.length === 1 && /^\d{1,6}([.,]\d+)?$/.test(after[0])) stock = Math.round(stkNum(after[0]));
+        const nameTokens = tokens.filter((t, i) => !priceRe.test(t) && !(stock !== null && i === tokens.length - 1));
+        const name = nameTokens.join(' ').trim();
+        let cost = null, price = prices[prices.length - 1], warn = '';
+        if (prices.length > 1) {
+          if (prices[0] <= price) cost = prices[0]; else price = prices[0];
+          warn = 'Vários valores na linha — confira custo e preço';
+        }
+        return { sku, name, group: '', cost, price, stock, warn };
+      }
+
+      /* ---------- converte uma tabela (linhas de células) em lista de produtos ---------- */
+      function stkParseTable(rows, strict) {
+        let hdr = null, hdrIdx = -1;
+        for (let i = 0; i < Math.min(rows.length, 40); i++) {
+          const h = stkHeaderRoles(rows[i].map(stkCellText));
+          if (h) { hdr = h; hdrIdx = i; break; }
+        }
+        const items = [];
+        let ignored = 0;
+        for (let i = hdrIdx + 1; i < rows.length; i++) {
+          const cells = rows[i].map(stkCellText);
+          if (!cells.some(Boolean)) continue;
+          if (stkHeaderRoles(cells)) continue; // cabeçalho repetido a cada página
+          let item = null;
+          if (hdr && (!strict || cells.length === hdr.n)) {
+            const g = k => hdr.roles[k] !== undefined ? cells[hdr.roles[k]] : '';
+            const name = g('name');
+            const cost = stkNum(g('cost')), price = stkNum(g('price')), stockN = stkNum(g('stock'));
+            if (name && /[A-Za-zÀ-ÿ]/.test(name) && (price !== null || cost !== null || stockN !== null || g('sku'))) {
+              item = {
+                sku: g('sku').replace(/\s+/g, ''), name, group: g('group'),
+                cost, price, stock: stockN === null ? null : Math.max(0, Math.round(stockN)), warn: ''
+              };
+            }
+          } else {
+            const loose = stkParseLooseLine(cells.join(' '));
+            if (loose && loose.name.length >= 3 && /[A-Za-zÀ-ÿ]{2}/.test(loose.name)) item = loose;
+          }
+          if (item) {
+            item.name = item.name.slice(0, 140);
+            items.push(item);
+          } else {
+            ignored++;
+          }
+        }
+        return { items, ignored, usedHeader: !!hdr };
+      }
+
+      /* ---------- PDF -> linhas de células ---------- */
+      function stkItemsToLines(items) {
+        const arr = items
+          .filter(it => it.str && it.str.trim() !== '')
+          .map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.height) || Math.abs(it.transform[3]) || 10 }));
+        arr.sort((a, b) => (b.y - a.y) || (a.x - b.x));
+        const lines = [];
+        arr.forEach(it => {
+          const L = lines[lines.length - 1];
+          if (L && Math.abs(L.y - it.y) <= Math.max(2, it.h * 0.4)) L.items.push(it);
+          else lines.push({ y: it.y, items: [it] });
+        });
+        return lines.map(L => {
+          L.items.sort((a, b) => a.x - b.x);
+          const cells = [];
+          let endX = null;
+          L.items.forEach(it => {
+            const gap = endX === null ? 0 : it.x - endX;
+            const txt = it.s.trim();
+            if (endX === null || gap > it.h * 0.7) cells.push(txt);
+            else cells[cells.length - 1] += (gap > it.h * 0.12 ? ' ' : '') + txt;
+            endX = it.x + it.w;
+          });
+          return cells;
+        });
+      }
+
+      function stkLoadPdfJs() {
+        if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions.workerSrc) return Promise.resolve(window.pdfjsLib);
+        if (stkPdfPromise) return stkPdfPromise;
+        stkPdfPromise = new Promise((ok, fail) => {
+          const s = document.createElement('script');
+          s.src = STK_PDFJS.lib;
+          s.onload = ok;
+          s.onerror = () => fail(new Error('Não foi possível carregar o leitor de PDF (verifique a internet).'));
+          document.head.appendChild(s);
+        }).then(async () => {
+          const code = await (await fetch(STK_PDFJS.worker)).text();
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+          return window.pdfjsLib;
+        }).catch(err => { stkPdfPromise = null; throw err; });
+        return stkPdfPromise;
+      }
+
+      async function stkPdfToRows(file) {
+        const pdfjs = await stkLoadPdfJs();
+        const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+        const rows = [];
+        let totalText = 0;
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const tc = await page.getTextContent();
+          totalText += tc.items.filter(it => it.str && it.str.trim()).length;
+          stkItemsToLines(tc.items).forEach(r => rows.push(r));
+        }
+        if (!totalText) throw new Error('Este PDF parece ser uma imagem (escaneado) e não tem texto para ler. Peça a lista em Excel/CSV ou em PDF gerado pelo sistema.');
+        return rows;
+      }
+
+      /* ---------- CSV / Excel -> linhas ---------- */
+      function stkCsvToRows(text) {
+        const firstLine = (text.split(/\r?\n/).find(l => l.trim()) || '');
+        const counts = { ';': 0, ',': 0, '\t': 0 };
+        let q = false;
+        for (const ch of firstLine) { if (ch === '"') q = !q; else if (!q && counts[ch] !== undefined) counts[ch]++; }
+        const delim = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+        const rows = [];
+        let row = [], cur = '', inQ = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQ) {
+            if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+            else if (ch === '"') inQ = false;
+            else cur += ch;
+          } else if (ch === '"') inQ = true;
+          else if (ch === delim) { row.push(cur); cur = ''; }
+          else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i + 1] === '\n') i++;
+            row.push(cur); cur = ''; rows.push(row); row = [];
+          } else cur += ch;
+        }
+        if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+        return rows;
+      }
+
+      async function stkFileToText(file) {
+        const buf = await file.arrayBuffer();
+        let txt = new TextDecoder('utf-8').decode(buf);
+        if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1252').decode(buf);
+        return txt.replace(/^\uFEFF/, '');
+      }
+
+      async function stkXlsxToRows(file) {
+        await cotLoadLibs('xlsx');
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        const rows = [];
+        wb.SheetNames.forEach(n => {
+          XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: true }).forEach(r => rows.push(r));
+        });
+        return rows;
+      }
+
+      /* ---------- duplicados ---------- */
+      function stkBuildIndex() {
+        const bySku = new Map(), byName = new Map();
+        (appState.products || []).forEach(p => {
+          if (p.sku) bySku.set(String(p.sku).toLowerCase(), p);
+          byName.set(stkNorm(p.name), p);
+        });
+        return { bySku, byName };
+      }
+      function stkFindExisting(idx, r) {
+        const s = String(r.sku || '').toLowerCase();
+        return (s && idx.bySku.get(s)) || idx.byName.get(stkNorm(r.name)) || null;
+      }
+
+      /* ---------- IMPORTAR: abrir / ler arquivo / pré-visualizar ---------- */
+      function openProductImport() {
+        stkRows = [];
+        stkFileName = '';
+        document.getElementById('stk-import-step2').classList.add('hidden');
+        document.getElementById('stk-import-status').textContent = '';
+        document.getElementById('stk-import-status').className = 'text-xs text-slate-400';
+        const dl = document.getElementById('stk-groups-list');
+        if (dl) dl.innerHTML = (appState.productGroups || []).map(g => `<option value="${escapeHtmlStr(g)}"></option>`).join('');
+        openModal('modal-import-produtos');
+      }
+      function closeProductImport() { closeModal('modal-import-produtos'); stkRows = []; }
+
+      function stkSetStatus(msg, isErr) {
+        const el = document.getElementById('stk-import-status');
+        el.textContent = msg;
+        el.className = 'text-xs ' + (isErr ? 'text-red-400 font-semibold' : 'text-slate-400');
+      }
+
+      async function onProductImportFile(input) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        stkFileName = file.name;
+        document.getElementById('stk-import-step2').classList.add('hidden');
+        stkSetStatus('Lendo ' + file.name + '… aguarde.');
+        try {
+          const ext = (file.name.split('.').pop() || '').toLowerCase();
+          let rows, strict;
+          if (ext === 'pdf') { rows = await stkPdfToRows(file); strict = true; }
+          else if (ext === 'csv' || ext === 'txt') { rows = stkCsvToRows(await stkFileToText(file)); strict = false; }
+          else if (['xlsx', 'xls', 'xlsm', 'ods'].includes(ext)) { rows = await stkXlsxToRows(file); strict = false; }
+          else throw new Error('Formato não suportado. Use PDF, Excel (.xlsx/.xls) ou CSV.');
+
+          const res = stkParseTable(rows, strict);
+          if (!res.items.length) {
+            throw new Error('Não encontrei produtos neste arquivo. Cada linha precisa ter pelo menos o nome e o preço. Se for PDF, tente a versão em Excel/CSV.');
+          }
+          stkRows = res.items.map(it => ({
+            sel: true,
+            sku: it.sku || '',
+            name: it.name,
+            group: it.group || inferProductGroupFromText(it.name, ''),
+            cost: it.cost,
+            price: it.price,
+            stock: it.stock,
+            warn: it.warn || ''
+          }));
+          stkRows.forEach(r => { if (!(r.price > 0)) { r.sel = false; r.warn = r.warn || 'Sem preço de venda — preencha para importar'; } });
+          stkSetStatus(`${file.name}: ${res.items.length} item(ns) lido(s)` + (res.ignored ? ` • ${res.ignored} linha(s) ignorada(s) (títulos, rodapés ou sem preço)` : '') + (res.usedHeader ? '' : ' • sem cabeçalho de colunas: confira os campos'));
+          document.getElementById('stk-import-step2').classList.remove('hidden');
+          stkRenderPreview();
+        } catch (err) {
+          stkSetStatus(err && err.message ? err.message : 'Erro ao ler o arquivo.', true);
+        } finally {
+          input.value = '';
+        }
+      }
+
+      function stkRenderPreview() {
+        const idx = stkBuildIndex();
+        const body = document.getElementById('stk-import-body');
+        const shown = stkRows.slice(0, STK_PREVIEW_LIMIT);
+        const inp = 'erp-input w-full px-2 py-1.5 text-[11px]';
+        body.innerHTML = shown.map((r, i) => {
+          const ex = stkFindExisting(idx, r);
+          return `<tr class="${r.sel ? '' : 'opacity-50'}">
+            <td class="py-1.5 px-2"><input type="checkbox" ${r.sel ? 'checked' : ''} onchange="stkEditRow(${i},'sel',this.checked)" /></td>
+            <td class="py-1.5 px-1"><input class="${inp} font-mono" style="min-width:110px" value="${escapeHtmlStr(r.sku)}" onchange="stkEditRow(${i},'sku',this.value)" /></td>
+            <td class="py-1.5 px-1"><input class="${inp}" style="min-width:220px" value="${escapeHtmlStr(r.name)}" onchange="stkEditRow(${i},'name',this.value)" /></td>
+            <td class="py-1.5 px-1"><input class="${inp}" style="min-width:150px" list="stk-groups-list" value="${escapeHtmlStr(r.group)}" onchange="stkEditRow(${i},'group',this.value)" /></td>
+            <td class="py-1.5 px-1"><input class="${inp} text-right" style="width:80px" inputmode="decimal" value="${stkFmt(r.cost)}" onchange="stkEditRow(${i},'cost',this.value)" /></td>
+            <td class="py-1.5 px-1"><input class="${inp} text-right" style="width:80px" inputmode="decimal" value="${stkFmt(r.price)}" onchange="stkEditRow(${i},'price',this.value)" /></td>
+            <td class="py-1.5 px-1"><input class="${inp} text-right" style="width:64px" inputmode="numeric" value="${r.stock === null || r.stock === undefined ? '' : r.stock}" onchange="stkEditRow(${i},'stock',this.value)" /></td>
+            <td class="py-1.5 px-2 whitespace-nowrap text-[11px]">${ex ? '<span class="text-amber-400 font-semibold">Já existe</span>' : '<span class="text-emerald-400 font-semibold">Novo</span>'}${r.warn ? `<div class="text-red-400 text-[10px] max-w-[170px] whitespace-normal">${escapeHtmlStr(r.warn)}</div>` : ''}</td>
+          </tr>`;
+        }).join('');
+        document.getElementById('stk-import-more').textContent = stkRows.length > STK_PREVIEW_LIMIT
+          ? `Mostrando os primeiros ${STK_PREVIEW_LIMIT} de ${stkRows.length} itens. Os demais serão importados do jeito que foram lidos.` : '';
+        stkUpdateSummary(idx);
+      }
+
+      function stkUpdateSummary(idx) {
+        idx = idx || stkBuildIndex();
+        const sel = stkRows.filter(r => r.sel && r.name);
+        const dup = sel.filter(r => stkFindExisting(idx, r)).length;
+        document.getElementById('stk-import-summary').textContent =
+          `${sel.length} selecionado(s) • ${sel.length - dup} novo(s) • ${dup} já cadastrado(s)`;
+        const btn = document.getElementById('stk-import-confirm');
+        btn.textContent = sel.length ? `Importar ${sel.length} produto(s)` : 'Nenhum item selecionado';
+        btn.disabled = !sel.length;
+        btn.classList.toggle('opacity-50', !sel.length);
+      }
+
+      function stkEditRow(i, field, val) {
+        const r = stkRows[i];
+        if (!r) return;
+        if (field === 'sel') r.sel = !!val;
+        else if (field === 'cost' || field === 'price') { const n = stkNum(val); r[field] = n === null ? null : Math.max(0, n); if (field === 'price' && n > 0) r.warn = ''; }
+        else if (field === 'stock') { const n = stkNum(val); r.stock = n === null ? null : Math.max(0, Math.round(n)); }
+        else if (field === 'sku') r.sku = String(val).replace(/\s+/g, '');
+        else r[field] = String(val).trim();
+        stkRenderPreview();
+      }
+
+      function stkToggleAll(checked) {
+        stkRows.forEach(r => { r.sel = !!checked; });
+        stkRenderPreview();
+      }
+
+      function stkApplyGroupToAll() {
+        const g = (document.getElementById('stk-bulk-group').value || '').trim();
+        if (!g) return showToast('Digite o nome do grupo para aplicar.', true);
+        stkRows.forEach(r => { if (r.sel) r.group = g; });
+        stkRenderPreview();
+        showToast('Grupo "' + g + '" aplicado aos itens selecionados.');
+      }
+
+      function stkConfirmImport() {
+        const mode = document.getElementById('stk-import-mode').value; // skip | update
+        const updStock = document.getElementById('stk-import-upd-stock').checked;
+        const defStock = Math.max(0, Math.round(stkNum(document.getElementById('stk-import-def-stock').value) || 0));
+        const sel = stkRows.filter(r => r.sel && r.name);
+        if (!sel.length) return showToast('Selecione ao menos um item.', true);
+        if (!Array.isArray(appState.products)) appState.products = [];
+        if (!Array.isArray(appState.productGroups)) appState.productGroups = [...DEFAULT_PRODUCT_GROUPS];
+
+        const idx = stkBuildIndex();
+        const usedIds = new Set(appState.products.map(p => p.id));
+        let seq = Date.now(), added = 0, updated = 0, skipped = 0;
+        const created = [];
+
+        sel.forEach(r => {
+          const group = (r.group || 'Geral').trim() || 'Geral';
+          const ex = stkFindExisting(idx, r);
+          if (ex) {
+            if (mode === 'update') {
+              if (r.price > 0) ex.price = r.price;
+              if (r.cost > 0) ex.cost = r.cost;
+              if (!ex.sku && r.sku) ex.sku = r.sku;
+              if (updStock && r.stock !== null && r.stock !== undefined) ex.stock = r.stock;
+              updated++;
+            } else skipped++;
+            return;
+          }
+          if (!appState.productGroups.includes(group)) appState.productGroups.unshift(group);
+          let id;
+          do { id = 'PRD-' + String(seq++).slice(-6); } while (usedIds.has(id));
+          usedIds.add(id);
+          const prod = {
+            id, sku: r.sku || '', name: r.name, group,
+            stock: (r.stock === null || r.stock === undefined) ? defStock : r.stock,
+            cost: r.cost > 0 ? r.cost : 0,
+            price: r.price > 0 ? r.price : 0
+          };
+          created.push(prod);
+          if (prod.sku) idx.bySku.set(prod.sku.toLowerCase(), prod);
+          idx.byName.set(stkNorm(prod.name), prod);
+          added++;
+        });
+
+        appState.products.unshift(...created);
+        logAudit('Lista de produtos importada', `${stkFileName} • ${added} novos • ${updated} atualizados • ${skipped} já existentes ignorados`);
+        saveState();
+        renderProductsTable();
+        updateDashboardKPIs();
+        closeProductImport();
+        showToast(`Importação concluída: ${added} novo(s)` + (updated ? `, ${updated} atualizado(s)` : '') + (skipped ? `, ${skipped} já existia(m)` : '') + '.');
+      }
+
+      /* ---------- EXPORTAR ---------- */
+      function openProductExport() {
+        const n = (appState.products || []).length;
+        document.getElementById('stk-export-count').textContent = n + ' produto(s) cadastrado(s) serão exportados.';
+        openModal('modal-export-produtos');
+      }
+      function closeProductExport() { closeModal('modal-export-produtos'); }
+
+      function stkExportData() {
+        return (appState.products || []).map(p => [
+          p.sku || '', p.name || '', p.group || '', Number(p.cost) || 0, Number(p.price) || 0, Number(p.stock) || 0
+        ]);
+      }
+      function stkExportFileBase() {
+        const store = String((appState.store && appState.store.name) || 'loja').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'loja';
+        const d = new Date();
+        const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        return 'estoque_' + store + '_' + iso;
+      }
+      function stkDownloadBlob(blob, name) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+      }
+
+      async function exportProducts(kind) {
+        const data = stkExportData();
+        if (!data.length) return showToast('Não há produtos cadastrados para exportar.', true);
+        try {
+          if (kind === 'csv') {
+            const esc = v => { const s = String(v); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+            const lines = [STK_HEAD, ...data.map(r => [r[0], r[1], r[2], stkFmt(r[3]), stkFmt(r[4]), r[5]])].map(r => r.map(esc).join(';'));
+            stkDownloadBlob(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), stkExportFileBase() + '.csv');
+          } else if (kind === 'xlsx') {
+            await cotLoadLibs('xlsx');
+            const ws = XLSX.utils.aoa_to_sheet([STK_HEAD, ...data]);
+            ws['!cols'] = [{ wch: 18 }, { wch: 48 }, { wch: 30 }, { wch: 12 }, { wch: 16 }, { wch: 10 }];
+            for (let r = 1; r <= data.length; r++) {
+              ['D', 'E'].forEach(c => { const cell = ws[c + (r + 1)]; if (cell) cell.z = '#,##0.00'; });
+            }
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Produtos');
+            XLSX.writeFile(wb, stkExportFileBase() + '.xlsx');
+          } else {
+            await cotLoadLibs('pdf');
+            const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' });
+            const storeName = (appState.store && appState.store.name) || 'Loja';
+            doc.setFontSize(14);
+            doc.text('Lista de Produtos - ' + storeName, 40, 40);
+            doc.setFontSize(9);
+            doc.text(new Date().toLocaleString('pt-BR') + '  •  ' + data.length + ' produto(s)', 40, 56);
+            doc.autoTable({
+              startY: 68,
+              head: [STK_HEAD],
+              body: data.map(r => [r[0], r[1], r[2], stkFmtBR(r[3]), stkFmtBR(r[4]), String(r[5])]),
+              styles: { fontSize: 8, cellPadding: 3, overflow: 'linebreak' },
+              headStyles: { fillColor: [30, 41, 59], textColor: 255 },
+              columnStyles: {
+                0: { cellWidth: 95 }, 1: { cellWidth: 290 }, 2: { cellWidth: 170 },
+                3: { cellWidth: 70, halign: 'right' }, 4: { cellWidth: 80, halign: 'right' }, 5: { cellWidth: 45, halign: 'right' }
+              },
+              margin: { left: 40, right: 40, bottom: 40 },
+              didDrawPage: () => {
+                doc.setFontSize(8);
+                doc.text('Página ' + doc.internal.getNumberOfPages(), doc.internal.pageSize.getWidth() - 80, doc.internal.pageSize.getHeight() - 20);
+              }
+            });
+            doc.save(stkExportFileBase() + '.pdf');
+          }
+          logAudit('Lista de produtos exportada', `${data.length} produtos • formato ${kind.toUpperCase()}`);
+          showToast('Lista exportada com sucesso.');
+          closeProductExport();
+        } catch (err) {
+          showToast(err && err.message ? err.message : 'Falha ao exportar a lista.', true);
+        }
+      }
+
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
       setInterval(botSync, 1500);
       Object.assign(window, {
@@ -12075,6 +12668,16 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         closeProductModal,
         editProduct,
         deleteProduct,
+        openProductImport,
+        closeProductImport,
+        onProductImportFile,
+        stkEditRow,
+        stkToggleAll,
+        stkApplyGroupToAll,
+        stkConfirmImport,
+        openProductExport,
+        closeProductExport,
+        exportProducts,
         saveProduct,
         renderProductsTable,
         importPetShopCatalogPreset,
