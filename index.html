@@ -3814,6 +3814,39 @@ NOTIFY pgrst, 'reload schema';`;
         supLoad(false);
       }
 
+      /* ===== IA GEMINI (via função segura no Supabase; a chave NUNCA fica neste arquivo) ===== */
+      const AI_HISTORY = [];
+      async function aiAsk(prompt, mode) {
+        if (!supabaseClient) return { ok: false, error: 'offline' };
+        try {
+          const { data, error } = await supabaseClient.functions.invoke('ai-assistant', { body: { store_id: getActiveStoreId(), mode: mode || 'chat', prompt, history: AI_HISTORY.slice(-6) } });
+          if (error) return { ok: false, error: 'unavailable' };
+          return data || { ok: false, error: 'unavailable' };
+        } catch (e) { return { ok: false, error: 'unavailable' }; }
+      }
+      const aiFormat = t => cotE(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+      async function aiChatBubble(promptText) {
+        const loading = appendAssistenteBubble('<span class="text-sky-400 animate-pulse">Pensando...</span>');
+        const r = await aiAsk(promptText, 'chat'); if (loading) loading.remove();
+        if (r.ok && r.text) {
+          AI_HISTORY.push({ role: 'user', text: promptText }, { role: 'model', text: r.text }); if (AI_HISTORY.length > 12) AI_HISTORY.splice(0, 2);
+          appendAssistenteBubble(aiFormat(r.text) + '<div class="text-[10px] text-slate-500 mt-2">Resposta gerada por IA. Confira informações importantes.</div>'); return true;
+        }
+        if (r.error === 'daily_limit') appendAssistenteBubble('O limite diário de perguntas à IA desta loja foi atingido. Volte amanhã ou use a pesquisa online abaixo.');
+        else if (r.error === 'provider_limit') appendAssistenteBubble('A IA está com muitas solicitações agora. Tente de novo em alguns minutos.');
+        return false;
+      }
+      async function aiImageBubble(promptText) {
+        const loading = appendAssistenteBubble('<span class="text-sky-400 animate-pulse">Gerando imagem...</span>');
+        const r = await aiAsk(promptText, 'image'); if (loading) loading.remove();
+        if (r.ok && r.image) {
+          const src = `data:${r.mime || 'image/png'};base64,${r.image}`;
+          return appendAssistenteBubble(`<img src="${src}" alt="Imagem gerada" class="rounded-xl max-w-full" style="max-height:340px">${r.text ? '<p class="mt-2">' + aiFormat(r.text) + '</p>' : ''}<a href="${src}" download="imagem-ia.png" class="inline-block mt-2 px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 font-bold">Baixar imagem</a>`);
+        }
+        const msg = { image_disabled: 'A geração de imagens ainda não está ativada. Ela exige a cota paga da Google (não existe no plano gratuito).', image_requires_billing: 'O Google recusou gerar a imagem: essa função exige cota paga na conta da chave.', daily_limit: 'O limite diário de pedidos à IA desta loja foi atingido.', provider_limit: 'A IA está com muitas solicitações agora. Tente em alguns minutos.', not_configured: 'A IA ainda não foi configurada no servidor.' }[r.error] || 'Não consegui gerar a imagem agora. Tente novamente mais tarde.';
+        return appendAssistenteBubble(msg);
+      }
+
       function cotRenderList() {
         const el = document.getElementById('cot-list'); if (!el) return; const L = cotList();
         const bt = 'px-2 py-1 rounded-lg border text-[11px] font-bold ';
@@ -10170,6 +10203,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       async function processAssistentePrompt(promptText) {
         appendAssistenteBubble(promptText, true);
         const q = promptText.toLowerCase();
+        { const nq = botNorm(promptText);
+          if (/\b(gere|gerar|crie|criar|faca|fazer|desenhe|desenhar)\b/.test(nq) && /\b(imagem|foto|logo|logotipo|banner|arte|cartaz|flyer|desenho)\b/.test(nq)) return aiImageBubble(promptText); }
 
         if (q.includes('orçamento') || q.includes('orcamento') || q.includes('cotação') || q.includes('cotacao') || q.includes('monte um')) {
           const { matchedItems, customerName } = buildQuoteItemsFromPrompt(promptText);
@@ -10236,6 +10271,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           ).join('<br>');
           return appendAssistenteBubble(`<strong>Itens encontrados no seu estoque:</strong><br>${list}`);
         }
+
+        if (await aiChatBubble(promptText)) return;
 
         if (assistenteOnlineEnabled) {
           const loadingEl = appendAssistenteBubble('<span class="text-sky-400 animate-pulse">Pesquisando na internet em tempo real...</span>');
