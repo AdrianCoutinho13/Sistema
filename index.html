@@ -1586,7 +1586,7 @@
               </button>
             </div>
 
-            <p class="text-[10px] text-slate-500 leading-relaxed">Bipe o código e o item entra no carrinho • várias unidades: <strong>3*código</strong> • <strong>F2</strong> finalizar • <strong>F4</strong> buscar • <strong>F8</strong> limpar carrinho</p>
+            <p class="text-[10px] text-slate-500 leading-relaxed">Bipe o código e o item entra no carrinho • várias unidades: <strong>3*código</strong> • peso/metro: <strong>0,5*código</strong> • <strong>F2</strong> finalizar • <strong>F4</strong> buscar • <strong>F8</strong> limpar carrinho</p>
             <div id="pdv-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
           </div>
 
@@ -2033,7 +2033,7 @@
               </div>
               <div class="md:col-span-2">
                 <label class="block text-[10px] text-slate-400 mb-1">Quantidade</label>
-                <input type="number" id="quote-item-qty" min="1" value="1" class="erp-input w-full px-3 py-2 text-xs font-bold text-center" />
+                <input type="text" inputmode="decimal" id="quote-item-qty" value="1" class="erp-input w-full px-3 py-2 text-xs font-bold text-center" />
               </div>
               <div class="md:col-span-2">
                 <label class="block text-[10px] text-slate-400 mb-1">Unitário (R$)</label>
@@ -2817,8 +2817,21 @@
           </div>
           <div class="sm:col-span-4">
             <label for="prod-stock" class="block text-xs font-semibold text-slate-300 mb-1">Qtd. em Estoque</label>
-            <input type="number" id="prod-stock" required min="0" value="10" class="erp-input w-full px-3 py-2 text-xs" />
+            <input type="number" id="prod-stock" required min="0" step="0.001" value="10" class="erp-input w-full px-3 py-2 text-xs" />
           </div>
+        </div>
+
+        <div>
+          <label for="prod-unit" class="block text-xs font-semibold text-slate-300 mb-1">Unidade de Medida</label>
+          <select id="prod-unit" class="erp-input w-full px-3 py-2 text-xs font-medium">
+            <option value="UN">UN (unidade)</option>
+            <option value="CX">CX (caixa)</option>
+            <option value="PC">PC (peça / pacote)</option>
+            <option value="KG">KG (quilo, venda fracionada)</option>
+            <option value="G">G (grama, venda fracionada)</option>
+            <option value="MT">MT (metro, venda fracionada)</option>
+            <option value="LT">LT (litro, venda fracionada)</option>
+          </select>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
@@ -2874,7 +2887,7 @@
         <label class="block text-[11px] font-bold uppercase tracking-wider text-sky-400">Adicionar Produto Extra a Esta Venda</label>
         <div class="flex flex-col sm:flex-row gap-2">
           <select id="edit-sale-add-prod-select" class="erp-input flex-1 px-3 py-2 text-xs"></select>
-          <input type="number" id="edit-sale-add-qty" min="1" value="1" class="erp-input w-20 px-2.5 py-2 text-xs font-bold text-center" />
+          <input type="text" inputmode="decimal" id="edit-sale-add-qty" value="1" class="erp-input w-20 px-2.5 py-2 text-xs font-bold text-center" />
           <button type="button" onclick="addExtraItemToEditedSale()" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-xs font-bold text-sky-400 shrink-0">+ Incluir</button>
         </div>
       </div>
@@ -6823,13 +6836,13 @@ NOTIFY pgrst, 'reload schema';`;
         const effectiveRevenue = Number(appState.customRevenue) > 0 ? Number(appState.customRevenue) : salesRevenue;
         const { balance } = computeFinancialSummary();
 
-        const stockUnits = appState.products.reduce((acc, p) => acc + Number(p.stock || 0), 0);
+        const stockUnits = roundQty(appState.products.reduce((acc, p) => acc + parseFloat(p.stock || 0), 0));
         const stockValue = appState.products.reduce((acc, p) => acc + (Number(p.stock || 0) * Number(p.price || 0)), 0);
         const avgTicket = appState.sales.length ? (salesRevenue / appState.sales.length) : 0;
 
         document.getElementById('kpi-total-revenue').textContent = formatBRL(effectiveRevenue);
         document.getElementById('kpi-cash-balance').textContent = formatBRL(balance);
-        document.getElementById('kpi-stock-units').textContent = `${stockUnits} un.`;
+        document.getElementById('kpi-stock-units').textContent = `${stockUnits.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} un.`;
         document.getElementById('kpi-stock-value').textContent = `Valor total: ${formatBRL(stockValue)}`;
         document.getElementById('kpi-avg-ticket').textContent = formatBRL(avgTicket);
         document.getElementById('kpi-sales-count').textContent = `${appState.sales.length} vendas concluídas`;
@@ -6914,7 +6927,7 @@ NOTIFY pgrst, 'reload schema';`;
         const groupMap = {};
         appState.products.forEach(p => {
           const g = p.group || 'Geral';
-          groupMap[g] = (groupMap[g] || 0) + Number(p.stock || 0);
+          groupMap[g] = roundQty((groupMap[g] || 0) + parseFloat(p.stock || 0));
         });
         const gLabels = Object.keys(groupMap);
         const gData = Object.values(groupMap);
@@ -7185,7 +7198,7 @@ NOTIFY pgrst, 'reload schema';`;
               <td class="py-3 px-3 text-right font-bold text-white tabular-nums">${formatBRL(p.price)}</td>
               <td class="py-3 px-3 text-center">
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${Number(p.stock) <= 5 ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/15 text-emerald-400'}">
-                  ${p.stock} un.
+                  ${stockLabel(p)}
                 </span>
               </td>
               <td class="py-3 px-3 text-right space-x-1.5">
@@ -7207,6 +7220,10 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         document.getElementById('prod-sku').value = prod ? (prod.sku || '') : '';
         document.getElementById('prod-name').value = prod ? prod.name : '';
         document.getElementById('prod-stock').value = prod ? prod.stock : 10;
+        const unitSel = document.getElementById('prod-unit');
+        const unitVal = normalizeUnit(prod?.unit);
+        if (!Array.from(unitSel.options).some(o => o.value === unitVal)) unitSel.add(new Option(unitVal, unitVal));
+        unitSel.value = unitVal;
         document.getElementById('prod-cost').value = prod ? (prod.cost || 0) : 0;
         document.getElementById('prod-price').value = prod ? prod.price : '';
         document.getElementById('barcode-lookup-status').textContent = 'Bipe o EAN (ex: 7891910000197) ou digite o nome para sugestões de Pet Shop e outros.';
@@ -7283,7 +7300,8 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         const name = document.getElementById('prod-name').value.trim();
         const groupSel = document.getElementById('prod-group').value;
         const group = (groupSel && groupSel !== '__NEW_GROUP__') ? groupSel.trim() : 'Geral';
-        const stock = parseInt(document.getElementById('prod-stock').value, 10) || 0;
+        const unit = normalizeUnit(document.getElementById('prod-unit').value);
+        const stock = roundQty(parseFloat(document.getElementById('prod-stock').value) || 0);
         const cost = parseFloat(document.getElementById('prod-cost').value) || 0;
         const price = parseFloat(document.getElementById('prod-price').value) || 0;
 
@@ -7304,7 +7322,8 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
             if (Number(_old.cost) !== cost) _chg.push(`custo ${formatBRL(_old.cost)}→${formatBRL(cost)}`);
             if (_old.name !== name) _chg.push(`nome "${_old.name}"→"${name}"`);
             logAudit('Produto editado', `${name}${_chg.length ? ' • ' + _chg.join(' • ') : ' • sem mudanças relevantes'}`);
-            appState.products[idx] = { ..._old, sku, name, group, stock, cost, price };
+            if (normalizeUnit(_old.unit) !== unit) logAudit('Produto editado', `${name} • unidade ${normalizeUnit(_old.unit)}→${unit}`);
+            appState.products[idx] = { ..._old, sku, name, group, unit, stock, cost, price };
           }
           showToast('Produto atualizado!');
         } else {
@@ -7313,6 +7332,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
             sku: sku || 'SKU-' + Date.now().toString().slice(-4),
             name,
             group,
+            unit,
             stock,
             cost,
             price
@@ -7804,6 +7824,224 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
       /* ==================== PDV & VENDAS ==================== */
       function openSaleModal() { navigateTo('vendas'); }
 
+      /* ==================== VENDA FRACIONADA / GRANEL ==================== */
+      const FRACTIONAL_UNITS = ['KG', 'MT', 'LT', 'G'];
+
+      function normalizeUnit(unit) { return String(unit || 'UN').trim().toUpperCase(); }
+      function isFractionalUnit(unit) { return FRACTIONAL_UNITS.includes(normalizeUnit(unit)); }
+
+      /* Unidade de um item de carrinho/venda/orçamento: a gravada no item ou, se não houver, a do cadastro */
+      function getItemUnit(it) {
+        if (it && it.unit) return normalizeUnit(it.unit);
+        const prod = (appState.products || []).find(p => p.id === it?.productId);
+        return normalizeUnit(prod?.unit);
+      }
+
+      /* Aceita "0,5", "0.5" e "1.234,56" */
+      function parseDecimal(value) {
+        if (typeof value === 'number') return isFinite(value) ? value : NaN;
+        let t = String(value ?? '').replace(/R\$|\s/g, '');
+        if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+        return /^(\d+(\.\d*)?|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+      }
+
+      function roundQty(n) { return Math.round(parseFloat(((parseFloat(n) || 0) * 1000).toFixed(6))) / 1000; }
+      function lineTotal(price, qty) { return Math.round(parseFloat(((parseFloat(price) || 0) * (parseFloat(qty) || 0) * 100).toFixed(6))) / 100; }
+      function sumItems(items) { return round2((items || []).reduce((acc, it) => acc + lineTotal(it.price, it.qty), 0)); }
+
+      /* Quantidade digitada: decimal para fracionados; inteira (mínimo 1) para os demais */
+      function normalizeQtyForUnit(value, unit) {
+        const n = parseDecimal(value);
+        if (isFractionalUnit(unit)) return n > 0 ? roundQty(n) : 0;
+        return Math.max(1, Math.floor(n || 1));
+      }
+
+      function formatQty(qty, unit) {
+        const n = roundQty(qty);
+        const min = isFractionalUnit(unit) && normalizeUnit(unit) !== 'G' ? 3 : 0;
+        return n.toLocaleString('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: 3, useGrouping: false });
+      }
+      function itemQtyLabel(it) {
+        const unit = getItemUnit(it);
+        return isFractionalUnit(unit) ? `${formatQty(it.qty, unit)} ${unit}` : String(roundQty(it.qty)).replace('.', ',');
+      }
+      function itemQtyTag(it) { return isFractionalUnit(getItemUnit(it)) ? itemQtyLabel(it) : `${itemQtyLabel(it)}x`; }
+      function stockLabel(p) {
+        return isFractionalUnit(p?.unit)
+          ? `${formatQty(p.stock, p.unit)} ${normalizeUnit(p.unit)}`
+          : `${String(roundQty(p?.stock)).replace('.', ',')} un.`;
+      }
+      function priceUnitSuffix(p) { return isFractionalUnit(p?.unit) ? ` / ${normalizeUnit(p.unit)}` : ''; }
+
+      let fractionProductId = null;
+
+      function closeFractionModal() {
+        const modal = document.getElementById('fraction-modal');
+        if (!modal) return;
+        modal.remove();
+        fractionProductId = null;
+        focusPDVSearch(false);
+      }
+
+      function openFractionModal(productId, presetQty) {
+        const prod = appState.products.find(p => p.id === productId);
+        if (!prod) return;
+        if (!(parseFloat(prod.price) > 0)) return showToast('Cadastre o preço de venda deste produto antes de vender fracionado.', true);
+        closeFractionModal();
+        fractionProductId = productId;
+        const unit = normalizeUnit(prod.unit);
+        const quick = unit === 'G' ? [250, 500, 1000, 2000] : [0.25, 0.5, 1, 2];
+        const inCart = cartItems.find(c => c.productId === productId);
+
+        const wrap = document.createElement('div');
+        wrap.id = 'fraction-modal';
+        wrap.className = 'fixed inset-0 z-[80] flex items-start sm:items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto';
+        wrap.setAttribute('role', 'dialog');
+        wrap.setAttribute('aria-modal', 'true');
+        wrap.innerHTML = `
+          <div class="w-full max-w-sm erp-card p-5 space-y-3 my-4">
+            <div>
+              <h3 class="text-base font-extrabold text-white">${escapeHtmlStr(prod.name)}</h3>
+              <p class="text-xs font-extrabold text-sky-400 tabular-nums">${formatBRL(prod.price)} / ${unit}</p>
+              <p class="text-[11px] text-slate-400">Estoque: ${stockLabel(prod)}${inCart ? ` • já no carrinho: ${formatQty(inCart.qty, unit)} ${unit} (será somado)` : ''}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="fraction-qty" class="block text-[11px] text-slate-400 mb-1">Quantidade / Peso (${unit})</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="fraction-qty" placeholder="0,000" class="erp-input w-full px-3 py-2.5 text-base font-extrabold text-center" />
+              </div>
+              <div>
+                <label for="fraction-value" class="block text-[11px] text-slate-400 mb-1">Valor (R$)</label>
+                <input type="text" inputmode="decimal" autocomplete="off" id="fraction-value" placeholder="0,00" class="erp-input w-full px-3 py-2.5 text-base font-extrabold text-center" />
+              </div>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              ${quick.map(q => `<button type="button" onclick="setFractionQuickQty(${q})" class="py-2 rounded-xl erp-pill text-xs font-bold">${unit === 'G' ? q : q.toFixed(2).replace('.', ',')}</button>`).join('')}
+            </div>
+            <div id="fraction-summary" class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-300" aria-live="polite"></div>
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" onclick="closeFractionModal()" class="px-4 py-2 rounded-xl erp-pill text-xs font-semibold">Cancelar (Esc)</button>
+              <button type="button" onclick="confirmFractionSale()" class="btn-accent px-4 py-2 text-xs font-bold">Adicionar (Enter)</button>
+            </div>
+          </div>`;
+        document.body.appendChild(wrap);
+
+        const qtyEl = document.getElementById('fraction-qty');
+        const valEl = document.getElementById('fraction-value');
+        qtyEl.addEventListener('input', () => syncFractionInputs('qty'));
+        valEl.addEventListener('input', () => syncFractionInputs('value'));
+        wrap.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeFractionModal();
+          } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!e.repeat) confirmFractionSale();
+          }
+        });
+
+        if (presetQty > 0) qtyEl.value = formatQty(presetQty, unit);
+        syncFractionInputs('qty');
+        qtyEl.focus();
+        qtyEl.select();
+      }
+
+      function syncFractionInputs(source) {
+        const prod = appState.products.find(p => p.id === fractionProductId);
+        const qtyEl = document.getElementById('fraction-qty');
+        const valEl = document.getElementById('fraction-value');
+        const sum = document.getElementById('fraction-summary');
+        if (!prod || !qtyEl || !valEl || !sum) return;
+        const unit = normalizeUnit(prod.unit);
+        const price = parseFloat(prod.price);
+        let qty;
+        if (source === 'value') {
+          const value = parseDecimal(valEl.value);
+          qty = value > 0 ? roundQty(value / price) : 0;
+          qtyEl.value = qty > 0 ? formatQty(qty, unit) : '';
+        } else {
+          const typed = parseDecimal(qtyEl.value);
+          qty = typed > 0 ? roundQty(typed) : 0;
+          valEl.value = qty > 0 ? lineTotal(price, qty).toFixed(2).replace('.', ',') : '';
+        }
+        sum.innerHTML = qty > 0
+          ? `Será lançado: <strong class="text-white">${formatQty(qty, unit)} ${unit} = ${formatBRL(lineTotal(price, qty))}</strong>`
+          : 'Informe o peso/medida ou o valor em reais.';
+      }
+
+      function setFractionQuickQty(qty) {
+        const prod = appState.products.find(p => p.id === fractionProductId);
+        const qtyEl = document.getElementById('fraction-qty');
+        if (!prod || !qtyEl) return;
+        qtyEl.value = formatQty(qty, prod.unit);
+        syncFractionInputs('qty');
+        qtyEl.focus();
+      }
+
+      function confirmFractionSale() {
+        const prod = appState.products.find(p => p.id === fractionProductId);
+        const qtyEl = document.getElementById('fraction-qty');
+        const valEl = document.getElementById('fraction-value');
+        if (!prod || !qtyEl) return closeFractionModal();
+        /* Leitor de código de barras disparado com o modal aberto não pode virar quantidade */
+        if ([qtyEl.value, valEl?.value].some(v => /^\d{8,}$/.test(String(v || '').trim()))) {
+          qtyEl.value = '';
+          if (valEl) valEl.value = '';
+          syncFractionInputs('qty');
+          pdvBeep(false);
+          qtyEl.focus();
+          return showToast('Código de barras lido no campo de quantidade. Confirme ou cancele este item antes de bipar o próximo.', true);
+        }
+        const qty = roundQty(parseDecimal(qtyEl.value) || 0);
+        if (!(qty > 0) || !(lineTotal(prod.price, qty) > 0)) {
+          qtyEl.focus();
+          return showToast('Informe uma quantidade ou valor válido.', true);
+        }
+        const unit = normalizeUnit(prod.unit);
+        const existing = cartItems.find(c => c.productId === prod.id);
+        if (existing) existing.qty = roundQty(parseFloat(existing.qty) + qty);
+        else cartItems.push({ productId: prod.id, name: prod.name, price: parseFloat(prod.price), qty, unit });
+        closeFractionModal();
+        renderPDVCart();
+        pdvBeep(true);
+        showToast(`✓ ${prod.name} • ${formatQty(qty, unit)} ${unit}${parseFloat(prod.stock || 0) < qty ? ' (atenção: estoque insuficiente)' : ''}`);
+      }
+
+      function editCartQty(productId, btn) {
+        const item = cartItems.find(c => c.productId === productId);
+        if (!item || !btn) return;
+        const unit = getItemUnit(item);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.value = formatQty(item.qty, unit);
+        input.setAttribute('data-cart-qty', '');
+        input.setAttribute('aria-label', 'Quantidade');
+        input.className = 'erp-input w-16 px-1 py-0.5 text-center font-bold text-xs';
+        let done = false;
+        const finish = (save) => {
+          if (done) return;
+          done = true;
+          if (save) {
+            const n = parseDecimal(input.value);
+            const valid = n > 0 && roundQty(n) > 0 && (isFractionalUnit(unit) || Number.isInteger(n));
+            if (valid) item.qty = roundQty(n);
+            else showToast(isFractionalUnit(unit) ? 'Quantidade inválida.' : `Item vendido por ${unit}: informe um número inteiro.`, true);
+          }
+          renderPDVCart();
+        };
+        input.addEventListener('blur', () => finish(true));
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+          else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+        });
+        btn.replaceWith(input);
+        input.focus();
+        input.select();
+      }
+
       function renderPDVGrid() {
         const grid = document.getElementById('pdv-products-grid');
         if (!grid) return;
@@ -7820,8 +8058,8 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
                 <div class="text-xs font-bold text-white line-clamp-2 mt-0.5">${escapeHtmlStr(p.name)}</div>
               </div>
               <div class="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                <span class="text-xs font-extrabold text-sky-400 tabular-nums">${formatBRL(p.price)}</span>
-                <span class="text-[10px] text-slate-400">${p.stock} un.</span>
+                <span class="text-xs font-extrabold text-sky-400 tabular-nums">${formatBRL(p.price)}${priceUnitSuffix(p)}</span>
+                <span class="text-[10px] text-slate-400">${stockLabel(p)}</span>
               </div>
             </button>`).join('')
           : '<p class="col-span-full text-center text-xs text-slate-500 py-8">Nenhum item encontrado.</p>';
@@ -7830,6 +8068,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
       function addToPDVCart(productId) {
         const prod = appState.products.find(p => p.id === productId);
         if (!prod) return;
+        if (isFractionalUnit(prod.unit)) return openFractionModal(productId);
         const existing = cartItems.find(c => c.productId === productId);
         if (existing) existing.qty += 1;
         else cartItems.push({ productId: prod.id, name: prod.name, price: Number(prod.price), qty: 1 });
@@ -7839,7 +8078,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
       function updateCartQty(productId, delta) {
         const idx = cartItems.findIndex(c => c.productId === productId);
         if (idx < 0) return;
-        cartItems[idx].qty += delta;
+        cartItems[idx].qty = roundQty(parseFloat(cartItems[idx].qty) + delta);
         if (cartItems[idx].qty <= 0) cartItems.splice(idx, 1);
         renderPDVCart();
       }
@@ -7847,6 +8086,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
       function clearPDVCart() {
         pdvLinkedCatalogOrderId = null;
         pdvPendingExchange = null;
+        closeFractionModal();
         cartItems = [];
         const discVal = document.getElementById('pdv-discount-value');
         if (discVal) discVal.value = 0;
@@ -7865,7 +8105,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
       }
 
       function calculatePDVCartTotals() {
-        const subtotal = cartItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
+        const subtotal = sumItems(cartItems);
         const discType = document.getElementById('pdv-discount-type')?.value || 'percent';
         const rawDisc = Math.max(0, parseFloat(document.getElementById('pdv-discount-value')?.value) || 0);
         let discountAmount = 0;
@@ -7875,7 +8115,8 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         } else {
           discountAmount = Math.min(subtotal, rawDisc);
         }
-        const total = Math.max(0, subtotal - discountAmount);
+        discountAmount = round2(discountAmount);
+        const total = Math.max(0, round2(subtotal - discountAmount));
         return { subtotal, discountAmount, total, discType, rawDisc };
       }
 
@@ -7937,18 +8178,18 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
 
         container.innerHTML = cartItems.length
           ? cartItems.map(item => {
-            const lineTotal = item.price * item.qty;
+            const unit = getItemUnit(item);
             return `
               <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
                 <div class="min-w-0">
                   <div class="font-semibold text-white truncate">${escapeHtmlStr(item.name)}</div>
-                  <div class="text-[11px] text-slate-400">${formatBRL(item.price)} x ${item.qty}</div>
+                  <div class="text-[11px] text-slate-400">${formatBRL(item.price)} x ${itemQtyLabel(item)}</div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" onclick="updateCartQty('${escapeHtmlStr(item.productId)}', -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold text-white">-</button>
-                  <span class="w-5 text-center font-bold">${item.qty}</span>
+                  <button type="button" onclick="editCartQty('${escapeHtmlStr(item.productId)}', this)" title="Clique para digitar a quantidade" class="min-w-[1.25rem] text-center font-bold underline decoration-dotted underline-offset-2">${formatQty(item.qty, unit)}</button>
                   <button type="button" onclick="updateCartQty('${escapeHtmlStr(item.productId)}', 1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold text-white">+</button>
-                  <span class="w-20 text-right font-bold text-white tabular-nums">${formatBRL(lineTotal)}</span>
+                  <span class="w-20 text-right font-bold text-white tabular-nums">${formatBRL(lineTotal(item.price, item.qty))}</span>
                 </div>
               </div>`;
           }).join('')
@@ -7995,7 +8236,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
 
         cartItems.forEach(item => {
           const prod = appState.products.find(p => p.id === item.productId);
-          if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - item.qty);
+          if (prod) prod.stock = Math.max(0, roundQty(parseFloat(prod.stock || 0) - parseFloat(item.qty || 0)));
         });
 
         appState.sales.unshift({
@@ -8230,8 +8471,9 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         let raw = String(input.value || '').trim();
         if (!raw) return;
         let qty = 1;
-        const m = raw.match(/^(\d{1,3})\s*[*xX]\s*(.+)$/);
-        if (m) { qty = Math.max(1, parseInt(m[1], 10)); raw = m[2].trim(); }
+        /* Decimal só com "*", para não confundir medidas como "4,5x40" com multiplicador */
+        const m = raw.match(/^(\d{0,5}[.,]\d{1,3}|\d{1,5})\s*\*\s*(.+)$/) || raw.match(/^(\d{1,3})\s*[xX]\s*(.+)$/);
+        if (m) { qty = parseDecimal(m[1]); raw = m[2].trim(); }
         const lower = raw.toLowerCase();
         const products = appState.products || [];
         let prod = products.find(p => String(p.sku || '').trim().toLowerCase() === lower || String(p.id || '').toLowerCase() === lower);
@@ -8245,6 +8487,19 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
           input.select();
           return;
         }
+        if (isFractionalUnit(prod.unit)) {
+          input.value = '';
+          renderPDVGrid();
+          openFractionModal(prod.id, m ? qty : 0);
+          return;
+        }
+        if (!Number.isInteger(qty) || qty > 999) {
+          pdvBeep(false);
+          showToast(`${prod.name} é vendido por ${normalizeUnit(prod.unit)}: use uma quantidade inteira de até 999.`, true);
+          input.select();
+          return;
+        }
+        qty = Math.max(1, qty);
         for (let i = 0; i < qty; i++) addToPDVCart(prod.id);
         input.value = '';
         renderPDVGrid();
@@ -8257,7 +8512,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         if (!currentUser || e.repeat) return;
         const view = document.getElementById('view-vendas');
         if (!view || view.classList.contains('hidden')) return;
-        if (document.getElementById('receipt-dialog') || document.getElementById('return-modal') || document.getElementById('pwd-change-modal')) return;
+        if (document.getElementById('receipt-dialog') || document.getElementById('return-modal') || document.getElementById('pwd-change-modal') || document.getElementById('fraction-modal')) return;
         const modalsOpen = ['modal-produto', 'modal-edit-sale', 'modal-edit-tx', 'modal-loja'].some(id => {
           const el = document.getElementById(id);
           return el && !el.classList.contains('hidden');
@@ -8265,6 +8520,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         if (modalsOpen) return;
         if (e.key === 'F2') {
           e.preventDefault();
+          if (document.activeElement?.hasAttribute('data-cart-qty')) document.activeElement.blur();
           completePDVSale();
         } else if (e.key === 'F4') {
           e.preventDefault();
@@ -8290,11 +8546,11 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
           (sale.items || []).some(it => Number(it.returnedQty || 0) > 0);
       }
       function getReturnableQty(it) {
-        return Math.max(0, Number(it.qty || 0) - Number(it.returnedQty || 0));
+        return Math.max(0, roundQty(parseFloat(it.qty || 0) - parseFloat(it.returnedQty || 0)));
       }
       function round2(n) { return Math.round(Number(n || 0) * 100) / 100; }
       function saleNetFactor(sale) {
-        const sub = Number(sale.subtotal || (sale.items || []).reduce((a, it) => a + Number(it.price || 0) * Number(it.qty || 0), 0));
+        const sub = parseFloat(sale.subtotal || sumItems(sale.items));
         const disc = Number(sale.discount || 0);
         return sub > 0 ? Math.max(0, 1 - disc / sub) : 1;
       }
@@ -8318,9 +8574,9 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
           return `
             <tr class="border-t border-slate-800/80">
               <td class="py-2 pr-2 text-white font-medium">${escapeHtmlStr(it.name)}</td>
-              <td class="py-2 px-2 text-center text-slate-300">${Number(it.qty)}${Number(it.returnedQty || 0) ? `<div class="text-[10px] text-amber-300">${Number(it.returnedQty)} já devolv.</div>` : ''}</td>
+              <td class="py-2 px-2 text-center text-slate-300">${itemQtyLabel(it)}${parseFloat(it.returnedQty || 0) ? `<div class="text-[10px] text-amber-300">${formatQty(it.returnedQty, getItemUnit(it))} já devolv.</div>` : ''}</td>
               <td class="py-2 px-2 text-right text-slate-300 tabular-nums">${formatBRL(it.price)}</td>
-              <td class="py-2 pl-2 text-right"><input type="number" min="0" max="${max}" value="0" data-ret-idx="${i}" ${max === 0 ? 'disabled' : ''} oninput="updateReturnSummary()" class="erp-input w-16 px-2 py-1 text-xs text-center" /></td>
+              <td class="py-2 pl-2 text-right"><input type="${isFractionalUnit(getItemUnit(it)) ? 'text' : 'number'}" inputmode="decimal" min="0" max="${max}" value="0" data-ret-idx="${i}" ${max === 0 ? 'disabled' : ''} oninput="updateReturnSummary()" class="erp-input w-16 px-2 py-1 text-xs text-center" /></td>
             </tr>`;
         }).join('');
 
@@ -8400,10 +8656,12 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
           const idx = parseInt(inp.getAttribute('data-ret-idx'), 10);
           const it = sale.items[idx];
           if (!it) return;
-          const qty = Math.max(0, Math.min(getReturnableQty(it), parseInt(inp.value, 10) || 0));
+          const typed = parseDecimal(inp.value) || 0;
+          const wanted = isFractionalUnit(getItemUnit(it)) ? roundQty(typed) : Math.floor(typed);
+          const qty = Math.max(0, Math.min(getReturnableQty(it), wanted));
           if (qty > 0) picks.push({ idx, qty, price: Number(it.price || 0), name: it.name, productId: it.productId });
         });
-        const amount = round2(picks.reduce((a, pk) => a + pk.price * pk.qty, 0) * factor);
+        const amount = round2(sumItems(picks) * factor);
         return { sale, picks, amount };
       }
 
@@ -8416,7 +8674,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         if (methodBox) methodBox.classList.toggle('hidden', type !== 'devolucao');
         const btn = document.getElementById('return-confirm-btn');
         if (btn) btn.textContent = type === 'troca' ? 'Registrar troca e ir ao PDV' : 'Registrar devolução';
-        const units = picks.reduce((a, pk) => a + pk.qty, 0);
+        const units = picks.reduce((a, pk) => a + (isFractionalUnit(getItemUnit(pk)) ? 1 : pk.qty), 0);
         sum.innerHTML = units
           ? (type === 'troca'
             ? `${units} item(ns) • crédito de troca: <strong class="text-white">${formatBRL(amount)}</strong><br><span class="text-[10px] text-slate-400">O crédito entra como desconto na nova venda no PDV.</span>`
@@ -8443,10 +8701,10 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
 
         picks.forEach(pk => {
           const it = sale.items[pk.idx];
-          it.returnedQty = Number(it.returnedQty || 0) + pk.qty;
+          it.returnedQty = roundQty(parseFloat(it.returnedQty || 0) + pk.qty);
           if (restock) {
             const prod = (appState.products || []).find(pp => pp.id === pk.productId || pp.name === pk.name);
-            if (prod) prod.stock = Number(prod.stock || 0) + pk.qty;
+            if (prod) prod.stock = roundQty(parseFloat(prod.stock || 0) + pk.qty);
           }
         });
 
@@ -8473,7 +8731,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
           }
         }
 
-        const resumo = picks.map(pk => `${pk.qty}x ${pk.name}`).join(', ');
+        const resumo = picks.map(pk => `${itemQtyTag(pk)} ${pk.name}`).join(', ');
         logAudit(isExchange ? 'Troca' : 'Devolução',
           `${retId} • venda ${sale.id} • ${resumo} • ${formatBRL(amount)} • ${reason}${restock ? '' : ' • sem retorno ao estoque'}`);
 
@@ -8818,18 +9076,17 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         const st = appState.store || {};
         const storeName = st.name || 'Loja';
         const items = Array.isArray(sale.items) ? sale.items : [];
-        const subtotal = Number(sale.subtotal != null ? sale.subtotal : items.reduce((a, it) => a + Number(it.price || 0) * Number(it.qty || 0), 0));
+        const subtotal = parseFloat(sale.subtotal != null ? sale.subtotal : sumItems(items)) || 0;
         const discount = Number(sale.discount || 0);
         const total = Number(sale.total || 0);
         const received = Number(sale.cashReceived || 0);
         const change = Number(sale.change || 0);
 
         const lines = items.map((it, i) => {
-          const qty = Number(it.qty || 0);
-          const price = Number(it.price || 0);
+          const price = parseFloat(it.price || 0);
           return `
             <div class="item">${String(i + 1).padStart(2, '0')} ${escapeHtmlStr(it.name)}</div>
-            <div class="row"><span>${qty} x ${formatBRL(price)}</span><span>${formatBRL(qty * price)}</span></div>`;
+            <div class="row"><span>${itemQtyLabel(it)} x ${formatBRL(price)}</span><span>${formatBRL(lineTotal(price, it.qty))}</span></div>`;
         }).join('');
 
         const html = `<!DOCTYPE html>
@@ -8934,7 +9191,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
 
         if (prodDatalist) {
           prodDatalist.innerHTML = products.map(p =>
-            `<option value="${escapeHtmlStr(p.name)}">${escapeHtmlStr(p.sku ? 'EAN: ' + p.sku + ' • ' : '')}${formatBRL(p.price)} (${p.stock} un.)</option>`
+            `<option value="${escapeHtmlStr(p.name)}">${escapeHtmlStr(p.sku ? 'EAN: ' + p.sku + ' • ' : '')}${formatBRL(p.price)} (${stockLabel(p)})</option>`
           ).join('');
         }
 
@@ -9039,9 +9296,10 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
             (p.id && p.id.toLowerCase() === clean.toLowerCase())
           );
           if (prod) {
-            const qty = Math.max(1, parseInt(document.getElementById('quote-item-qty')?.value || '1', 10));
+            const qty = normalizeQtyForUnit(document.getElementById('quote-item-qty')?.value || '1', prod.unit);
+            if (!qty) return showToast('Informe uma quantidade válida.', true);
             const existing = quoteDraftItems.find(i => i.productId === prod.id);
-            if (existing) existing.qty += qty;
+            if (existing) existing.qty = roundQty(existing.qty + qty);
             else quoteDraftItems.push({ productId: prod.id, name: prod.name, price: Number(prod.price), qty });
             renderQuoteDraftItems();
             showToast(`Produto bipado e incluído no orçamento: ${prod.name}`);
@@ -9098,7 +9356,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         const selectProdId = document.getElementById('quote-product-select')?.value || '';
         const prodId = hiddenProdId || selectProdId;
         const searchTyped = (document.getElementById('quote-product-search-input')?.value || '').trim();
-        const qty = Math.max(1, parseInt(document.getElementById('quote-item-qty')?.value || '1', 10));
+        const rawQty = document.getElementById('quote-item-qty')?.value || '1';
         const unitPrice = parseFloat(document.getElementById('quote-item-price')?.value || '0');
 
         let prod = appState.products.find(p => p.id === prodId);
@@ -9118,10 +9376,12 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
 
         const itemProdId = prod ? prod.id : ('CUSTOM-' + Date.now().toString().slice(-4));
         const itemName = prod ? prod.name : searchTyped;
+        const qty = normalizeQtyForUnit(rawQty, prod?.unit);
+        if (!qty) return showToast('Informe uma quantidade válida.', true);
 
         const existing = quoteDraftItems.find(i => i.productId === itemProdId && i.name === itemName);
         if (existing) {
-          existing.qty += qty;
+          existing.qty = roundQty(existing.qty + qty);
           existing.price = unitPrice;
         } else {
           quoteDraftItems.push({ productId: itemProdId, name: itemName, price: unitPrice, qty });
@@ -9142,13 +9402,13 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
       }
 
       function computeQuoteTotals(items, discType, rawDisc) {
-        const subtotal = items.reduce((acc, i) => acc + (Number(i.price) * Number(i.qty)), 0);
+        const subtotal = sumItems(items);
         const val = Math.max(0, Number(rawDisc || 0));
         const discount = discType === 'percent'
           ? subtotal * (Math.min(100, val) / 100)
           : Math.min(subtotal, val);
-        const total = Math.max(0, subtotal - discount);
-        return { subtotal, discount, total };
+        const total = Math.max(0, round2(subtotal - discount));
+        return { subtotal, discount: round2(discount), total };
       }
 
       function renderQuoteDraftItems() {
@@ -9162,9 +9422,9 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
           ? quoteDraftItems.map((it, idx) => `
             <tr>
               <td class="py-2 px-2 font-semibold text-white">${escapeHtmlStr(it.name)}</td>
-              <td class="py-2 px-2 text-center font-bold">${it.qty}</td>
+              <td class="py-2 px-2 text-center font-bold">${itemQtyLabel(it)}</td>
               <td class="py-2 px-2 text-right tabular-nums">${formatBRL(it.price)}</td>
-              <td class="py-2 px-2 text-right font-bold text-white tabular-nums">${formatBRL(it.price * it.qty)}</td>
+              <td class="py-2 px-2 text-right font-bold text-white tabular-nums">${formatBRL(lineTotal(it.price, it.qty))}</td>
               <td class="py-2 px-2 text-right">
                 <button type="button" onclick="removeQuoteDraftItem(${idx})" class="text-red-400 hover:underline font-semibold">Remover</button>
               </td>
@@ -9309,7 +9569,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         tbody.innerHTML = filtered.length
           ? filtered.map(q => {
             const isApproved = q.status === 'Aprovado';
-            const itemsSummary = (q.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+            const itemsSummary = (q.items || []).map(i => `${itemQtyTag(i)} ${i.name}`).join(', ');
             return `
               <tr class="hover:bg-slate-800/40">
                 <td class="py-3 px-3">
@@ -9393,7 +9653,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
 
         (q.items || []).forEach(item => {
           const prod = appState.products.find(p => p.id === item.productId || p.name === item.name);
-          if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(item.qty || 0));
+          if (prod) prod.stock = Math.max(0, roundQty(parseFloat(prod.stock || 0) - parseFloat(item.qty || 0)));
         });
 
         appState.sales.unshift({
@@ -9690,7 +9950,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         if (tbody) {
           tbody.innerHTML = sales.length
             ? sales.map(s => {
-              const itemsDesc = (s.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+              const itemsDesc = (s.items || []).map(i => `${itemQtyTag(i)} ${i.name}`).join(', ');
               return `
                 <tr class="hover:bg-slate-800/40">
                   <td class="py-3 px-3">
@@ -9765,7 +10025,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
       function updateEditedSaleItemQty(idx, delta) {
         if (!editingSaleDraft || !editingSaleDraft.items[idx]) return;
-        const nextQty = Number(editingSaleDraft.items[idx].qty || 1) + delta;
+        const nextQty = roundQty(parseFloat(editingSaleDraft.items[idx].qty || 1) + delta);
         if (nextQty <= 0) {
           editingSaleDraft.items.splice(idx, 1);
         } else {
@@ -9776,9 +10036,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
       function setEditedSaleItemQtyDirect(idx, val) {
         if (!editingSaleDraft || !editingSaleDraft.items[idx]) return;
-        const parsed = parseInt(val, 10);
-        if (isNaN(parsed) || parsed <= 0) {
-          editingSaleDraft.items[idx].qty = 1;
+        const parsed = normalizeQtyForUnit(val, getItemUnit(editingSaleDraft.items[idx]));
+        if (!parsed) {
+          showToast('Quantidade inválida.', true);
         } else {
           editingSaleDraft.items[idx].qty = parsed;
         }
@@ -9794,21 +10054,25 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       function addExtraItemToEditedSale() {
         if (!editingSaleDraft) return;
         const prodId = document.getElementById('edit-sale-add-prod-select')?.value || '';
-        const qty = Math.max(1, parseInt(document.getElementById('edit-sale-add-qty')?.value || '1', 10));
+        const rawQty = document.getElementById('edit-sale-add-qty')?.value || '1';
         if (!prodId) return showToast('Selecione um produto para adicionar à venda.', true);
 
         const prod = (appState.products || []).find(p => p.id === prodId);
         if (!prod) return;
 
+        const qty = normalizeQtyForUnit(rawQty, prod.unit);
+        if (!qty) return showToast('Informe uma quantidade válida.', true);
+
         const existing = editingSaleDraft.items.find(i => i.productId === prod.id);
         if (existing) {
-          existing.qty = Number(existing.qty || 0) + qty;
+          existing.qty = roundQty(parseFloat(existing.qty || 0) + qty);
         } else {
           editingSaleDraft.items.push({
             productId: prod.id,
             name: prod.name,
             price: Number(prod.price || 0),
-            qty
+            qty,
+            ...(isFractionalUnit(prod.unit) ? { unit: normalizeUnit(prod.unit) } : {})
           });
         }
         document.getElementById('edit-sale-add-qty').value = 1;
@@ -9819,9 +10083,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const tbody = document.getElementById('edit-sale-items-body');
         if (!tbody || !editingSaleDraft) return;
 
-        const subtotal = editingSaleDraft.items.reduce((acc, it) => acc + (Number(it.price || 0) * Number(it.qty || 0)), 0);
+        const subtotal = sumItems(editingSaleDraft.items);
         const discount = Math.min(subtotal, Math.max(0, parseFloat(document.getElementById('edit-sale-discount')?.value || '0') || 0));
-        const total = Math.max(0, subtotal - discount);
+        const total = Math.max(0, round2(subtotal - discount));
 
         tbody.innerHTML = editingSaleDraft.items.length
           ? editingSaleDraft.items.map((it, idx) => `
@@ -9830,12 +10094,12 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
               <td class="py-2.5 px-3 text-center">
                 <div class="inline-flex items-center gap-1.5">
                   <button type="button" onclick="updateEditedSaleItemQty(${idx}, -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold text-white">-</button>
-                  <input type="number" min="1" value="${it.qty}" onchange="setEditedSaleItemQtyDirect(${idx}, this.value)" class="erp-input w-14 px-1.5 py-1 text-center font-bold text-xs" />
+                  <input type="text" inputmode="decimal" value="${formatQty(it.qty, getItemUnit(it))}" onchange="setEditedSaleItemQtyDirect(${idx}, this.value)" class="erp-input w-14 px-1.5 py-1 text-center font-bold text-xs" />
                   <button type="button" onclick="updateEditedSaleItemQty(${idx}, 1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold text-white">+</button>
                 </div>
               </td>
               <td class="py-2.5 px-3 text-right text-slate-300 tabular-nums">${formatBRL(it.price)}</td>
-              <td class="py-2.5 px-3 text-right font-bold text-white tabular-nums">${formatBRL(Number(it.price) * Number(it.qty))}</td>
+              <td class="py-2.5 px-3 text-right font-bold text-white tabular-nums">${formatBRL(lineTotal(it.price, it.qty))}</td>
               <td class="py-2.5 px-3 text-right">
                 <button type="button" onclick="removeEditedSaleItem(${idx})" class="text-red-400 hover:underline font-semibold">Remover</button>
               </td>
@@ -9858,18 +10122,18 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const oldSale = appState.sales[saleIdx];
         const newCustomer = (document.getElementById('edit-sale-customer')?.value || 'Consumidor Final').trim();
         const newPayment = document.getElementById('edit-sale-payment')?.value || oldSale.payment;
-        const subtotal = editingSaleDraft.items.reduce((acc, it) => acc + (Number(it.price || 0) * Number(it.qty || 0)), 0);
+        const subtotal = sumItems(editingSaleDraft.items);
         const discount = Math.min(subtotal, Math.max(0, parseFloat(document.getElementById('edit-sale-discount')?.value || '0') || 0));
-        const newTotal = Math.max(0, subtotal - discount);
+        const newTotal = Math.max(0, round2(subtotal - discount));
 
         (editingSaleDraft.originalItems || []).forEach(oldIt => {
           const prod = (appState.products || []).find(p => p.id === oldIt.productId || p.name === oldIt.name);
-          if (prod) prod.stock = Number(prod.stock || 0) + Number(oldIt.qty || 0);
+          if (prod) prod.stock = roundQty(parseFloat(prod.stock || 0) + parseFloat(oldIt.qty || 0));
         });
 
         (editingSaleDraft.items || []).forEach(newIt => {
           const prod = (appState.products || []).find(p => p.id === newIt.productId || p.name === newIt.name);
-          if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(newIt.qty || 0));
+          if (prod) prod.stock = Math.max(0, roundQty(parseFloat(prod.stock || 0) - parseFloat(newIt.qty || 0)));
         });
 
         appState.sales[saleIdx] = {
@@ -9910,7 +10174,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
         (sale.items || []).forEach(it => {
           const prod = (appState.products || []).find(p => p.id === it.productId || p.name === it.name);
-          if (prod) prod.stock = Number(prod.stock || 0) + Number(it.qty || 0);
+          if (prod) prod.stock = roundQty(parseFloat(prod.stock || 0) + parseFloat(it.qty || 0));
         });
 
         appState.sales = (appState.sales || []).filter(s => s.id !== saleId);
@@ -10025,7 +10289,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                     <td><strong>${escapeHtmlStr(s.id)}</strong><br/><span style="font-size:10px;color:#64748b;">${escapeHtmlStr(s.date)}</span></td>
                     <td>${escapeHtmlStr(s.customer)}</td>
                     <td>${escapeHtmlStr(s.payment)}</td>
-                    <td>${escapeHtmlStr((s.items || []).map(i => `${i.qty}x ${i.name}`).join(', '))}</td>
+                    <td>${escapeHtmlStr((s.items || []).map(i => `${itemQtyTag(i)} ${i.name}`).join(', '))}</td>
                     <td class="right">${formatBRL(s.discount || 0)}</td>
                     <td class="right"><strong>${formatBRL(s.total)}</strong></td>
                   </tr>`).join('') : '<tr><td colspan="6" style="text-align:center;padding:12px;">Nenhuma venda registrada neste período.</td></tr>'}
@@ -10155,9 +10419,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                   <tr>
                     <td>${String(i + 1).padStart(2, '0')}</td>
                     <td><strong>${escapeHtmlStr(it.name)}</strong></td>
-                    <td class="center">${it.qty}</td>
+                    <td class="center">${itemQtyLabel(it)}</td>
                     <td class="right">${formatBRL(it.price)}</td>
-                    <td class="right"><strong>${formatBRL(it.price * it.qty)}</strong></td>
+                    <td class="right"><strong>${formatBRL(lineTotal(it.price, it.qty))}</strong></td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -10322,7 +10586,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const lower = promptText.toLowerCase();
         const matchedItems = [];
 
-        const normalizedPrompt = lower.replace(/[,;]/g, ' ');
+        const normalizedPrompt = lower.replace(/;|,(?!\d)|(?<!\d),/g, ' ');
         (appState.products || []).forEach(p => {
           const pNameLower = p.name.toLowerCase();
           const keywords = pNameLower.split(/\s+/).filter(w => w.length >= 4 && !['rolo', '100m', 'curva', 'placa', 'embutir'].includes(w));
@@ -10330,14 +10594,14 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           if (hits.length >= 1) {
             let qty = 1;
             for (const kw of hits) {
-              const rx = new RegExp(`(\\d+)\\s*(?:rolos?|unid\\w*|pçs?|peças?|metros?|caixas?)?\\s*(?:de\\s+)?${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+              const rx = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(?:kg|quilos?|litros?|lt|mt|rolos?|unid\\w*|pçs?|peças?|metros?|caixas?)?\\s*(?:de\\s+)?${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
               const m = normalizedPrompt.match(rx);
               if (m && m[1]) {
-                qty = Math.max(1, parseInt(m[1], 10));
+                qty = normalizeQtyForUnit(m[1], p.unit) || 1;
                 break;
               }
             }
-            matchedItems.push({ productId: p.id, name: p.name, price: Number(p.price), qty });
+            matchedItems.push({ productId: p.id, name: p.name, price: Number(p.price), qty, ...(isFractionalUnit(p.unit) ? { unit: normalizeUnit(p.unit) } : {}) });
           }
         });
 
@@ -10362,7 +10626,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       function saveAIQuoteDirectly() {
         const draft = window._lastAIQuoteDraft;
         if (!draft || !draft.items?.length) return;
-        const subtotal = draft.items.reduce((acc, i) => acc + (i.price * i.qty), 0);
+        const subtotal = sumItems(draft.items);
         const newCode = 'ORC-' + Date.now().toString().slice(-6);
         if (!Array.isArray(appState.quotes)) appState.quotes = [];
         appState.quotes.unshift({
@@ -10390,7 +10654,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       function printAIQuoteDirectly() {
         const draft = window._lastAIQuoteDraft;
         if (!draft || !draft.items?.length) return;
-        const subtotal = draft.items.reduce((acc, i) => acc + (i.price * i.qty), 0);
+        const subtotal = sumItems(draft.items);
         openQuotePrintWindow({
           quoteCode: 'ORC-' + Date.now().toString().slice(-6),
           dateStr: new Date().toLocaleString('pt-BR'),
@@ -10414,8 +10678,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           const { matchedItems, customerName } = buildQuoteItemsFromPrompt(promptText);
           if (matchedItems.length > 0) {
             window._lastAIQuoteDraft = { customer: customerName, items: matchedItems };
-            const total = matchedItems.reduce((acc, i) => acc + (i.price * i.qty), 0);
-            const listHtml = matchedItems.map(i => `• <strong>${i.qty}x ${escapeHtmlStr(i.name)}</strong> — ${formatBRL(i.price)} un. (Sub: <strong>${formatBRL(i.price * i.qty)}</strong>)`).join('<br>');
+            const total = sumItems(matchedItems);
+            const listHtml = matchedItems.map(i => `• <strong>${itemQtyTag(i)} ${escapeHtmlStr(i.name)}</strong> — ${formatBRL(i.price)} un. (Sub: <strong>${formatBRL(lineTotal(i.price, i.qty))}</strong>)`).join('<br>');
             const buttonsHtml = `
               <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-700/70">
                 <button type="button" onclick="saveAIQuoteDirectly()" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold text-[11px]">Salvar em Orçamentos</button>
@@ -10439,7 +10703,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           if (!low.length) {
             return appendAssistenteBubble('Todos os produtos do almoxarifado estão com estoque confortável (acima de 10 unidades).');
           }
-          const list = low.map(p => `• <strong>${escapeHtmlStr(p.name)}</strong> (${p.stock} un. restantes — ${formatBRL(p.price)})`).join('<br>');
+          const list = low.map(p => `• <strong>${escapeHtmlStr(p.name)}</strong> (${stockLabel(p)} restantes — ${formatBRL(p.price)})`).join('<br>');
           return appendAssistenteBubble(`<strong>Alerta de Reposição (${low.length} itens):</strong><br>${list}`);
         }
 
@@ -10476,7 +10740,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
         if (matchedProducts.length > 0 && !q.startsWith('pesquis') && !q.startsWith('o que')) {
           const list = matchedProducts.map(p =>
-            `• <strong>${escapeHtmlStr(p.name)}</strong> — Preço: <strong>${formatBRL(p.price)}</strong> | Saldo: <strong>${p.stock} un.</strong>`
+            `• <strong>${escapeHtmlStr(p.name)}</strong> — Preço: <strong>${formatBRL(p.price)}</strong> | Saldo: <strong>${stockLabel(p)}</strong>`
           ).join('<br>');
           return appendAssistenteBubble(`<strong>Itens encontrados no seu estoque:</strong><br>${list}`);
         }
@@ -11135,7 +11399,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           return;
         }
         const { total } = calculatePDVCartTotals();
-        const lines = cartItems.map(i => `• ${i.qty}x ${i.name} (${formatBRL(i.price * i.qty)})`).join('\n');
+        const lines = cartItems.map(i => `• ${itemQtyTag(i)} ${i.name} (${formatBRL(lineTotal(i.price, i.qty))})`).join('\n');
         document.getElementById('wa-message-input').value =
           `Olá! Segue o orçamento da *${storeName}*:\n\n${lines}\n\n*Total: ${formatBRL(total)}*\nQualquer dúvida estou à disposição!`;
       }
@@ -11325,10 +11589,10 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                 <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
                   <div>
                     <div class="text-sm sm:text-base font-extrabold text-emerald-400 tabular-nums">${formatBRL(p.price)}</div>
-                    <div class="text-[10px] text-slate-400">Disponível: ${p.stock} un.</div>
+                    <div class="text-[10px] text-slate-400">Disponível: ${stockLabel(p)}</div>
                   </div>
                   <button type="button" onclick="addToPublicCatalogCart('${escapeHtmlStr(p.id)}')" class="btn-accent px-3 py-2 text-xs font-bold shrink-0">
-                    ${inCart ? `+1 (${inCart.qty})` : '+ Adicionar'}
+                    ${inCart ? `+1 (${itemQtyLabel(inCart)})` : '+ Adicionar'}
                   </button>
                 </div>
               </div>`;
@@ -11411,9 +11675,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const existing = publicCatalogCart.find(c => c.productId === productId);
         if (existing) {
           if (existing.qty >= Number(prod.stock || 0)) {
-            return showToast(`Quantidade máxima disponível em estoque (${prod.stock} un.) atingida.`, true);
+            return showToast(`Quantidade máxima disponível em estoque (${stockLabel(prod)}) atingida.`, true);
           }
-          existing.qty += 1;
+          existing.qty = isFractionalUnit(prod.unit) ? Math.min(roundQty(existing.qty + 1), parseFloat(prod.stock)) : existing.qty + 1;
         } else {
           publicCatalogCart.push({
             productId: prod.id,
@@ -11432,7 +11696,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const prod = (appState.products || []).find(p => p.id === productId);
         const maxStock = prod ? Number(prod.stock || 999) : 999;
 
-        const nextQty = publicCatalogCart[idx].qty + delta;
+        const nextQty = roundQty(publicCatalogCart[idx].qty + delta);
         if (nextQty <= 0) {
           publicCatalogCart.splice(idx, 1);
         } else if (nextQty > maxStock) {
@@ -11467,13 +11731,13 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
               <div class="min-w-0">
                 <div class="font-semibold text-white truncate">${escapeHtmlStr(item.name)}</div>
-                <div class="text-[11px] text-slate-400">${formatBRL(item.price)} x ${item.qty}</div>
+                <div class="text-[11px] text-slate-400">${formatBRL(item.price)} x ${itemQtyLabel(item)}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="updatePublicCatalogCartQty('${escapeHtmlStr(item.productId)}', -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold text-white">-</button>
-                <span class="w-5 text-center font-bold">${item.qty}</span>
+                <span class="min-w-[1.25rem] text-center font-bold">${formatQty(item.qty, getItemUnit(item))}</span>
                 <button type="button" onclick="updatePublicCatalogCartQty('${escapeHtmlStr(item.productId)}', 1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold text-white">+</button>
-                <span class="w-16 text-right font-bold text-emerald-400 tabular-nums">${formatBRL(item.price * item.qty)}</span>
+                <span class="w-16 text-right font-bold text-emerald-400 tabular-nums">${formatBRL(lineTotal(item.price, item.qty))}</span>
               </div>
             </div>`).join('')
           : '<p class="text-xs text-slate-500 text-center py-8">Selecione os produtos ao lado para montar seu pedido.</p>';
@@ -11516,7 +11780,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
               qty: Number(it.qty || 1)
             };
           });
-          const verifiedTotal = safeItems.reduce((acc, i) => acc + (i.price * i.qty), 0);
+          const verifiedTotal = sumItems(safeItems);
 
           const orderPayload = {
             id: orderId,
@@ -11735,7 +11999,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                 ? 'bg-sky-500/15 text-sky-400'
                 : 'bg-emerald-500/15 text-emerald-400';
 
-            const itemsText = (o.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+            const itemsText = (o.items || []).map(i => `${itemQtyTag(i)} ${i.name}`).join(', ');
             return `
               <tr class="hover:bg-slate-800/40">
                 <td class="py-3 px-3">
@@ -11867,7 +12131,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
         (order.items || []).forEach(it => {
           const prod = (appState.products || []).find(p => p.id === it.productId || p.name === it.name);
-          if (prod) prod.stock = Math.max(0, Number(prod.stock || 0) - Number(it.qty || 0));
+          if (prod) prod.stock = Math.max(0, roundQty(parseFloat(prod.stock || 0) - parseFloat(it.qty || 0)));
         });
 
         appState.sales.unshift({
@@ -12204,7 +12468,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!prices.length) return null;
         let stock = null;
         const after = tokens.slice(lastPriceIdx + 1);
-        if (after.length === 1 && /^\d{1,6}([.,]\d+)?$/.test(after[0])) stock = Math.round(stkNum(after[0]));
+        if (after.length === 1 && /^\d{1,6}([.,]\d+)?$/.test(after[0])) stock = roundQty(stkNum(after[0]));
         const nameTokens = tokens.filter((t, i) => !priceRe.test(t) && !(stock !== null && i === tokens.length - 1));
         const name = nameTokens.join(' ').trim();
         let cost = null, price = prices[prices.length - 1], warn = '';
@@ -12441,7 +12705,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <td class="py-1.5 px-1"><input class="${inp}" style="min-width:150px" list="stk-groups-list" value="${escapeHtmlStr(r.group)}" onchange="stkEditRow(${i},'group',this.value)" /></td>
             <td class="py-1.5 px-1"><input class="${inp} text-right" style="width:80px" inputmode="decimal" value="${stkFmt(r.cost)}" onchange="stkEditRow(${i},'cost',this.value)" /></td>
             <td class="py-1.5 px-1"><input class="${inp} text-right" style="width:80px" inputmode="decimal" value="${stkFmt(r.price)}" onchange="stkEditRow(${i},'price',this.value)" /></td>
-            <td class="py-1.5 px-1"><input class="${inp} text-right" style="width:64px" inputmode="numeric" value="${r.stock === null || r.stock === undefined ? '' : r.stock}" onchange="stkEditRow(${i},'stock',this.value)" /></td>
+            <td class="py-1.5 px-1"><input class="${inp} text-right" style="width:64px" inputmode="decimal" value="${r.stock === null || r.stock === undefined ? '' : r.stock}" onchange="stkEditRow(${i},'stock',this.value)" /></td>
             <td class="py-1.5 px-2 whitespace-nowrap text-[11px]">${ex ? '<span class="text-amber-400 font-semibold">Já existe</span>' : '<span class="text-emerald-400 font-semibold">Novo</span>'}${r.warn ? `<div class="text-red-400 text-[10px] max-w-[170px] whitespace-normal">${escapeHtmlStr(r.warn)}</div>` : ''}</td>
           </tr>`;
         }).join('');
@@ -12467,7 +12731,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!r) return;
         if (field === 'sel') r.sel = !!val;
         else if (field === 'cost' || field === 'price') { const n = stkNum(val); r[field] = n === null ? null : Math.max(0, n); if (field === 'price' && n > 0) r.warn = ''; }
-        else if (field === 'stock') { const n = stkNum(val); r.stock = n === null ? null : Math.max(0, Math.round(n)); }
+        else if (field === 'stock') { const n = stkNum(val); r.stock = n === null ? null : Math.max(0, roundQty(n)); }
         else if (field === 'sku') r.sku = String(val).replace(/\s+/g, '');
         else r[field] = String(val).trim();
         stkRenderPreview();
@@ -12489,7 +12753,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       function stkConfirmImport() {
         const mode = document.getElementById('stk-import-mode').value; // skip | update
         const updStock = document.getElementById('stk-import-upd-stock').checked;
-        const defStock = Math.max(0, Math.round(stkNum(document.getElementById('stk-import-def-stock').value) || 0));
+        const defStock = Math.max(0, roundQty(stkNum(document.getElementById('stk-import-def-stock').value) || 0));
         const sel = stkRows.filter(r => r.sel && r.name);
         if (!sel.length) return showToast('Selecione ao menos um item.', true);
         if (!Array.isArray(appState.products)) appState.products = [];
@@ -12699,6 +12963,10 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         renderPDVGrid,
         addToPDVCart,
         updateCartQty,
+        editCartQty,
+        closeFractionModal,
+        setFractionQuickQty,
+        confirmFractionSale,
         clearPDVCart,
         applyQuickPDVDiscount,
         renderPDVCart,
