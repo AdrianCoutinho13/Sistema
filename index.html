@@ -3610,7 +3610,7 @@
         { q: 'Como fazer uma venda?', kw: 'venda vender pdv balcao cobrar finalizar pagamento', a: 'Clique em "Nova Venda" (botão no topo) ou abra "Vendas & PDV" no menu. Adicione os produtos, escolha a forma de pagamento e finalize.' },
         { q: 'Como cadastrar um produto?', kw: 'cadastrar produto novo item adicionar mercadoria', a: 'Abra "Almoxarifado & Estoque" no menu e use a opção de adicionar produto. Preencha nome, preço, custo e quantidade em estoque.' },
         { q: 'Como dar entrada no estoque?', kw: 'entrada estoque repor reposicao compra quantidade', a: 'Em "Almoxarifado & Estoque", encontre o produto e atualize a quantidade disponível.' },
-        { q: 'Como fazer um orçamento?', kw: 'orcamento orcar proposta cotacao cliente', a: 'Abra "Orçamentos" no menu, crie um novo orçamento, adicione os itens e envie ou imprima para o cliente.' },
+        { q: 'Como fazer um orçamento?', kw: 'orcamento orcar proposta cliente', a: 'Abra "Orçamentos" no menu, crie um novo orçamento, adicione os itens e envie ou imprima para o cliente.' },
         { q: 'Como cadastrar cliente ou fornecedor?', kw: 'cliente fornecedor cadastrar contato cadastro', a: 'Abra "Clientes & Fornecedores" no menu e adicione um novo cadastro com nome e telefone.' },
         { q: 'Onde vejo o caixa e o financeiro?', kw: 'caixa financeiro fechamento dinheiro saldo entradas saidas', a: 'Abra "Caixa & Financeiro" no menu para ver entradas, saídas e o saldo.' },
         { q: 'Como lançar uma despesa?', kw: 'despesa custo gasto conta pagar lancar', a: 'Abra "Custos & Despesas" no menu e registre o gasto com descrição, valor e data.' },
@@ -3622,6 +3622,9 @@
         { q: 'Não consigo entrar / esqueci a senha', kw: 'senha entrar login acessar esqueci bloqueado', a: 'Peça ao administrador da loja para conferir seu usuário e senha em "Perfis & Equipe". Se ainda não resolver, fale com o suporte.' },
         { q: 'O sistema está lento ou sem conexão', kw: 'lento travando internet conexao nuvem sincronizar offline', a: 'Confira a internet do aparelho. O indicador "Nuvem" no topo mostra se está sincronizado. Se o problema continuar, fale com o suporte.' }
       ];
+      const BOT_FAQ_MOD = { 'Como fazer uma venda?': 'vendas', 'Como cadastrar um produto?': 'estoque', 'Como dar entrada no estoque?': 'estoque', 'Como fazer um orçamento?': 'orcamentos', 'Como cadastrar cliente ou fornecedor?': 'entidades', 'Onde vejo o caixa e o financeiro?': 'financeiro', 'Como lançar uma despesa?': 'custos', 'Onde vejo o relatório de vendas?': 'relatorios', 'Como funciona o Catálogo Online?': 'catalogo', 'Como usar a Cotação de Compras?': 'cotacoes', 'Como usar o Banho e Tosa?': 'banho_tosa' };
+      const botModOn = k => { try { return !k || isModuleEnabledForActiveStore(k); } catch (e) { return true; } };
+      const botFaqList = () => BOT_FAQ.filter(f => botModOn(BOT_FAQ_MOD[f.q]));
       const BOT_STOP = new Set(['como', 'onde', 'para', 'qual', 'quais', 'fazer', 'posso', 'preciso', 'quero', 'tenho', 'minha', 'meu', 'sobre', 'esta', 'isso', 'uma', 'umas', 'dos', 'das', 'que', 'com', 'por']);
       let botRoot = null, botPos = null, botMode = 'chat', botChipFns = [];
       const botNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -3677,7 +3680,7 @@
       function botToggle() {
         const panel = document.getElementById('help-bot-panel'); if (!panel) return;
         const open = panel.style.display !== 'flex'; panel.style.display = open ? 'flex' : 'none';
-        if (open) { botPlace(); document.getElementById('help-bot-input')?.focus(); }
+        if (open) { botPlace(); botChips(); document.getElementById('help-bot-input')?.focus(); }
       }
       function botSync() {
         const show = !!currentUser; if (show) botBuild(); if (botRoot) botRoot.style.display = show ? 'block' : 'none';
@@ -3689,8 +3692,9 @@
       function botChips(extra) {
         const el = document.getElementById('help-bot-chips'); if (!el) return; botChipFns = [];
         const list = (extra || []).map(x => ({ ...x, hot: true }));
-        list.push({ t: 'Vendas de hoje', fn: () => botAsk('vendas de hoje') }, { t: 'Estoque baixo', fn: () => botAsk('estoque baixo') });
-        BOT_FAQ.slice(0, 6).forEach(f => list.push({ t: f.q, fn: () => botAsk(f.q) }));
+        if (botModOn('vendas')) list.push({ t: 'Vendas de hoje', fn: () => botAsk('vendas de hoje') });
+        if (botModOn('estoque')) list.push({ t: 'Estoque baixo', fn: () => botAsk('estoque baixo') });
+        botFaqList().slice(0, 6).forEach(f => list.push({ t: f.q, fn: () => botAsk(f.q) }));
         list.push({ t: '🆘 Falar com o suporte', fn: botStartTicket, hot: true });
         el.innerHTML = list.map(x => { botChipFns.push(x.fn); return `<button type="button" data-chip="${botChipFns.length - 1}" class="${x.hot ? 'hot' : ''}">${cotE(x.t)}</button>`; }).join('');
       }
@@ -3699,13 +3703,13 @@
         botSay(text, true);
         if (botMode === 'ticket') return botSubmitTicket(text);
         const n = botNorm(text);
-        if (/venda/.test(n) && /hoje|dia/.test(n)) return botSales();
-        if (/estoque/.test(n) && /baixo|acabando|minimo|falta|repor/.test(n)) return botLowStock();
+        if (/venda/.test(n) && /hoje|dia/.test(n) && botModOn('vendas')) return botSales();
+        if (/estoque/.test(n) && /baixo|acabando|minimo|falta|repor/.test(n) && botModOn('estoque')) return botLowStock();
         const toks = n.split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !BOT_STOP.has(w));
         let best = null, score = 0;
-        BOT_FAQ.forEach(f => { const hay = botNorm(f.kw + ' ' + f.q); const s = toks.filter(w => hay.includes(w)).length; if (s > score) { score = s; best = f; } });
+        botFaqList().forEach(f => { const hay = botNorm(f.kw + ' ' + f.q); const s = toks.filter(w => hay.includes(w)).length; if (s > score) { score = s; best = f; } });
         if (best && score >= 1) { botSay(`<b>${cotE(best.q)}</b><br>${cotE(best.a)}`); return botChips(); }
-        const prods = toks.length ? (appState.products || []).filter(p => toks.every(w => botNorm(p.name).includes(w)) || String(p.sku) === text.trim()).slice(0, 5) : [];
+        const prods = toks.length && botModOn('estoque') ? (appState.products || []).filter(p => toks.every(w => botNorm(p.name).includes(w)) || String(p.sku) === text.trim()).slice(0, 5) : [];
         if (prods.length) { botSay(prods.map(p => `<b>${cotE(p.name)}</b><br>${formatBRL(Number(p.price) || 0)} · estoque: ${cotE(p.stock)}`).join('<hr style="border-color:#334155;margin:6px 0">')); return botChips(); }
         botSay('Não encontrei uma resposta para isso. Quer chamar o suporte?'); botChips([{ t: '🆘 Chamar o suporte', fn: botStartTicket }]);
       }
@@ -3851,6 +3855,99 @@ NOTIFY pgrst, 'reload schema';`;
         return appendAssistenteBubble(msg);
       }
 
+      /* ===== LER COTAÇÃO POR FOTO/PDF (IA) + TELA DE CONFERÊNCIA ===== */
+      let cotRv = null;
+      const COT_STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'para', 'com', 'em', 'e', 'a', 'o', 'um', 'uma']);
+      const COT_NAME_STOP = new Set(['ltda', 'sa', 's', 'me', 'epp', 'eireli', 'comercio', 'servicos', 'materiais', 'cia', 'industria']);
+      const cotTok = s => botNorm(s).split(/[^a-z0-9]+/).filter(w => w && !COT_STOP.has(w));
+      function cotBestMatch(desc, items, byName) {
+        const tk = x => cotTok(x).filter(w => !byName || !COT_NAME_STOP.has(w));
+        const a = new Set(tk(desc)); let best = null, sc = 0;
+        items.forEach(it => {
+          const b = new Set(tk(it.desc)), inter = [...a].filter(x => b.has(x)).length;
+          const s = byName ? (Math.min(a.size, b.size) ? inter / Math.min(a.size, b.size) : 0) : inter / (new Set([...a, ...b]).size || 1);
+          if (s > sc) { sc = s; best = it; }
+        });
+        return { item: best, score: sc };
+      }
+      async function aiExtract(file) {
+        if (!supabaseClient) return { ok: false, error: 'offline' };
+        try {
+          const { data, error } = await supabaseClient.functions.invoke('ai-assistant', { body: { store_id: getActiveStoreId(), mode: 'extract', file: file.b64, mime: file.mime } });
+          if (error) return { ok: false, error: 'unavailable' };
+          return data || { ok: false, error: 'unavailable' };
+        } catch (e) { return { ok: false, error: 'unavailable' }; }
+      }
+      function cotReadFile(file) {
+        return new Promise((ok, fail) => {
+          if (file.type === 'application/pdf') {
+            if (file.size > 3.5 * 1024 * 1024) return fail(new Error('PDF muito grande (máx. 3,5 MB). Envie só as páginas da cotação ou uma foto.'));
+            const r = new FileReader(); r.onload = () => ok({ mime: 'application/pdf', b64: String(r.result).split(',')[1] }); r.onerror = () => fail(new Error('Não consegui ler o arquivo.')); r.readAsDataURL(file); return;
+          }
+          if (!file.type.startsWith('image/')) return fail(new Error('Envie uma foto (JPG ou PNG) ou um PDF.'));
+          const img = new Image(), url = URL.createObjectURL(file);
+          img.onload = () => { const k = Math.min(1, 1800 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok({ mime: 'image/jpeg', b64: c.toDataURL('image/jpeg', 0.85).split(',')[1] }); };
+          img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('Não consegui abrir a imagem.')); };
+          img.src = url;
+        });
+      }
+      function cotPickFile() {
+        if (!cotCur()) return;
+        let inp = document.getElementById('cot-file-input');
+        if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.id = 'cot-file-input'; inp.accept = 'image/*,application/pdf'; inp.style.display = 'none'; inp.addEventListener('change', cotOnFile); document.body.appendChild(inp); }
+        inp.value = ''; inp.click();
+      }
+      async function cotOnFile(e) {
+        const f = e.target.files && e.target.files[0]; if (!f || !cotCur()) return;
+        let file; try { file = await cotReadFile(f); } catch (err) { return showToast(err.message, true); }
+        showToast('Lendo a cotação com a IA... pode levar alguns segundos.');
+        const r = await aiExtract(file);
+        if (!r.ok) {
+          const m = { daily_limit: 'O limite diário de usos da IA desta loja foi atingido. Tente amanhã ou digite os preços.', provider_limit: 'A IA está com muitas solicitações agora. Tente em alguns minutos.', bad_request: 'A função da IA no Supabase está desatualizada. Publique o novo código do ai-assistant.', bad_file: 'Arquivo não aceito (use JPG, PNG ou PDF de até 3,5 MB).', bad_ai_output: 'A IA devolveu algo que não consegui entender. Tente uma foto mais nítida.', provider_error: 'O Google recusou a leitura: ' + (r.detail || 'tente outra foto.'), unavailable: 'A função da IA não respondeu. Confira se ela está publicada no Supabase.', not_configured: 'A IA ainda não foi configurada no servidor.' }[r.error] || 'Não consegui ler a cotação agora.';
+          return showToast(m, true);
+        }
+        cotReview(r.data);
+      }
+      function cotReview(data) {
+        const q = cotCur(); if (!q) return;
+        const sups = ((data && data.suppliers) || []).map(s => ({ name: String(s.name || '').trim(), pay: String(s.pay || ''), delivery: String(s.delivery || ''), freight: Number(s.freight) || 0,
+          lines: (s.lines || []).filter(l => l && String(l.desc || '').trim()).map(l => ({ desc: String(l.desc).trim(), unit: String(l.unit || 'UN').toUpperCase(), qty: Number(l.qty) || 1, price: Number(l.price) || 0 })) })).filter(s => s.lines.length);
+        if (!sups.length) return showToast('Não encontrei itens na imagem. Tente uma foto mais nítida.', true);
+        cotRv = sups; document.getElementById('cot-review')?.remove();
+        const supOpts = q.suppliers.map(s => ({ id: s.id, desc: s.name }));
+        const blocks = sups.map((sp, i) => {
+          const sm = cotBestMatch(sp.name, supOpts, true), target = sm.item && sm.score >= 0.8 ? sm.item.id : 'new';
+          const rows = sp.lines.map(l => { const m = cotBestMatch(l.desc, q.items), pick = m.item && m.score >= 0.5 ? m.item.id : 'new';
+            return `<tr class="border-t border-slate-800"><td class="p-1"><input type="checkbox" data-rv-on ${l.price > 0 ? 'checked' : ''}></td><td class="p-1">${cotE(l.desc)}</td><td class="p-1 whitespace-nowrap">${cotE(String(l.qty).replace('.', ','))} ${cotE(l.unit)}</td><td class="p-1"><input data-rv-price class="cot-in" style="width:92px" inputmode="decimal" value="${l.price > 0 ? l.price.toFixed(2).replace('.', ',') : ''}" placeholder="sem preço"></td><td class="p-1"><select data-rv-match class="cot-in" style="max-width:230px"><option value="new">➕ Novo item</option>${q.items.map(it => `<option value="${it.id}" ${it.id === pick ? 'selected' : ''}>${cotE(it.desc)}</option>`).join('')}</select></td></tr>`; }).join('');
+          return `<div class="border border-slate-800 rounded-xl p-3 space-y-2" data-rvs="${i}"><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-bold text-white">Loja lida: ${cotE(sp.name || '(sem nome)')}</span>
+            <select data-rv-target class="cot-in" style="max-width:240px">${q.suppliers.map(s => `<option value="${s.id}" ${s.id === target ? 'selected' : ''}>${cotE(s.name)}</option>`).join('')}<option value="new" ${target === 'new' ? 'selected' : ''}>➕ Nova loja</option></select>
+            <input data-rv-name class="cot-in" style="max-width:220px" value="${cotE(sp.name)}" placeholder="Nome da nova loja"></div>
+            <div class="overflow-x-auto"><table class="w-full text-xs text-slate-200"><thead class="text-slate-400 text-left"><tr><th class="p-1 w-6"></th><th class="p-1">Item lido</th><th class="p-1">Qtd.</th><th class="p-1">Preço unit.</th><th class="p-1">Vai para o item</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+        }).join('');
+        const ov = document.createElement('div'); ov.id = 'cot-review'; ov.className = 'fixed inset-0 overflow-y-auto'; ov.style.cssText = 'z-index:75;background:rgba(2,6,23,.8)';
+        ov.innerHTML = `<div class="max-w-4xl mx-auto my-6 px-3"><div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-3"><div><h3 class="text-sm font-bold text-white">Conferir o que a IA leu</h3><p class="text-[11px] text-amber-300">A IA pode errar vírgula ou número. Confira os preços antes de aplicar. Desmarque o que não quiser usar.</p></div>${blocks}<div class="flex flex-wrap justify-end gap-2"><button onclick="cotCloseReview()" class="px-4 py-2 rounded-xl border border-slate-600 text-slate-300 text-xs font-bold">Cancelar</button><button onclick="cotApplyReview()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Aplicar na cotação</button></div></div></div>`;
+        document.body.appendChild(ov);
+      }
+      function cotCloseReview() { document.getElementById('cot-review')?.remove(); cotRv = null; }
+      function cotApplyReview() {
+        const q = cotCur(); if (!q || !cotRv) return; let np = 0, ni = 0, skipped = 0; const added = [];
+        document.querySelectorAll('#cot-review [data-rvs]').forEach(box => {
+          const sup = cotRv[+box.dataset.rvs]; let sid = box.querySelector('[data-rv-target]').value;
+          if (sid === 'new') { if (q.suppliers.length >= 6) { skipped++; return; } const s = { id: cotUid(), name: box.querySelector('[data-rv-name]').value.trim() || 'Fornecedor', pay: '', delivery: '' }; q.suppliers.push(s); sid = s.id; }
+          const s = q.suppliers.find(x => x.id === sid); if (sup.pay && !s.pay) s.pay = sup.pay; if (sup.delivery && !s.delivery) s.delivery = sup.delivery; if (sup.freight > 0 && !(q.freight[sid] > 0)) q.freight[sid] = sup.freight;
+          box.querySelectorAll('tbody tr').forEach((tr, j) => {
+            if (!tr.querySelector('[data-rv-on]').checked) return;
+            const price = cotNum(tr.querySelector('[data-rv-price]').value); if (!(price > 0)) return;
+            const ln = sup.lines[j]; let it = q.items.find(i => i.id === tr.querySelector('[data-rv-match]').value);
+            if (!it) { const m = cotBestMatch(ln.desc, added); if (m.item && m.score >= 0.6) it = m.item; }
+            if (!it) { it = { id: cotUid(), desc: ln.desc, unit: ln.unit, qty: ln.qty, prices: {} }; q.items.push(it); added.push(it); ni++; }
+            it.prices[sid] = price; np++;
+          });
+        });
+        cotSave(); cotCloseReview(); cotRenderEditor(q);
+        showToast(`${np} preço(s) aplicado(s)${ni ? `, ${ni} item(ns) novo(s) criado(s)` : ''}${skipped ? ` — ${skipped} loja(s) não couberam (máx. 6)` : ''}.`);
+      }
+
       function cotRenderList() {
         const el = document.getElementById('cot-list'); if (!el) return; const L = cotList();
         const bt = 'px-2 py-1 rounded-lg border text-[11px] font-bold ';
@@ -3876,6 +3973,7 @@ NOTIFY pgrst, 'reload schema';`;
               <div class="flex flex-wrap gap-2">${btn('border-blue-500/40 text-blue-300', 'Adicionar itens', 'cotAddItems()')}${btn('border-slate-600 text-slate-300', 'Copiar lista p/ WhatsApp', 'cotCopyRequest()')}</div></div>
             <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2"><h4 class="text-xs font-bold text-white">2. Fornecedores (até 6)</h4>
               <div class="flex gap-2"><input id="cot-sup-name" class="${f}" placeholder="Nome da loja" onkeydown="if(event.key==='Enter')cotAddSupplier()">${btn('border-blue-500/40 text-blue-300 shrink-0', 'Adicionar', 'cotAddSupplier()')}</div>
+              ${btn('border-emerald-500/40 text-emerald-300 w-full', '📷 Ler foto ou PDF da cotação (IA)', 'cotPickFile()')}
               <details class="text-xs text-slate-300"><summary class="cursor-pointer font-bold text-slate-200">Colar uma coluna de preços de uma loja</summary>
                 <div class="space-y-2 mt-2"><select id="cot-paste-sup" class="${f}">${q.suppliers.map(s => `<option value="${s.id}">${cotE(s.name)}</option>`).join('')}</select>
                 <textarea id="cot-paste-prices" rows="4" class="${f}" placeholder="Um preço por linha, na mesma ordem dos itens (linha em branco = sem preço)"></textarea>${btn('border-blue-500/40 text-blue-300', 'Aplicar preços', 'cotPastePrices()')}</div></details></div>
@@ -11930,7 +12028,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
       setInterval(botSync, 1500);
       Object.assign(window, {
-        supLoad, supResolve, supCopySql,
+        supLoad, supResolve, supCopySql, cotPickFile, cotApplyReview, cotCloseReview,
         cotToggleSel, cotSelAll, cotGenOrders, cotClearOrders, cotOrderCopy, cotOrderPdf, cotOrderImg,
         cotCur, cotList, cotNew, cotOpen, cotClose, cotDel, cotDup, cotField, cotAddItems, cotAddSupplier, cotDelSupplier, cotDelItem, cotItemField, cotSup, cotPrice, cotFreight, cotWinner, cotAutoWinners, cotPastePrices, cotCopyRequest, cotExportPdf, cotExportImg, cotExportXlsx,
         openSaasModulesModal,
