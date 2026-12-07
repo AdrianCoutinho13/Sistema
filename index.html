@@ -10265,9 +10265,14 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           );
         }
 
-        const matchedProducts = appState.products.filter(p =>
-          q.split(/\s+/).some(word => word.length >= 3 && (p.name.toLowerCase().includes(word) || (p.group || '').toLowerCase().includes(word)))
-        );
+        /* Busca por palavra inteira (ou início da palavra com 4+ letras) e ignora palavras comuns como "para", "meus", "uma". */
+        const AI_STOP = new Set(['para', 'com', 'uma', 'uns', 'umas', 'que', 'dos', 'das', 'meu', 'meus', 'minha', 'minhas', 'seu', 'seus', 'curta', 'curto', 'escreva', 'escrever', 'mensagem', 'bom', 'boa', 'dia', 'tarde', 'noite', 'cliente', 'clientes', 'loja', 'como', 'qual', 'quais', 'quero', 'preciso', 'fazer', 'favor', 'sobre', 'entre', 'pode', 'voce', 'voces', 'mais', 'menos', 'muito', 'pouco', 'ajuda', 'ajude', 'explique', 'diga', 'melhor', 'tem', 'tenho']);
+        const qWords = botNorm(promptText).split(/[^a-z0-9]+/).filter(w => w.length >= 3 && !AI_STOP.has(w));
+        const matchedProducts = appState.products.filter(p => {
+          const toks = botNorm(p.name + ' ' + (p.group || '')).split(/[^a-z0-9]+/);
+          const hits = qWords.filter(w => toks.some(t => t === w || (w.length >= 4 && t.startsWith(w)))).length;
+          return hits >= (qWords.length >= 5 ? 2 : 1);
+        });
 
         if (matchedProducts.length > 0 && !q.startsWith('pesquis') && !q.startsWith('o que')) {
           const list = matchedProducts.map(p =>
