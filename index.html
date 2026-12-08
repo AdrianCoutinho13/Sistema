@@ -731,8 +731,32 @@
             </div>
           </div>
 
+          <!-- Modo lanchonete/pizzaria: só é exibido quando a função "food_catalog" está ligada -->
+          <div id="pub-cat-food-box" class="hidden space-y-3 p-3 rounded-xl bg-slate-900/80 border border-amber-500/30">
+            <div>
+              <div class="text-xs font-bold text-slate-300 mb-1.5">Como você quer receber? *</div>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-700 cursor-pointer text-xs font-semibold text-slate-200 has-[:checked]:border-amber-400 has-[:checked]:bg-amber-500/10">
+                  <input type="radio" name="pub-cat-fulfillment" value="retirada" checked onchange="onFoodCheckoutFieldsChange()" class="accent-amber-500" /> Retirada no Balcão
+                </label>
+                <label class="flex items-center gap-2 p-2.5 rounded-lg border border-slate-700 cursor-pointer text-xs font-semibold text-slate-200 has-[:checked]:border-amber-400 has-[:checked]:bg-amber-500/10">
+                  <input type="radio" name="pub-cat-fulfillment" value="entrega" onchange="onFoodCheckoutFieldsChange()" class="accent-amber-500" /> Entrega
+                </label>
+              </div>
+            </div>
+            <div id="pub-cat-delivery-fields" class="hidden space-y-2">
+              <input type="text" id="pub-cat-address" maxlength="160" placeholder="Rua, número e bairro *" class="erp-input w-full px-3 py-2 text-xs" />
+              <input type="text" id="pub-cat-address-ref" maxlength="120" placeholder="Complemento / ponto de referência" class="erp-input w-full px-3 py-2 text-xs" />
+              <p class="text-[10px] text-amber-300">A taxa de entrega é confirmada pela loja ao receber o pedido.</p>
+            </div>
+            <div id="pub-cat-change-box" class="hidden">
+              <label for="pub-cat-change" class="block text-xs font-semibold text-slate-300 mb-1">Troco para quanto? (deixe vazio se não precisar)</label>
+              <input type="number" id="pub-cat-change" min="0" step="0.01" placeholder="Ex.: 100,00" class="erp-input w-full px-3 py-2 text-xs" />
+            </div>
+          </div>
+
           <div>
-            <label for="pub-cat-notes" class="block text-xs font-semibold text-slate-300 mb-1">Observação / Retirada ou Entrega</label>
+            <label id="pub-cat-notes-label" for="pub-cat-notes" class="block text-xs font-semibold text-slate-300 mb-1">Observação / Retirada ou Entrega</label>
             <input type="text" id="pub-cat-notes" placeholder="Ex: Vou retirar no balcão às 16h..." class="erp-input w-full px-3 py-2 text-xs" />
           </div>
 
@@ -2845,6 +2869,25 @@
           </div>
         </div>
 
+        <!-- Foto do produto: só aparece quando a função "food_catalog" está ligada para a loja -->
+        <div id="prod-image-box" data-module="food_catalog" class="hidden p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-400">Foto do Produto (Catálogo Online)</span>
+            <span id="prod-image-status" class="text-[10px] text-slate-400 text-right"></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="prod-image-preview" class="w-28 h-20 rounded-lg overflow-hidden bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0"></div>
+            <div class="flex flex-col gap-1.5">
+              <label class="btn-accent px-3 py-1.5 text-[11px] font-bold cursor-pointer text-center">
+                <span id="prod-image-pick-label">Escolher foto</span>
+                <input type="file" id="prod-image-input" accept="image/*" class="hidden" onchange="onProductImageSelected(this)" />
+              </label>
+              <button type="button" id="prod-image-remove-btn" onclick="removeProductImage()" class="hidden px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-[11px] font-bold">Remover foto</button>
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-500">A imagem é reduzida automaticamente (máx. 600 px, WebP) antes de ser enviada.</p>
+        </div>
+
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
           <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Cancelar</button>
           <button type="submit" class="btn-accent px-5 py-2 text-xs font-bold">Salvar Produto</button>
@@ -4752,6 +4795,14 @@ NOTIFY pgrst, 'reload schema';`;
         const storeId = getActiveStoreId();
         let loadedFromServer = false;
 
+        /* Função "Catálogo com Fotos & Lanchonete": consulta só os módulos desta loja. Falhou = desligado (visual atual). */
+        try {
+          const { data: modsData } = await supabaseClient.rpc('erp_get_store_modules', { p_store_id: storeId });
+          publicFoodCatalogEnabled = !!(modsData && typeof modsData === 'object' && modsData.food_catalog === true);
+        } catch (eMods) {
+          publicFoodCatalogEnabled = false;
+        }
+
         try {
           const { data: saasData, error: saasErr } = await supabaseClient.rpc('get_public_catalog_snapshot_saas', {
             p_store_id: storeId
@@ -5480,6 +5531,7 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         { key: 'assistente', label: 'Assistente IA Balcão', group: 'Operacional' },
         { key: 'banho_tosa', label: 'Banho e Tosa', group: 'Operacional', newModule: true },
         { key: 'cotacoes', label: 'Cotação de Compras', group: 'Operacional', newModule: true },
+        { key: 'food_catalog', label: 'Catálogo com Fotos & Modo Lanchonete/Pizzaria', group: 'Operacional', newModule: true },
         { key: 'orcamentos', label: 'Orçamentos', group: 'Gestão & Sistema' },
         { key: 'custos', label: 'Custos & Despesas', group: 'Gestão & Sistema' },
         { key: 'entidades', label: 'Clientes & Fornecedores', group: 'Gestão & Sistema' }
@@ -7226,6 +7278,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         unitSel.value = unitVal;
         document.getElementById('prod-cost').value = prod ? (prod.cost || 0) : 0;
         document.getElementById('prod-price').value = prod ? prod.price : '';
+        initProductImageBox(prod);
         document.getElementById('barcode-lookup-status').textContent = 'Bipe o EAN (ex: 7891910000197) ou digite o nome para sugestões de Pet Shop e outros.';
         const sugBox = document.getElementById('barcode-ai-suggestions');
         if (sugBox) {
@@ -7293,8 +7346,9 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         showToast('Produto removido do estoque.');
       }
 
-      function saveProduct(e) {
+      async function saveProduct(e) {
         e.preventDefault();
+        if (productSaveBusy) return;
         const id = document.getElementById('prod-id').value;
         const sku = document.getElementById('prod-sku').value.trim();
         const name = document.getElementById('prod-name').value.trim();
@@ -7304,6 +7358,25 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         const stock = roundQty(parseFloat(document.getElementById('prod-stock').value) || 0);
         const cost = parseFloat(document.getElementById('prod-cost').value) || 0;
         const price = parseFloat(document.getElementById('prod-price').value) || 0;
+
+        /* Foto (opcional, só com a função food_catalog ligada). Sem a flag, nada disto executa. */
+        const newProductId = id || ('PRD-' + Date.now().toString().slice(-5));
+        let imgResult = { changed: false };
+        if (isFoodCatalogActive() && (productImageDraft || productImageCleared)) {
+          productSaveBusy = true;
+          const submitBtn = e.target && e.target.querySelector ? e.target.querySelector('button[type="submit"]') : null;
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando foto...'; }
+          try {
+            imgResult = await resolveProductImageForSave(newProductId);
+          } catch (imgErr) {
+            showToast(describeProductImageError(imgErr), true);
+            return;
+          } finally {
+            productSaveBusy = false;
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Salvar Produto'; }
+          }
+        }
+        const imgPatch = imgResult.changed ? { imageUrl: imgResult.url } : {};
 
         if (!Array.isArray(appState.productGroups)) {
           appState.productGroups = [...DEFAULT_PRODUCT_GROUPS];
@@ -7323,19 +7396,20 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
             if (_old.name !== name) _chg.push(`nome "${_old.name}"→"${name}"`);
             logAudit('Produto editado', `${name}${_chg.length ? ' • ' + _chg.join(' • ') : ' • sem mudanças relevantes'}`);
             if (normalizeUnit(_old.unit) !== unit) logAudit('Produto editado', `${name} • unidade ${normalizeUnit(_old.unit)}→${unit}`);
-            appState.products[idx] = { ..._old, sku, name, group, unit, stock, cost, price };
+            appState.products[idx] = { ..._old, sku, name, group, unit, stock, cost, price, ...imgPatch };
           }
           showToast('Produto atualizado!');
         } else {
           appState.products.unshift({
-            id: 'PRD-' + Date.now().toString().slice(-5),
+            id: newProductId,
             sku: sku || 'SKU-' + Date.now().toString().slice(-4),
             name,
             group,
             unit,
             stock,
             cost,
-            price
+            price,
+            ...imgPatch
           });
           logAudit('Produto cadastrado', `${name} • estoque ${stock} • preço ${formatBRL(price)}`);
           showToast('Novo produto cadastrado!');
@@ -8184,6 +8258,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
                 <div class="min-w-0">
                   <div class="font-semibold text-white truncate">${escapeHtmlStr(item.name)}</div>
                   <div class="text-[11px] text-slate-400">${formatBRL(item.price)} x ${itemQtyLabel(item)}</div>
+                  ${item.obs ? `<div class="text-[11px] font-semibold text-amber-300 whitespace-normal">↳ ${escapeHtmlStr(item.obs)}</div>` : ''}
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <button type="button" onclick="updateCartQty('${escapeHtmlStr(item.productId)}', -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold text-white">-</button>
@@ -8194,6 +8269,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
               </div>`;
           }).join('')
           : '<p class="text-xs text-slate-500 text-center py-10">Nenhum item adicionado ao carrinho.</p>';
+        container.insertAdjacentHTML('afterbegin', getLinkedFoodOrderBannerHtml());
 
         const subEl = document.getElementById('pdv-cart-subtotal');
         const discRow = document.getElementById('pdv-discount-summary-row');
@@ -11520,6 +11596,283 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         document.getElementById('pub-cat-cart-card')?.scrollIntoView({ behavior: 'smooth' });
       }
 
+      /* ==================== CATÁLOGO COM FOTOS & MODO LANCHONETE/PIZZARIA (OPCIONAL POR LOJA) ==================== */
+      /* Tudo daqui só age quando a função "food_catalog" está LIGADA para a loja (Super Admin > Funções visíveis).
+         Com ela desligada nenhum destes caminhos executa e o sistema se comporta exatamente como antes. */
+      const FOOD_IMG = { bucket: 'product-images', maxWidth: 600, quality: 0.78, maxBytes: 200 * 1024, maxInputBytes: 15 * 1024 * 1024 };
+      const FOOD_PLACEHOLDER_SVG = '<svg class="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M14 8h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>';
+      let publicFoodCatalogEnabled = false;
+      let productImageDraft = null;       /* { blob, ext, width, height, previewUrl } escolhida e ainda não enviada */
+      let productImageCleared = false;    /* clicou em "Remover foto" */
+      let productImageCurrentUrl = '';    /* foto já salva do produto em edição */
+      let productSaveBusy = false;
+
+      function isFoodCatalogActive() {
+        try {
+          if (isPublicCatalogViewActive && !currentUser) return publicFoodCatalogEnabled === true;
+          return isModuleEnabledForActiveStore('food_catalog');
+        } catch (e) { return false; }
+      }
+
+      function getSafeProductImageUrl(url) {
+        const u = String(url || '').trim();
+        return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : '';
+      }
+
+      function isFoodOrderNotes(notes) {
+        return /^\[(ENTREGA|RETIRADA)\]/.test(String(notes || ''));
+      }
+
+      /* ---------- Compressão: máx. 600px, WebP ~78% (JPEG onde o navegador não codifica WebP, ex.: Safari) ---------- */
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+          img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não foi possível ler esta imagem.')); };
+          img.src = url;
+        });
+      }
+
+      async function compressImageForCatalog(file) {
+        if (!file || !/^image\//i.test(file.type || '')) throw new Error('Selecione um arquivo de imagem.');
+        if (file.size > FOOD_IMG.maxInputBytes) throw new Error('Imagem muito grande (máximo 15 MB).');
+        let src;
+        try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+        catch (e) { src = await loadImageFromFile(file); }
+        const srcW = src.width || src.naturalWidth;
+        const srcH = src.height || src.naturalHeight;
+        if (!srcW || !srcH) throw new Error('Imagem inválida.');
+        const scale = Math.min(1, FOOD_IMG.maxWidth / srcW);
+        const w = Math.max(1, Math.round(srcW * scale));
+        const h = Math.max(1, Math.round(srcH * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(src, 0, 0, w, h);
+        if (src.close) { try { src.close(); } catch (e) {} }
+
+        const encode = (type, q) => new Promise(res => canvas.toBlob(res, type, q));
+        let ext = 'webp';
+        let blob = await encode('image/webp', FOOD_IMG.quality);
+        if (!blob || blob.type !== 'image/webp') { ext = 'jpg'; blob = await encode('image/jpeg', FOOD_IMG.quality); }
+        const mime = ext === 'webp' ? 'image/webp' : 'image/jpeg';
+        for (const q of [0.68, 0.58, 0.48]) {
+          if (blob && blob.size <= FOOD_IMG.maxBytes) break;
+          blob = await encode(mime, q);
+        }
+        if (!blob || blob.size > FOOD_IMG.maxBytes) throw new Error('Não foi possível reduzir esta imagem o suficiente. Tente outra foto.');
+        return { blob, ext, width: w, height: h };
+      }
+
+      async function uploadProductImage(storeId, productId, img) {
+        if (!supabaseClient) throw new Error('Sem conexão com a nuvem.');
+        const safeId = String(productId).replace(/[^A-Za-z0-9_-]/g, '');
+        const path = `${storeId}/${safeId}-${Date.now()}.${img.ext}`;
+        const mime = img.ext === 'webp' ? 'image/webp' : 'image/jpeg';
+        const { error } = await supabaseClient.storage.from(FOOD_IMG.bucket).upload(path, img.blob, {
+          contentType: mime, cacheControl: '31536000', upsert: false
+        });
+        if (error) throw error;
+        const { data } = supabaseClient.storage.from(FOOD_IMG.bucket).getPublicUrl(path);
+        const url = getSafeProductImageUrl(data && data.publicUrl);
+        if (!url) throw new Error('Não foi possível obter o link público da foto.');
+        return url;
+      }
+
+      function describeProductImageError(err) {
+        const msg = String((err && (err.message || err.error)) || err || '');
+        if (/row-level security|policy|unauthorized|403/i.test(msg)) {
+          return 'O servidor recusou a foto: a função Catálogo com Fotos não está ativa para esta loja ou o SQL food-catalog.sql ainda não foi executado.';
+        }
+        if (/bucket not found|not found/i.test(msg)) return 'Bucket product-images não encontrado. Execute o SQL food-catalog.sql no Supabase.';
+        return 'Falha ao enviar a foto: ' + msg;
+      }
+
+      async function resolveProductImageForSave(productId) {
+        if (!isFoodCatalogActive()) return { changed: false };
+        if (productImageDraft) {
+          const url = await uploadProductImage(getActiveStoreId(), productId, productImageDraft);
+          return { changed: true, url };
+        }
+        if (productImageCleared) return { changed: true, url: '' };
+        return { changed: false };
+      }
+
+      /* ---------- UI do cadastro de produto ---------- */
+      function setProductImageStatus(text) {
+        const el = document.getElementById('prod-image-status');
+        if (el) el.textContent = text || '';
+      }
+
+      function renderProductImageBox() {
+        const preview = document.getElementById('prod-image-preview');
+        const removeBtn = document.getElementById('prod-image-remove-btn');
+        const pickLabel = document.getElementById('prod-image-pick-label');
+        if (!preview) return;
+        const shownUrl = productImageDraft ? productImageDraft.previewUrl : (productImageCleared ? '' : productImageCurrentUrl);
+        preview.innerHTML = shownUrl
+          ? `<img src="${escapeHtmlStr(shownUrl)}" alt="Foto do produto" class="w-full h-full object-cover" />`
+          : FOOD_PLACEHOLDER_SVG;
+        if (removeBtn) removeBtn.classList.toggle('hidden', !shownUrl);
+        if (pickLabel) pickLabel.textContent = shownUrl ? 'Trocar foto' : 'Escolher foto';
+      }
+
+      function initProductImageBox(prod) {
+        if (productImageDraft && productImageDraft.previewUrl) { try { URL.revokeObjectURL(productImageDraft.previewUrl); } catch (e) {} }
+        productImageDraft = null;
+        productImageCleared = false;
+        productImageCurrentUrl = getSafeProductImageUrl(prod && prod.imageUrl);
+        const box = document.getElementById('prod-image-box');
+        if (!box) return;
+        const on = isFoodCatalogActive();
+        box.classList.toggle('hidden', !on);
+        const inp = document.getElementById('prod-image-input');
+        if (inp) inp.value = '';
+        setProductImageStatus('');
+        if (on) renderProductImageBox();
+      }
+
+      async function onProductImageSelected(input) {
+        const file = input && input.files && input.files[0];
+        if (!file) return;
+        setProductImageStatus('Otimizando imagem...');
+        try {
+          const out = await compressImageForCatalog(file);
+          if (productImageDraft && productImageDraft.previewUrl) { try { URL.revokeObjectURL(productImageDraft.previewUrl); } catch (e) {} }
+          productImageDraft = { ...out, previewUrl: URL.createObjectURL(out.blob) };
+          productImageCleared = false;
+          setProductImageStatus(`${Math.round(out.blob.size / 1024)} KB • ${out.width}×${out.height}px • ${out.ext.toUpperCase()}`);
+        } catch (err) {
+          showToast(err.message || 'Falha ao processar a imagem.', true);
+          setProductImageStatus('');
+        } finally {
+          if (input) input.value = '';
+          renderProductImageBox();
+        }
+      }
+
+      function removeProductImage() {
+        if (productImageDraft && productImageDraft.previewUrl) { try { URL.revokeObjectURL(productImageDraft.previewUrl); } catch (e) {} }
+        productImageDraft = null;
+        productImageCleared = true;
+        setProductImageStatus('A foto será removida ao salvar.');
+        renderProductImageBox();
+      }
+
+      /* ---------- Catálogo público: card de cardápio ---------- */
+      function renderFoodCatalogCard(p, inCart) {
+        const img = getSafeProductImageUrl(p.imageUrl);
+        return `
+          <div class="erp-card overflow-hidden flex flex-col border border-slate-800 hover:border-amber-500/40 transition">
+            <div class="relative aspect-[4/3] bg-slate-900 flex items-center justify-center">
+              ${FOOD_PLACEHOLDER_SVG}
+              ${img ? `<img src="${escapeHtmlStr(img)}" alt="${escapeHtmlStr(p.name)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-cover" onerror="this.remove()" />` : ''}
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-semibold max-w-[85%] truncate">${escapeHtmlStr(p.group || 'Geral')}</span>
+            </div>
+            <div class="p-3 flex flex-col gap-2 flex-1 justify-between">
+              <h3 class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2">${escapeHtmlStr(p.name)}</h3>
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm sm:text-base font-extrabold text-emerald-400 tabular-nums">${formatBRL(p.price)}</div>
+                <button type="button" onclick="addToPublicCatalogCart('${escapeHtmlStr(p.id)}')" class="btn-accent px-3 py-2 text-xs font-bold shrink-0">
+                  ${inCart ? `+1 (${itemQtyLabel(inCart)})` : '+ Adicionar'}
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      function setPublicCatalogItemObs(productId, value) {
+        const item = publicCatalogCart.find(c => c.productId === productId);
+        if (item) item.obs = String(value || '').slice(0, 120);
+      }
+
+      /* ---------- Checkout: retirada/entrega, pagamento e troco ---------- */
+      let foodPaymentOriginalHtml = null;
+
+      function applyFoodCheckoutUI() {
+        const box = document.getElementById('pub-cat-food-box');
+        const sel = document.getElementById('pub-cat-payment');
+        const label = document.getElementById('pub-cat-notes-label');
+        const notesInp = document.getElementById('pub-cat-notes');
+        const on = isFoodCatalogActive();
+        if (box) box.classList.toggle('hidden', !on);
+        if (!sel) return;
+        if (on) {
+          if (foodPaymentOriginalHtml === null) foodPaymentOriginalHtml = sel.innerHTML;
+          const prev = sel.value;
+          sel.innerHTML = '<option value="Pix">Pix</option>' +
+            '<option value="Cartão de Débito">Cartão na entrega/retirada (débito)</option>' +
+            '<option value="Cartão de Crédito">Cartão na entrega/retirada (crédito)</option>' +
+            '<option value="Dinheiro">Dinheiro</option>';
+          if (Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+          sel.onchange = onFoodCheckoutFieldsChange;
+          if (label) label.textContent = 'Observação geral do pedido (opcional)';
+          if (notesInp) notesInp.placeholder = 'Ex.: tocar a campainha, sem talheres...';
+          onFoodCheckoutFieldsChange();
+        } else if (foodPaymentOriginalHtml !== null) {
+          sel.innerHTML = foodPaymentOriginalHtml;
+          sel.onchange = null;
+          foodPaymentOriginalHtml = null;
+        }
+      }
+
+      function onFoodCheckoutFieldsChange() {
+        const mode = document.querySelector('input[name="pub-cat-fulfillment"]:checked')?.value;
+        document.getElementById('pub-cat-delivery-fields')?.classList.toggle('hidden', mode !== 'entrega');
+        const pay = document.getElementById('pub-cat-payment')?.value;
+        document.getElementById('pub-cat-change-box')?.classList.toggle('hidden', pay !== 'Dinheiro');
+      }
+
+      function collectFoodCheckoutData() {
+        const mode = document.querySelector('input[name="pub-cat-fulfillment"]:checked')?.value === 'entrega' ? 'entrega' : 'retirada';
+        const pay = document.getElementById('pub-cat-payment')?.value || 'Pix';
+        const lines = [];
+        if (mode === 'entrega') {
+          const addr = (document.getElementById('pub-cat-address')?.value || '').trim();
+          const ref = (document.getElementById('pub-cat-address-ref')?.value || '').trim();
+          if (addr.length < 8) return { error: 'Informe o endereço completo para a entrega (rua, número e bairro).' };
+          lines.push(`[ENTREGA] ${addr}${ref ? ' • Ref.: ' + ref : ''}`);
+          lines.push('Taxa de entrega: a confirmar pela loja');
+        } else {
+          lines.push('[RETIRADA] Retirada no balcão');
+        }
+        if (pay === 'Dinheiro') {
+          const change = parseFloat(document.getElementById('pub-cat-change')?.value || '');
+          if (change > 0) {
+            const cartTotal = publicCatalogCart.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.qty || 0), 0);
+            if (change + 0.001 < cartTotal) return { error: 'O valor para troco precisa ser maior ou igual ao total do pedido.' };
+            lines.push(`Dinheiro: troco para ${formatBRL(change)}`);
+          } else {
+            lines.push('Dinheiro: não precisa de troco');
+          }
+        } else if (pay !== 'Pix') {
+          lines.push(`Pagamento: ${pay} (maquininha na ${mode === 'entrega' ? 'entrega' : 'retirada'})`);
+        }
+        const extra = (document.getElementById('pub-cat-notes')?.value || '').trim();
+        if (extra) lines.push(`Obs.: ${extra}`);
+        return { notes: lines.join('\n'), payment: pay };
+      }
+
+      /* ---------- Painel de pedidos / PDV ---------- */
+      function renderCatalogOrderItemsCell(order, itemsText) {
+        const items = Array.isArray(order.items) ? order.items : [];
+        if (!items.some(i => i && i.obs)) {
+          return `<div class="line-clamp-2" title="${escapeHtmlStr(itemsText)}">${escapeHtmlStr(itemsText)}</div>`;
+        }
+        return '<ul class="space-y-1">' + items.map(i => `
+          <li>${escapeHtmlStr(itemQtyTag(i))} ${escapeHtmlStr(i.name)}${i.obs ? `<div class="text-[11px] font-semibold text-amber-300">↳ ${escapeHtmlStr(i.obs)}</div>` : ''}</li>`).join('') + '</ul>';
+      }
+
+      function getLinkedFoodOrderBannerHtml() {
+        if (!pdvLinkedCatalogOrderId) return '';
+        const o = (appState.catalogOrders || []).find(x => x.id === pdvLinkedCatalogOrderId);
+        if (!o || !isFoodOrderNotes(o.notes)) return '';
+        return `<div class="mb-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-[11px] text-amber-200 whitespace-pre-line font-semibold">${escapeHtmlStr(o.notes)}</div>`;
+      }
+
       function renderPublicCatalogView() {
         const storeName = appState.store?.name || 'Eletro Shop';
         const badgeColor = appState.store?.badgeColor || '#3b82f6';
@@ -11550,11 +11903,15 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
         renderPublicCatalogGrid();
         renderPublicCatalogCart();
+        applyFoodCheckoutUI();
       }
 
       function renderPublicCatalogGrid() {
         const grid = document.getElementById('pub-cat-products-grid');
         if (!grid) return;
+        grid.className = isFoodCatalogActive()
+          ? 'grid grid-cols-2 md:grid-cols-3 gap-3'
+          : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5';
 
         const q = (document.getElementById('pub-cat-search')?.value || '').trim().toLowerCase();
         const groupFilter = document.getElementById('pub-cat-group-filter')?.value || 'all';
@@ -11577,6 +11934,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         grid.innerHTML = filtered.length
           ? filtered.map(p => {
             const inCart = publicCatalogCart.find(c => c.productId === p.id);
+            if (isFoodCatalogActive()) return renderFoodCatalogCard(p, inCart);
             return `
               <div class="erp-card p-4 flex flex-col justify-between gap-3 border border-slate-800 hover:border-sky-500/40 transition">
                 <div class="space-y-1.5">
@@ -11732,6 +12090,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
               <div class="min-w-0">
                 <div class="font-semibold text-white truncate">${escapeHtmlStr(item.name)}</div>
                 <div class="text-[11px] text-slate-400">${formatBRL(item.price)} x ${itemQtyLabel(item)}</div>
+                ${isFoodCatalogActive() ? `<input type="text" maxlength="120" value="${escapeHtmlStr(item.obs || '')}" placeholder="Obs.: sem cebola, gelada, borda recheada..." oninput="setPublicCatalogItemObs('${escapeHtmlStr(item.productId)}', this.value)" class="erp-input w-full mt-1 px-2 py-1 text-[11px]" />` : ''}
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" onclick="updatePublicCatalogCartQty('${escapeHtmlStr(item.productId)}', -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold text-white">-</button>
@@ -11755,8 +12114,14 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         }
 
         const phone = (document.getElementById('pub-cat-customer-phone')?.value || '').trim();
-        const payment = document.getElementById('pub-cat-payment')?.value || 'Pix';
-        const notes = (document.getElementById('pub-cat-notes')?.value || '').trim();
+        let payment = document.getElementById('pub-cat-payment')?.value || 'Pix';
+        let notes = (document.getElementById('pub-cat-notes')?.value || '').trim();
+        if (isFoodCatalogActive()) {
+          const foodData = collectFoodCheckoutData();
+          if (foodData.error) return showToast(foodData.error, true);
+          payment = foodData.payment;
+          notes = foodData.notes;
+        }
         const total = publicCatalogCart.reduce((acc, i) => acc + (Number(i.price || 0) * Number(i.qty || 0)), 0);
         const _dNow = new Date();
         const _p2 = (n) => String(n).padStart(2, '0');
@@ -11777,7 +12142,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
               productId: it.productId,
               name: liveProd ? liveProd.name : it.name,
               price: verifiedPrice,
-              qty: Number(it.qty || 1)
+              qty: Number(it.qty || 1),
+              ...(it.obs ? { obs: String(it.obs).trim().slice(0, 120) } : {})
             };
           });
           const verifiedTotal = sumItems(safeItems);
@@ -11924,6 +12290,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         document.getElementById('pub-cat-success-box')?.classList.add('hidden');
         document.getElementById('pub-cat-order-form')?.classList.remove('hidden');
         document.getElementById('pub-cat-notes').value = '';
+        const addrEl = document.getElementById('pub-cat-address'); if (addrEl) addrEl.value = '';
+        const refEl = document.getElementById('pub-cat-address-ref'); if (refEl) refEl.value = '';
+        const chEl = document.getElementById('pub-cat-change'); if (chEl) chEl.value = '';
       }
 
       /* ==================== GESTÃO DE PEDIDOS DO CATÁLOGO (PAINEL DA LOJA) ==================== */
@@ -12009,10 +12378,12 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                 <td class="py-3 px-3">
                   <div class="font-semibold text-white">${escapeHtmlStr(o.customer)}</div>
                   <div class="text-[10px] text-slate-400">${escapeHtmlStr(o.phone || '')} • ${escapeHtmlStr(o.payment || '')}</div>
-                  ${o.notes ? `<div class="text-[10px] text-amber-300 mt-0.5">Obs: ${escapeHtmlStr(o.notes)}</div>` : ''}
+                  ${o.notes ? (isFoodOrderNotes(o.notes)
+                    ? `<div class="text-[11px] font-semibold text-amber-300 mt-1 whitespace-pre-line">${escapeHtmlStr(o.notes)}</div>`
+                    : `<div class="text-[10px] text-amber-300 mt-0.5">Obs: ${escapeHtmlStr(o.notes)}</div>`) : ''}
                 </td>
                 <td class="py-3 px-3 text-slate-200 max-w-xs">
-                  <div class="line-clamp-2" title="${escapeHtmlStr(itemsText)}">${escapeHtmlStr(itemsText)}</div>
+                  ${renderCatalogOrderItemsCell(o, itemsText)}
                 </td>
                 <td class="py-3 px-3 text-center">
                   <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHtmlStr(o.status)}</span>
@@ -12060,7 +12431,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           productId: it.productId,
           name: it.name,
           price: Number(it.price || 0),
-          qty: Number(it.qty || 1)
+          qty: Number(it.qty || 1),
+          ...(it.obs ? { obs: String(it.obs) } : {})
         }));
         navigateTo('vendas');
         const custSel = document.getElementById('pdv-customer-select');
@@ -12081,6 +12453,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (discVal) discVal.value = 0;
         renderPDVCart();
         pdvLinkedCatalogOrderId = orderId;
+        try { renderPDVCart(); } catch (eRe) {}
         showToast(`Pedido ${orderId} carregado no PDV. Ao finalizar a venda ele será marcado como Faturado.`);
       }
 
@@ -13096,7 +13469,11 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         notifyCatalogCustomerWhatsApp,
         deleteCatalogOrder,
         playNewOrderAlertBeep,
-        stopNewOrderAlertBeep
+        stopNewOrderAlertBeep,
+        onProductImageSelected,
+        removeProductImage,
+        setPublicCatalogItemObs,
+        onFoodCheckoutFieldsChange
       });
 
       if (document.readyState === 'loading') {
