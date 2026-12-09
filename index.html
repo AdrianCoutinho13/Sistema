@@ -1918,7 +1918,7 @@
           </div>
         </div>
 
-        <div class="erp-card p-5 space-y-3 border border-amber-500/30" id="catpay-card" oninput="catPayDirty=true">
+        <div class="erp-card p-5 space-y-3 border border-amber-500/30" id="catpay-card" oninput="window.__catPayDirty=true">
           <div>
             <h3 class="text-sm font-extrabold text-white">Frete e Pix do Catálogo Online</h3>
             <p class="text-[11px] text-slate-400">O frete entra no total do catálogo e o cliente recebe o QR Code e o Pix Copia e Cola já com o valor total.</p>
@@ -11574,7 +11574,6 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       /* ==================== CATÁLOGO ONLINE PÚBLICO (SOMENTE LEITURA PARA CLIENTES) ==================== */
 
       /* ==================== FRETE + PIX (QR CODE / COPIA E COLA) NO CATÁLOGO ONLINE ==================== */
-      let catPayDirty = false;
 
       function getCatalogPayCfg() {
         const c = (appState.store && appState.store.catalogPay) || window.__CATALOG_PAY__ || {};
@@ -11589,7 +11588,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       }
 
       function loadCatalogPaySettings(force) {
-        if (!document.getElementById('catpay-card') || (catPayDirty && !force)) return;
+        if (!document.getElementById('catpay-card') || (window.__catPayDirty && !force)) return;
         const c = getCatalogPayCfg();
         const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
         set('catpay-freight', c.freight || '');
@@ -11616,7 +11615,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         appState.store = appState.store || {};
         appState.store.catalogPay = cfg;
         saveState();
-        catPayDirty = false;
+        window.__catPayDirty = false;
         showToast('Frete e Pix do catálogo salvos!');
       }
 
@@ -13492,6 +13491,10 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
       setInterval(botSync, 1500);
       Object.assign(window, {
+        saveCatalogPaySettings,
+        copyPixCode,
+        loadCatalogPaySettings,
+        getCatalogPayCfg,
         supLoad, supResolve, supCopySql, cotPickFile, cotApplyReview, cotCloseReview,
         cotToggleSel, cotSelAll, cotGenOrders, cotClearOrders, cotOrderCopy, cotOrderPdf, cotOrderImg,
         cotCur, cotList, cotNew, cotOpen, cotClose, cotDel, cotDup, cotField, cotAddItems, cotAddSupplier, cotDelSupplier, cotDelItem, cotItemField, cotSup, cotPrice, cotFreight, cotWinner, cotAutoWinners, cotPastePrices, cotCopyRequest, cotExportPdf, cotExportImg, cotExportXlsx,
