@@ -771,6 +771,12 @@
             </div>
           </div>
 
+          <div id="pub-cat-ship-addr" class="hidden space-y-2 p-3 rounded-xl bg-slate-900/80 border border-amber-500/30">
+            <div class="text-xs font-bold text-slate-300">Endereço para entrega *</div>
+            <input type="text" id="pub-cat-ship-address" maxlength="160" placeholder="Rua, número e bairro *" class="erp-input w-full px-3 py-2 text-xs" />
+            <input type="text" id="pub-cat-ship-ref" maxlength="120" placeholder="Complemento / ponto de referência" class="erp-input w-full px-3 py-2 text-xs" />
+          </div>
+
           <div id="pub-cat-pix-box" class="hidden"></div>
 
           <div>
@@ -12298,6 +12304,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const cfgPay = getCatalogPayCfg();
         const showShip = (cfgPay.freight > 0) && !isFoodCatalogActive();
         document.getElementById('pub-cat-ship-mode-box')?.classList.toggle('hidden', !showShip);
+        document.getElementById('pub-cat-ship-addr')?.classList.toggle('hidden', !(showShip && T.mode === 'entrega'));
         const showRows = T.subtotal > 0 && (T.freight > 0 || (cfgPay.freight > 0 && T.mode === 'entrega'));
         document.getElementById('pub-cat-sub-row')?.classList.toggle('hidden', !showRows);
         document.getElementById('pub-cat-freight-row')?.classList.toggle('hidden', !showRows);
@@ -12346,6 +12353,16 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           notes = foodData.notes;
         }
         const _T0 = getPublicCartTotals();
+        if (!isFoodCatalogActive() && getCatalogPayCfg().freight > 0) {
+          if (_T0.mode === 'entrega') {
+            const _ad = (document.getElementById('pub-cat-ship-address')?.value || '').trim();
+            const _rf = (document.getElementById('pub-cat-ship-ref')?.value || '').trim();
+            if (_ad.length < 8) return showToast('Informe o endereço completo para a entrega (rua, número e bairro).', true);
+            notes = `[ENTREGA] ${_ad}${_rf ? ' • Ref.: ' + _rf : ''}` + (notes ? '\n' + notes : '');
+          } else {
+            notes = '[RETIRADA] Retirada na loja' + (notes ? '\n' + notes : '');
+          }
+        }
         if (_T0.freight > 0 || _T0.mode === 'entrega') {
           if (_T0.freight > 0) notes = (notes ? notes + '\n' : '') + `Frete: ${formatBRL(_T0.freight)} | Total a pagar (itens + frete): ${formatBRL(_T0.total)}`;
         }
@@ -13491,6 +13508,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
       setInterval(botSync, 1500);
       Object.assign(window, {
+        renderPublicCatalogCart,
         saveCatalogPaySettings,
         copyPixCode,
         loadCatalogPaySettings,
