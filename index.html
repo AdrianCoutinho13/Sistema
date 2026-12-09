@@ -17,6 +17,7 @@
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -695,14 +696,29 @@
           <p class="text-xs text-slate-500 text-center py-8">Selecione os produtos ao lado para montar seu pedido.</p>
         </div>
 
-        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-300">Total Estimado</span>
-          <span id="pub-cat-cart-total" class="text-xl font-extrabold text-emerald-400 tabular-nums">R$ 0,00</span>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+          <div id="pub-cat-ship-mode-box" class="hidden pb-1.5">
+            <select id="pub-cat-ship-mode" onchange="renderPublicCatalogCart()" class="erp-input w-full px-3 py-2 text-xs font-semibold">
+              <option value="entrega">Receber (com frete)</option>
+              <option value="retirada">Retirar na loja (sem frete)</option>
+            </select>
+          </div>
+          <div id="pub-cat-sub-row" class="hidden flex items-center justify-between text-xs text-slate-300">
+            <span>Subtotal</span><span id="pub-cat-cart-subtotal" class="tabular-nums font-semibold">R$ 0,00</span>
+          </div>
+          <div id="pub-cat-freight-row" class="hidden flex items-center justify-between text-xs text-slate-300">
+            <span>Frete</span><span id="pub-cat-cart-freight" class="tabular-nums font-semibold">R$ 0,00</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">Total Estimado</span>
+            <span id="pub-cat-cart-total" class="text-xl font-extrabold text-emerald-400 tabular-nums">R$ 0,00</span>
+          </div>
         </div>
 
         <div id="pub-cat-success-box" class="hidden p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/40 space-y-2 text-xs">
           <div class="font-extrabold text-emerald-400 text-sm">Pedido Enviado para a Loja!</div>
           <p id="pub-cat-success-text" class="text-slate-200 leading-relaxed"></p>
+          <div id="pub-cat-success-pix"></div>
           <button type="button" onclick="resetPublicCatalogAfterOrder()" class="w-full py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition mt-1">
             Fazer Novo Pedido
           </button>
@@ -721,7 +737,7 @@
             </div>
             <div>
               <label for="pub-cat-payment" class="block text-xs font-semibold text-slate-300 mb-1">Pagamento Preferido</label>
-              <select id="pub-cat-payment" class="erp-input w-full px-3 py-2 text-xs">
+              <select id="pub-cat-payment" onchange="renderPublicCatalogCart()" class="erp-input w-full px-3 py-2 text-xs">
                 <option value="Pix">Pix</option>
                 <option value="Dinheiro">Dinheiro</option>
                 <option value="Cartão de Crédito">Cartão de Crédito</option>
@@ -747,13 +763,15 @@
             <div id="pub-cat-delivery-fields" class="hidden space-y-2">
               <input type="text" id="pub-cat-address" maxlength="160" placeholder="Rua, número e bairro *" class="erp-input w-full px-3 py-2 text-xs" />
               <input type="text" id="pub-cat-address-ref" maxlength="120" placeholder="Complemento / ponto de referência" class="erp-input w-full px-3 py-2 text-xs" />
-              <p class="text-[10px] text-amber-300">A taxa de entrega é confirmada pela loja ao receber o pedido.</p>
+              <p id="pub-cat-delivery-hint" class="text-[10px] text-amber-300">A taxa de entrega é confirmada pela loja ao receber o pedido.</p>
             </div>
             <div id="pub-cat-change-box" class="hidden">
               <label for="pub-cat-change" class="block text-xs font-semibold text-slate-300 mb-1">Troco para quanto? (deixe vazio se não precisar)</label>
               <input type="number" id="pub-cat-change" min="0" step="0.01" placeholder="Ex.: 100,00" class="erp-input w-full px-3 py-2 text-xs" />
             </div>
           </div>
+
+          <div id="pub-cat-pix-box" class="hidden"></div>
 
           <div>
             <label id="pub-cat-notes-label" for="pub-cat-notes" class="block text-xs font-semibold text-slate-300 mb-1">Observação / Retirada ou Entrega</label>
@@ -1897,6 +1915,48 @@
             <button type="button" onclick="copyPublicCatalogLink()" class="btn-accent px-5 py-2.5 text-xs font-bold shrink-0">
               Copiar Link do Catálogo
             </button>
+          </div>
+        </div>
+
+        <div class="erp-card p-5 space-y-3 border border-amber-500/30" id="catpay-card" oninput="catPayDirty=true">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Frete e Pix do Catálogo Online</h3>
+            <p class="text-[11px] text-slate-400">O frete entra no total do catálogo e o cliente recebe o QR Code e o Pix Copia e Cola já com o valor total.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Valor do frete (R$)</label>
+              <input type="number" id="catpay-freight" min="0" step="0.01" placeholder="0,00" class="erp-input w-full px-3 py-2 text-xs font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Frete grátis acima de (R$) <span class="text-slate-500">opcional</span></label>
+              <input type="number" id="catpay-free-above" min="0" step="0.01" placeholder="0 = desativado" class="erp-input w-full px-3 py-2 text-xs font-bold tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Tipo da chave Pix</label>
+              <select id="catpay-key-type" class="erp-input w-full px-3 py-2 text-xs">
+                <option value="cpfcnpj">CPF / CNPJ</option>
+                <option value="phone">Celular</option>
+                <option value="email">E-mail</option>
+                <option value="random">Chave aleatória</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Chave Pix</label>
+              <input type="text" id="catpay-key" placeholder="Sua chave Pix" class="erp-input w-full px-3 py-2 text-xs font-mono" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Nome do recebedor (máx. 25)</label>
+              <input type="text" id="catpay-name" maxlength="25" placeholder="Nome que aparece no Pix" class="erp-input w-full px-3 py-2 text-xs" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">Cidade do recebedor (máx. 15)</label>
+              <input type="text" id="catpay-city" maxlength="15" placeholder="Ex: Campinas" class="erp-input w-full px-3 py-2 text-xs" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="saveCatalogPaySettings()" class="btn-accent px-5 py-2.5 text-xs font-bold">Salvar Frete e Pix</button>
+            <span class="text-[10px] text-slate-500">Depois de salvar, baixe novamente a Página Cliente (.html) se você hospeda o arquivo.</span>
           </div>
         </div>
 
@@ -4859,6 +4919,15 @@ NOTIFY pgrst, 'reload schema';`;
               }
             }
           } catch (e) {}
+        }
+
+        if (!(appState.store && appState.store.catalogPay) && !window.__CATALOG_PAY__) {
+          try {
+            const { data: payRow } = await supabaseClient.from('erp_store_state').select('payload').eq('id', storeId).maybeSingle();
+            if (payRow && payRow.payload && payRow.payload.store && payRow.payload.store.catalogPay) {
+              appState.store = { ...appState.store, catalogPay: payRow.payload.store.catalogPay };
+            }
+          } catch (ePay) {}
         }
 
         if (!loadedFromServer) {
@@ -11503,6 +11572,136 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       }
 
       /* ==================== CATÁLOGO ONLINE PÚBLICO (SOMENTE LEITURA PARA CLIENTES) ==================== */
+
+      /* ==================== FRETE + PIX (QR CODE / COPIA E COLA) NO CATÁLOGO ONLINE ==================== */
+      let catPayDirty = false;
+
+      function getCatalogPayCfg() {
+        const c = (appState.store && appState.store.catalogPay) || window.__CATALOG_PAY__ || {};
+        return {
+          freight: Math.max(0, Number(c.freight) || 0),
+          freeAbove: Math.max(0, Number(c.freeAbove) || 0),
+          keyType: c.keyType || 'cpfcnpj',
+          pixKey: String(c.pixKey || '').trim(),
+          pixName: String(c.pixName || '').trim(),
+          pixCity: String(c.pixCity || '').trim()
+        };
+      }
+
+      function loadCatalogPaySettings(force) {
+        if (!document.getElementById('catpay-card') || (catPayDirty && !force)) return;
+        const c = getCatalogPayCfg();
+        const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
+        set('catpay-freight', c.freight || '');
+        set('catpay-free-above', c.freeAbove || '');
+        set('catpay-key-type', c.keyType);
+        set('catpay-key', c.pixKey);
+        set('catpay-name', c.pixName || (appState.store && appState.store.name ? String(appState.store.name).slice(0, 25) : ''));
+        set('catpay-city', c.pixCity);
+      }
+
+      function saveCatalogPaySettings() {
+        if (typeof isMasterAdmin === 'function' && !isMasterAdmin()) return showToast('Apenas o Master Admin pode alterar o frete e o Pix.', true);
+        const v = (id) => (document.getElementById(id)?.value || '').trim();
+        const cfg = {
+          freight: Math.max(0, parseFloat(v('catpay-freight')) || 0),
+          freeAbove: Math.max(0, parseFloat(v('catpay-free-above')) || 0),
+          keyType: v('catpay-key-type') || 'cpfcnpj',
+          pixKey: v('catpay-key'),
+          pixName: v('catpay-name'),
+          pixCity: v('catpay-city')
+        };
+        if (cfg.pixKey && (!cfg.pixName || !cfg.pixCity)) return showToast('Informe o nome e a cidade do recebedor para gerar o Pix.', true);
+        if (cfg.pixKey && !buildPixPayload(cfg, 1)) return showToast('Chave Pix inválida para o tipo escolhido.', true);
+        appState.store = appState.store || {};
+        appState.store.catalogPay = cfg;
+        saveState();
+        catPayDirty = false;
+        showToast('Frete e Pix do catálogo salvos!');
+      }
+
+      function getPublicCartTotals() {
+        const subtotal = publicCatalogCart.reduce((acc, i) => acc + (Number(i.price || 0) * Number(i.qty || 0)), 0);
+        const cfg = getCatalogPayCfg();
+        let mode = 'entrega';
+        if (isFoodCatalogActive()) mode = document.querySelector('input[name="pub-cat-fulfillment"]:checked')?.value === 'entrega' ? 'entrega' : 'retirada';
+        else if (cfg.freight > 0) mode = document.getElementById('pub-cat-ship-mode')?.value === 'retirada' ? 'retirada' : 'entrega';
+        let freight = 0;
+        if (subtotal > 0 && cfg.freight > 0 && mode === 'entrega' && !(cfg.freeAbove > 0 && subtotal >= cfg.freeAbove)) freight = cfg.freight;
+        return { subtotal, freight, total: Math.round((subtotal + freight) * 100) / 100, mode };
+      }
+
+      function pixCrc16(str) {
+        let crc = 0xFFFF;
+        for (let i = 0; i < str.length; i++) {
+          crc ^= str.charCodeAt(i) << 8;
+          for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+        }
+        return crc.toString(16).toUpperCase().padStart(4, '0');
+      }
+
+      function buildPixPayload(cfg, amount, txid) {
+        let key = String(cfg.pixKey || '').trim();
+        if (!key) return '';
+        if (cfg.keyType === 'cpfcnpj') { key = key.replace(/\D/g, ''); if (key.length !== 11 && key.length !== 14) return ''; }
+        else if (cfg.keyType === 'phone') { let d = key.replace(/\D/g, ''); if (d.startsWith('55') && d.length > 11) d = d.slice(2); if (d.length < 10 || d.length > 11) return ''; key = '+55' + d; }
+        else if (cfg.keyType === 'email') { key = key.toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)) return ''; }
+        const clean = (t, max) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim().slice(0, max);
+        const name = clean(cfg.pixName, 25), city = clean(cfg.pixCity, 15);
+        if (!name || !city) return '';
+        const f = (id, val) => id + String(val.length).padStart(2, '0') + val;
+        const tx = String(txid || '***').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***';
+        let payload = f('00', '01') + f('01', '11') +
+          f('26', f('00', 'br.gov.bcb.pix') + f('01', key)) +
+          f('52', '0000') + f('53', '986') +
+          (amount > 0 ? f('54', Number(amount).toFixed(2)) : '') +
+          f('58', 'BR') + f('59', name) + f('60', city) + f('62', f('05', tx)) + '6304';
+        return payload + pixCrc16(payload);
+      }
+
+      function buildPixCardInto(el, total, txid) {
+        const cfg = getCatalogPayCfg();
+        const code = buildPixPayload(cfg, total, txid);
+        if (!el) return;
+        if (!code) { el.innerHTML = ''; return; }
+        let qrSvg = '';
+        try {
+          const qr = qrcode(0, 'M'); qr.addData(code); qr.make();
+          qrSvg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+        } catch (e) { qrSvg = '<div class="text-[11px] text-red-300">Não foi possível gerar o QR Code. Use o Pix Copia e Cola.</div>'; }
+        el.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-emerald-500/40 space-y-2.5 text-center">
+            <div class="text-xs font-extrabold text-emerald-400">Pague com Pix • ${escapeHtmlStr(formatBRL(total))}</div>
+            <div class="mx-auto w-48 h-48 bg-white rounded-lg p-1.5 flex items-center justify-center keep-white">${qrSvg}</div>
+            <div class="text-[10px] text-slate-400">Abra o app do seu banco e escaneie o QR Code, ou use o Pix Copia e Cola:</div>
+            <textarea readonly rows="3" onclick="this.select()" class="erp-input w-full px-2.5 py-2 text-[10px] font-mono break-all">${escapeHtmlStr(code)}</textarea>
+            <button type="button" onclick="copyPixCode(this)" data-code="${escapeHtmlStr(code)}" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">Copiar código Pix</button>
+            <div class="text-[10px] text-slate-500">Recebedor: ${escapeHtmlStr(cfg.pixName)}</div>
+          </div>`;
+      }
+
+      function renderPublicPixBox() {
+        const box = document.getElementById('pub-cat-pix-box');
+        if (!box) return;
+        const pay = document.getElementById('pub-cat-payment')?.value || 'Pix';
+        const T = getPublicCartTotals();
+        const cfg = getCatalogPayCfg();
+        if (pay !== 'Pix' || !cfg.pixKey || T.total <= 0) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        box.classList.remove('hidden');
+        buildPixCardInto(box, T.total);
+        if (!box.innerHTML.trim()) box.classList.add('hidden');
+      }
+
+      function copyPixCode(btn) {
+        const code = btn.getAttribute('data-code') || '';
+        const done = () => { const old = btn.textContent; btn.textContent = 'Código copiado!'; setTimeout(() => { btn.textContent = old; }, 2000); };
+        const fallback = () => {
+          const ta = btn.parentElement.querySelector('textarea');
+          if (ta) { ta.focus(); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { showToast('Selecione o código e copie manualmente.', true); } }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fallback); else fallback();
+      }
+
       function buildPublicCatalogUrl() {
         const storeId = getActiveStoreId();
         const rawHref = String(window.location.href || '');
@@ -11526,6 +11725,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           const storeName = (appState.store?.name || 'Loja').replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
           const htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
           const forcedBootScript = `<script>
+            window.__CATALOG_PAY__ = ${JSON.stringify(getCatalogPayCfg()).replace(/</g, '\\u003c')};
             try {
               if (!window.location.search.includes('catalogo=1')) {
                 const u = new URL(window.location.href);
@@ -11836,6 +12036,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         document.getElementById('pub-cat-delivery-fields')?.classList.toggle('hidden', mode !== 'entrega');
         const pay = document.getElementById('pub-cat-payment')?.value;
         document.getElementById('pub-cat-change-box')?.classList.toggle('hidden', pay !== 'Dinheiro');
+        try { renderPublicCatalogCart(); } catch (e) {}
       }
 
       function collectFoodCheckoutData() {
@@ -11847,14 +12048,14 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           const ref = (document.getElementById('pub-cat-address-ref')?.value || '').trim();
           if (addr.length < 8) return { error: 'Informe o endereço completo para a entrega (rua, número e bairro).' };
           lines.push(`[ENTREGA] ${addr}${ref ? ' • Ref.: ' + ref : ''}`);
-          lines.push('Taxa de entrega: a confirmar pela loja');
+          { const _cp = getCatalogPayCfg(); lines.push(_cp.freight > 0 ? 'Taxa de entrega: ' + formatBRL(_cp.freight) : 'Taxa de entrega: a confirmar pela loja'); }
         } else {
           lines.push('[RETIRADA] Retirada no balcão');
         }
         if (pay === 'Dinheiro') {
           const change = parseFloat(document.getElementById('pub-cat-change')?.value || '');
           if (change > 0) {
-            const cartTotal = publicCatalogCart.reduce((acc, i) => acc + Number(i.price || 0) * Number(i.qty || 0), 0);
+            const cartTotal = getPublicCartTotals().total;
             if (change + 0.001 < cartTotal) return { error: 'O valor para troco precisa ser maior ou igual ao total do pedido.' };
             lines.push(`Dinheiro: troco para ${formatBRL(change)}`);
           } else {
@@ -12091,10 +12292,21 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!box) return;
 
         const totalUnits = publicCatalogCart.reduce((acc, i) => acc + Number(i.qty || 0), 0);
-        const totalValue = publicCatalogCart.reduce((acc, i) => acc + (Number(i.price || 0) * Number(i.qty || 0)), 0);
+        const T = getPublicCartTotals();
 
         if (badgeEl) badgeEl.textContent = totalUnits;
-        if (totEl) totEl.textContent = formatBRL(totalValue);
+        if (totEl) totEl.textContent = formatBRL(T.total);
+        const cfgPay = getCatalogPayCfg();
+        const showShip = (cfgPay.freight > 0) && !isFoodCatalogActive();
+        document.getElementById('pub-cat-ship-mode-box')?.classList.toggle('hidden', !showShip);
+        const showRows = T.subtotal > 0 && (T.freight > 0 || (cfgPay.freight > 0 && T.mode === 'entrega'));
+        document.getElementById('pub-cat-sub-row')?.classList.toggle('hidden', !showRows);
+        document.getElementById('pub-cat-freight-row')?.classList.toggle('hidden', !showRows);
+        const subEl = document.getElementById('pub-cat-cart-subtotal'); if (subEl) subEl.textContent = formatBRL(T.subtotal);
+        const frEl = document.getElementById('pub-cat-cart-freight'); if (frEl) frEl.textContent = T.freight > 0 ? formatBRL(T.freight) : 'Grátis';
+        const hint = document.getElementById('pub-cat-delivery-hint');
+        if (hint) hint.textContent = cfgPay.freight > 0 ? ('Frete: ' + formatBRL(T.freight > 0 ? T.freight : 0) + (cfgPay.freeAbove > 0 ? ' (grátis acima de ' + formatBRL(cfgPay.freeAbove) + ')' : '')) : 'A taxa de entrega é confirmada pela loja ao receber o pedido.';
+        try { renderPublicPixBox(); } catch (e) {}
 
         box.innerHTML = publicCatalogCart.length
           ? publicCatalogCart.map(item => `
@@ -12134,7 +12346,10 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           payment = foodData.payment;
           notes = foodData.notes;
         }
-        const total = publicCatalogCart.reduce((acc, i) => acc + (Number(i.price || 0) * Number(i.qty || 0)), 0);
+        const _T0 = getPublicCartTotals();
+        if (_T0.freight > 0 || _T0.mode === 'entrega') {
+          if (_T0.freight > 0) notes = (notes ? notes + '\n' : '') + `Frete: ${formatBRL(_T0.freight)} | Total a pagar (itens + frete): ${formatBRL(_T0.total)}`;
+        }
         const _dNow = new Date();
         const _p2 = (n) => String(n).padStart(2, '0');
         const orderId = 'PED-' + String(_dNow.getFullYear()).slice(-2) + _p2(_dNow.getMonth() + 1) + _p2(_dNow.getDate()) + '-' + _p2(_dNow.getHours()) + _p2(_dNow.getMinutes()) + _p2(_dNow.getSeconds());
@@ -12275,9 +12490,15 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             updateDashboardKPIs();
           }
 
+          const _freightPaid = getPublicCartTotals();
+          const _payNow = payment;
           publicCatalogCart = [];
           renderPublicCatalogGrid();
           renderPublicCatalogCart();
+          try {
+            const sp = document.getElementById('pub-cat-success-pix');
+            if (sp) { sp.innerHTML = ''; if (_payNow === 'Pix') buildPixCardInto(sp, _freightPaid.total, orderId); }
+          } catch (ePix) {}
 
           document.getElementById('pub-cat-order-form')?.classList.add('hidden');
           const successBox = document.getElementById('pub-cat-success-box');
@@ -12364,6 +12585,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       }
 
       function renderCatalogOrdersTable() {
+        try { loadCatalogPaySettings(); } catch (e) {}
         const tbody = document.getElementById('catalog-orders-table-body');
         if (!tbody) return;
         const orders = Array.isArray(appState.catalogOrders) ? appState.catalogOrders : [];
