@@ -2443,9 +2443,6 @@
             <p class="text-xs text-slate-400 mt-0.5">Cadastre novas lojas clientes, entre no painel de qualquer loja para dar suporte, defina validade de assinatura e gerencie acessos.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="copySaasRlsFixSql()" title="Copia o comando SQL de liberação RLS caso queira aplicar no Supabase SQL Editor" class="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs font-bold text-amber-300 flex items-center gap-1.5 transition">
-              <span>Copiar SQL Permissão RLS</span>
-            </button>
             <button type="button" onclick="copySaasModulesSql()" title="Copia o SQL que cria a coluna de funções visíveis por loja (rodar 1 vez no Supabase)" class="px-3.5 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/35 text-xs font-bold text-violet-300 flex items-center gap-1.5 transition">
               <span>Copiar SQL de Módulos</span>
             </button>
@@ -2717,12 +2714,12 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div class="erp-card p-4 space-y-1.5 border-emerald-500/30">
+          <div class="erp-card p-4 space-y-1.5 border-amber-500/30">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-white">Row Level Security (RLS)</span>
-              <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">PROTEGIDO</span>
+              <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-bold">EM REVISÃO</span>
             </div>
-            <p class="text-[11px] text-slate-400">Tabela <code class="text-sky-400">erp_store_state</code> e <code class="text-sky-400">erp_team_users</code> bloqueadas contra leitura/alteração anônima.</p>
+            <p class="text-[11px] text-slate-400">As regras de acesso das tabelas <code class="text-sky-400">erp_store_state</code>, <code class="text-sky-400">erp_tenants</code> e <code class="text-sky-400">erp_public_orders</code> ainda estão amplas e precisam ser restringidas. Revise no Supabase antes de ampliar o número de lojas.</p>
           </div>
           <div class="erp-card p-4 space-y-1.5 border-emerald-500/30">
             <div class="flex items-center justify-between">
@@ -5146,23 +5143,6 @@ NOTIFY pgrst, 'reload schema';`;
         renderSuperAdminStoreSwitcher();
         applyModuleVisibility();
         await pullStateFromSupabase(true);
-      }
-
-      function copySaasRlsFixSql() {
-        const sqlText = `-- Execute no SQL Editor do Supabase para liberar o cadastro de Lojas SaaS pelo Painel:
-ALTER TABLE public.erp_saas_tenants DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.erp_team_users DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.erp_store_state DISABLE ROW LEVEL SECURITY;
-ALTER TABLE public.erp_public_orders DISABLE ROW LEVEL SECURITY;
-GRANT ALL ON TABLE public.erp_saas_tenants TO anon, authenticated;
-GRANT ALL ON TABLE public.erp_team_users TO anon, authenticated;
-GRANT ALL ON TABLE public.erp_store_state TO anon, authenticated;
-GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(sqlText).then(() => {
-            showToast('SQL de permissão RLS copiado! Cole no SQL Editor do Supabase e clique em Run.');
-          }).catch(() => showToast('Não foi possível copiar automaticamente.', true));
-        }
       }
 
       async function syncSaasTenantsFromSupabase() {
@@ -13747,7 +13727,6 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         applyWhatsAppTemplate,
         sendWhatsAppQuickMessage,
         switchSuperAdminActiveStore,
-        copySaasRlsFixSql,
         syncSaasTenantsFromSupabase,
         accessSaasStoreFromTable,
         createNewSaasTenant,
