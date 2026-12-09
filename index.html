@@ -2870,7 +2870,7 @@
         </div>
 
         <!-- Foto do produto: só aparece quando a função "food_catalog" está ligada para a loja -->
-        <div id="prod-image-box" data-module="food_catalog" class="hidden p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
+        <div id="prod-image-box" class="hidden p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-amber-400">Foto do Produto (Catálogo Online)</span>
             <span id="prod-image-status" class="text-[10px] text-slate-400 text-right"></span>
@@ -4799,8 +4799,10 @@ NOTIFY pgrst, 'reload schema';`;
         try {
           const { data: modsData } = await supabaseClient.rpc('erp_get_store_modules', { p_store_id: storeId });
           publicFoodCatalogEnabled = !!(modsData && typeof modsData === 'object' && modsData.food_catalog === true);
+          publicPhotoCatalogEnabled = !!(modsData && typeof modsData === 'object' && modsData.catalog_photos === true);
         } catch (eMods) {
           publicFoodCatalogEnabled = false;
+          publicPhotoCatalogEnabled = false;
         }
 
         try {
@@ -5531,7 +5533,8 @@ GRANT ALL ON TABLE public.erp_public_orders TO anon, authenticated;`;
         { key: 'assistente', label: 'Assistente IA Balcão', group: 'Operacional' },
         { key: 'banho_tosa', label: 'Banho e Tosa', group: 'Operacional', newModule: true },
         { key: 'cotacoes', label: 'Cotação de Compras', group: 'Operacional', newModule: true },
-        { key: 'food_catalog', label: 'Catálogo com Fotos & Modo Lanchonete/Pizzaria', group: 'Operacional', newModule: true },
+        { key: 'catalog_photos', label: 'Catálogo com Fotos de Produtos (qualquer comércio)', group: 'Operacional', newModule: true },
+        { key: 'food_catalog', label: 'Modo Lanchonete/Pizzaria (fotos + observações + retirada/entrega)', group: 'Operacional', newModule: true },
         { key: 'orcamentos', label: 'Orçamentos', group: 'Gestão & Sistema' },
         { key: 'custos', label: 'Custos & Despesas', group: 'Gestão & Sistema' },
         { key: 'entidades', label: 'Clientes & Fornecedores', group: 'Gestão & Sistema' }
@@ -7362,7 +7365,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         /* Foto (opcional, só com a função food_catalog ligada). Sem a flag, nada disto executa. */
         const newProductId = id || ('PRD-' + Date.now().toString().slice(-5));
         let imgResult = { changed: false };
-        if (isFoodCatalogActive() && (productImageDraft || productImageCleared)) {
+        if (isPhotoCatalogActive() && (productImageDraft || productImageCleared)) {
           productSaveBusy = true;
           const submitBtn = e.target && e.target.querySelector ? e.target.querySelector('button[type="submit"]') : null;
           if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Enviando foto...'; }
@@ -11602,6 +11605,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       const FOOD_IMG = { bucket: 'product-images', maxWidth: 600, quality: 0.78, maxBytes: 200 * 1024, maxInputBytes: 15 * 1024 * 1024 };
       const FOOD_PLACEHOLDER_SVG = '<svg class="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M14 8h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>';
       let publicFoodCatalogEnabled = false;
+      let publicPhotoCatalogEnabled = false;
       let productImageDraft = null;       /* { blob, ext, width, height, previewUrl } escolhida e ainda não enviada */
       let productImageCleared = false;    /* clicou em "Remover foto" */
       let productImageCurrentUrl = '';    /* foto já salva do produto em edição */
@@ -11611,6 +11615,14 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         try {
           if (isPublicCatalogViewActive && !currentUser) return publicFoodCatalogEnabled === true;
           return isModuleEnabledForActiveStore('food_catalog');
+        } catch (e) { return false; }
+      }
+
+      /* Fotos de produtos: ligadas por "catalog_photos" (qualquer comércio) OU pelo Modo Lanchonete (que inclui fotos). */
+      function isPhotoCatalogActive() {
+        try {
+          if (isPublicCatalogViewActive && !currentUser) return publicPhotoCatalogEnabled === true || publicFoodCatalogEnabled === true;
+          return isModuleEnabledForActiveStore('catalog_photos') || isModuleEnabledForActiveStore('food_catalog');
         } catch (e) { return false; }
       }
 
@@ -11685,14 +11697,14 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       function describeProductImageError(err) {
         const msg = String((err && (err.message || err.error)) || err || '');
         if (/row-level security|policy|unauthorized|403/i.test(msg)) {
-          return 'O servidor recusou a foto: a função Catálogo com Fotos não está ativa para esta loja ou o SQL food-catalog.sql ainda não foi executado.';
+          return 'O servidor recusou a foto: a função de fotos não está ativa para esta loja ou o SQL food-catalog.sql ainda não foi executado.';
         }
         if (/bucket not found|not found/i.test(msg)) return 'Bucket product-images não encontrado. Execute o SQL food-catalog.sql no Supabase.';
         return 'Falha ao enviar a foto: ' + msg;
       }
 
       async function resolveProductImageForSave(productId) {
-        if (!isFoodCatalogActive()) return { changed: false };
+        if (!isPhotoCatalogActive()) return { changed: false };
         if (productImageDraft) {
           const url = await uploadProductImage(getActiveStoreId(), productId, productImageDraft);
           return { changed: true, url };
@@ -11727,7 +11739,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         productImageCurrentUrl = getSafeProductImageUrl(prod && prod.imageUrl);
         const box = document.getElementById('prod-image-box');
         if (!box) return;
-        const on = isFoodCatalogActive();
+        const on = isPhotoCatalogActive();
         box.classList.toggle('hidden', !on);
         const inp = document.getElementById('prod-image-input');
         if (inp) inp.value = '';
@@ -11909,7 +11921,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       function renderPublicCatalogGrid() {
         const grid = document.getElementById('pub-cat-products-grid');
         if (!grid) return;
-        grid.className = isFoodCatalogActive()
+        grid.className = isPhotoCatalogActive()
           ? 'grid grid-cols-2 md:grid-cols-3 gap-3'
           : 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5';
 
@@ -11934,7 +11946,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         grid.innerHTML = filtered.length
           ? filtered.map(p => {
             const inCart = publicCatalogCart.find(c => c.productId === p.id);
-            if (isFoodCatalogActive()) return renderFoodCatalogCard(p, inCart);
+            if (isPhotoCatalogActive()) return renderFoodCatalogCard(p, inCart);
             return `
               <div class="erp-card p-4 flex flex-col justify-between gap-3 border border-slate-800 hover:border-sky-500/40 transition">
                 <div class="space-y-1.5">
