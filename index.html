@@ -7423,6 +7423,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         if (_delP) logAudit('Produto excluído', `${_delP.name} (${_delP.sku || _delP.id}) • estoque ${_delP.stock}`);
         appState.products = appState.products.filter(p => p.id !== id);
         saveState();
+        if (_delP && _delP.imageUrl) deleteStoredProductImage(_delP.imageUrl);
         renderProductsTable();
         updateDashboardKPIs();
         showToast('Produto removido do estoque.');
@@ -7459,6 +7460,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
           }
         }
         const imgPatch = imgResult.changed ? { imageUrl: imgResult.url } : {};
+        let oldImageToDelete = '';
 
         if (!Array.isArray(appState.productGroups)) {
           appState.productGroups = [...DEFAULT_PRODUCT_GROUPS];
@@ -7479,6 +7481,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
             logAudit('Produto editado', `${name}${_chg.length ? ' • ' + _chg.join(' • ') : ' • sem mudanças relevantes'}`);
             if (normalizeUnit(_old.unit) !== unit) logAudit('Produto editado', `${name} • unidade ${normalizeUnit(_old.unit)}→${unit}`);
             appState.products[idx] = { ..._old, sku, name, group, unit, stock, cost, price, ...imgPatch };
+            if (imgResult.changed && _old.imageUrl && _old.imageUrl !== imgResult.url) oldImageToDelete = _old.imageUrl;
           }
           showToast('Produto atualizado!');
         } else {
@@ -7499,6 +7502,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
 
         saveBarcodeToSharedCatalog(sku, name, group);
         saveState();
+        if (oldImageToDelete) deleteStoredProductImage(oldImageToDelete);
         closeProductModal();
         renderProductsTable();
         updateDashboardKPIs();
@@ -11811,7 +11815,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       /* ==================== CATÁLOGO COM FOTOS & MODO LANCHONETE/PIZZARIA (OPCIONAL POR LOJA) ==================== */
       /* Tudo daqui só age quando a função "food_catalog" está LIGADA para a loja (Super Admin > Funções visíveis).
          Com ela desligada nenhum destes caminhos executa e o sistema se comporta exatamente como antes. */
-      const FOOD_IMG = { bucket: 'product-images', maxWidth: 600, quality: 0.78, maxBytes: 200 * 1024, maxInputBytes: 15 * 1024 * 1024 };
+      const FOOD_IMG = { bucket: 'product-images', maxWidth: 480, quality: 0.70, maxBytes: 80 * 1024, maxInputBytes: 15 * 1024 * 1024 };
       const FOOD_PLACEHOLDER_SVG = '<svg class="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M14 8h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>';
       let publicFoodCatalogEnabled = false;
       let publicPhotoCatalogEnabled = false;
@@ -11844,7 +11848,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         return /^\[(ENTREGA|RETIRADA)\]/.test(String(notes || ''));
       }
 
-      /* ---------- Compressão: máx. 600px, WebP ~78% (JPEG onde o navegador não codifica WebP, ex.: Safari) ---------- */
+      /* ---------- Compressão: máx. 480px, WebP ~70%, teto 80 KB (JPEG onde o navegador não codifica WebP, ex.: Safari) ---------- */
       function loadImageFromFile(file) {
         return new Promise((resolve, reject) => {
           const url = URL.createObjectURL(file);
@@ -11880,7 +11884,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         let blob = await encode('image/webp', FOOD_IMG.quality);
         if (!blob || blob.type !== 'image/webp') { ext = 'jpg'; blob = await encode('image/jpeg', FOOD_IMG.quality); }
         const mime = ext === 'webp' ? 'image/webp' : 'image/jpeg';
-        for (const q of [0.68, 0.58, 0.48]) {
+        for (const q of [0.6, 0.5, 0.4, 0.3]) {
           if (blob && blob.size <= FOOD_IMG.maxBytes) break;
           blob = await encode(mime, q);
         }
@@ -11901,6 +11905,26 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const url = getSafeProductImageUrl(data && data.publicUrl);
         if (!url) throw new Error('Não foi possível obter o link público da foto.');
         return url;
+      }
+
+      /* Apaga do Supabase a foto que deixou de ser usada (troca, remoção ou produto excluído).
+         Só mexe em arquivos da loja ativa e nunca apaga se outro produto ainda usa o mesmo link. Falhas são ignoradas. */
+      async function deleteStoredProductImage(url) {
+        try {
+          if (!supabaseClient) return;
+          const u = getSafeProductImageUrl(url);
+          if (!u) return;
+          const marker = '/' + FOOD_IMG.bucket + '/';
+          const i = u.indexOf(marker);
+          if (i < 0) return;
+          const path = decodeURIComponent(u.slice(i + marker.length).split('?')[0]);
+          if (!path || path.indexOf('..') >= 0 || !path.startsWith(String(getActiveStoreId()) + '/')) return;
+          const stillUsed = (appState.products || []).some(p => getSafeProductImageUrl(p.imageUrl) === u);
+          if (stillUsed) return;
+          const { data, error } = await supabaseClient.storage.from(FOOD_IMG.bucket).remove([path]);
+          if (error) console.warn('Não foi possível apagar a foto antiga:', error.message || error);
+          else if (!data || !data.length) console.warn('Foto antiga não apagada (talvez falte permissão de DELETE no bucket).');
+        } catch (e) { console.warn('Falha ao apagar foto antiga:', e); }
       }
 
       function describeProductImageError(err) {
