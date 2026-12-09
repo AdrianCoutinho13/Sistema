@@ -1959,6 +1959,11 @@
               <label class="block text-[11px] font-semibold text-slate-300 mb-1">Cidade do recebedor (máx. 15)</label>
               <input type="text" id="catpay-city" maxlength="15" placeholder="Ex: Campinas" class="erp-input w-full px-3 py-2 text-xs" />
             </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1">WhatsApp da loja para receber o comprovante <span class="text-slate-500">opcional</span></label>
+              <input type="text" id="catpay-whatsapp" placeholder="(19) 99999-9999" class="erp-input w-full px-3 py-2 text-xs" />
+              <p class="text-[10px] text-slate-500 mt-1">Se preencher, o cliente vê o botão "Já paguei" que abre o WhatsApp da loja com a mensagem pronta (número do pedido e valor).</p>
+            </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="saveCatalogPaySettings()" class="btn-accent px-5 py-2.5 text-xs font-bold">Salvar Frete e Pix</button>
@@ -11597,7 +11602,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           keyType: c.keyType || 'cpfcnpj',
           pixKey: String(c.pixKey || '').trim(),
           pixName: String(c.pixName || '').trim(),
-          pixCity: String(c.pixCity || '').trim()
+          pixCity: String(c.pixCity || '').trim(),
+          whatsapp: String(c.whatsapp || '').trim()
         };
       }
 
@@ -11611,6 +11617,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         set('catpay-key', c.pixKey);
         set('catpay-name', c.pixName || (appState.store && appState.store.name ? String(appState.store.name).slice(0, 25) : ''));
         set('catpay-city', c.pixCity);
+        set('catpay-whatsapp', c.whatsapp);
       }
 
       function saveCatalogPaySettings() {
@@ -11622,7 +11629,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           keyType: v('catpay-key-type') || 'cpfcnpj',
           pixKey: v('catpay-key'),
           pixName: v('catpay-name'),
-          pixCity: v('catpay-city')
+          pixCity: v('catpay-city'),
+          whatsapp: v('catpay-whatsapp')
         };
         if (cfg.pixKey && (!cfg.pixName || !cfg.pixCity)) return showToast('Informe o nome e a cidade do recebedor para gerar o Pix.', true);
         if (cfg.pixKey && !buildPixPayload(cfg, 1)) return showToast('Chave Pix inválida para o tipo escolhido.', true);
@@ -11689,6 +11697,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <div class="text-[10px] text-slate-400">Abra o app do seu banco e escaneie o QR Code, ou use o Pix Copia e Cola:</div>
             <textarea readonly rows="3" onclick="this.select()" class="erp-input w-full px-2.5 py-2 text-[10px] font-mono break-all">${escapeHtmlStr(code)}</textarea>
             <button type="button" onclick="copyPixCode(this)" data-code="${escapeHtmlStr(code)}" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">Copiar código Pix</button>
+            ${(txid && cfg.whatsapp) ? `<button type="button" onclick="sendPixPaidWhatsApp('${escapeHtmlStr(String(txid))}', ${Number(total) || 0})" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs transition">✅ Já paguei — enviar comprovante no WhatsApp</button>` : ''}
+            ${txid ? `<div class="text-[10px] text-slate-400">Pedido <strong class="text-slate-200">${escapeHtmlStr(String(txid))}</strong> — após pagar, guarde o comprovante.</div>` : ''}
             <div class="text-[10px] text-slate-500">Recebedor: ${escapeHtmlStr(cfg.pixName)}</div>
           </div>`;
       }
@@ -11703,6 +11713,16 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         box.classList.remove('hidden');
         buildPixCardInto(box, T.total);
         if (!box.innerHTML.trim()) box.classList.add('hidden');
+      }
+
+      /* Cliente avisa a loja pelo WhatsApp que pagou (ele anexa o comprovante na própria conversa) */
+      function sendPixPaidWhatsApp(orderId, total) {
+        const cfg = getCatalogPayCfg();
+        let d = String(cfg.whatsapp || '').replace(/\D/g, '');
+        if (d.length < 10) return showToast('A loja ainda não configurou o WhatsApp para comprovantes.', true);
+        if (!d.startsWith('55')) d = '55' + d;
+        const msg = `Olá! Já fiz o pagamento via Pix do pedido *${orderId}* no valor de *${formatBRL(total)}*. Segue o comprovante:`;
+        window.open('https://wa.me/' + d + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
       }
 
       function copyPixCode(btn) {
@@ -12657,7 +12677,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                 </td>
                 <td class="py-3 px-3">
                   <div class="font-semibold text-white">${escapeHtmlStr(o.customer)}</div>
-                  <div class="text-[10px] text-slate-400">${escapeHtmlStr(o.phone || '')} • ${escapeHtmlStr(o.payment || '')}</div>
+                  <div class="text-[10px] text-slate-400">${escapeHtmlStr(o.phone || '')} • ${escapeHtmlStr(o.payment || '')}${o.payment === 'Pix' ? (o.paid ? ` <button type="button" onclick="toggleCatalogOrderPaid('${escapeHtmlStr(o.id)}')" title="Clique para desfazer" class="ml-1 px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold">Pix recebido ✓</button>` : ' <span class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-bold">Pix a confirmar</span>') : ''}</div>
                   ${o.notes ? (isFoodOrderNotes(o.notes)
                     ? `<div class="text-[11px] font-semibold text-amber-300 mt-1 whitespace-pre-line">${escapeHtmlStr(o.notes)}</div>`
                     : `<div class="text-[10px] text-amber-300 mt-0.5">Obs: ${escapeHtmlStr(o.notes)}</div>`) : ''}
@@ -12670,6 +12690,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                 </td>
                 <td class="py-3 px-3 text-right font-extrabold text-white tabular-nums">${formatBRL(o.total)}</td>
                 <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
+                  ${(o.payment === 'Pix' && !o.paid && o.status !== 'Faturado') ? `<button type="button" onclick="toggleCatalogOrderPaid('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Confirmar Pix</button>` : ''}
                   ${isWaiting ? `<button type="button" onclick="markCatalogOrderSeparated('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold">Marcar Separado</button>` : ''}
                   ${o.status !== 'Faturado' ? `<button type="button" onclick="sendCatalogOrderToPDV('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 font-bold">Enviar ao PDV</button>` : ''}
                   ${o.status !== 'Faturado' ? `<button type="button" onclick="invoiceCatalogOrder('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-bold">Faturar Venda</button>` : ''}
@@ -12682,6 +12703,25 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       }
 
       /* Lembra o que já foi feito com cada pedido, para ele não voltar depois de atualizar */
+      /* Loja confirma (ou desfaz) o recebimento do Pix de um pedido do catálogo */
+      function toggleCatalogOrderPaid(orderId) {
+        const order = (appState.catalogOrders || []).find(o => o.id === orderId);
+        if (!order) return;
+        if (!appState.catalogOrdersHandled || typeof appState.catalogOrdersHandled !== 'object') appState.catalogOrdersHandled = {};
+        const key = 'paid:' + orderId;
+        if (order.paid) {
+          order.paid = false;
+          delete appState.catalogOrdersHandled[key];
+          showToast(`Confirmação do Pix do pedido ${orderId} desfeita.`);
+        } else {
+          order.paid = true;
+          appState.catalogOrdersHandled[key] = 'Pago';
+          showToast(`Pix do pedido ${orderId} confirmado como recebido.`);
+        }
+        saveState();
+        renderCatalogOrdersTable();
+      }
+
       function setCatalogOrderHandled(orderId, status) {
         if (!appState.catalogOrdersHandled || typeof appState.catalogOrdersHandled !== 'object') appState.catalogOrdersHandled = {};
         delete appState.catalogOrdersHandled[orderId];
@@ -12695,6 +12735,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!Array.isArray(appState.catalogOrders)) return;
         appState.catalogOrders = appState.catalogOrders.filter(o => h[o.id] !== 'Excluído');
         appState.catalogOrders.forEach(o => {
+          if (h['paid:' + o.id]) o.paid = true;
           const st = h[o.id];
           if (st === 'Faturado') o.status = 'Faturado';
           else if (st === 'Separado' && o.status === 'Aguardando Separação') o.status = 'Separado';
@@ -13541,6 +13582,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         renderPublicCatalogCart,
         saveCatalogPaySettings,
         copyPixCode,
+        sendPixPaidWhatsApp,
+        toggleCatalogOrderPaid,
         loadCatalogPaySettings,
         getCatalogPayCfg,
         supLoad, supResolve, supCopySql, cotPickFile, cotApplyReview, cotCloseReview,
