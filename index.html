@@ -2470,7 +2470,7 @@
               <option value="todos">Todos os usuários</option>
             </select>
             <textarea id="notice-new-body" rows="3" maxlength="600" placeholder="Mensagem para as lojas..." class="erp-input md:col-span-4 px-3 py-2 text-xs"></textarea>
-            <input type="password" id="notice-new-key" autocomplete="off" placeholder="Chave de publicação" class="erp-input md:col-span-3 px-3 py-2 text-xs" />
+            <input type="hidden" id="notice-new-key" />
             <button type="button" onclick="publishPlatformNotice()" class="btn-accent px-4 py-2 text-xs font-bold">Publicar aviso</button>
           </div>
           <div id="notice-admin-list" class="divide-y divide-slate-800/80 text-xs"></div>
@@ -2726,7 +2726,7 @@
               <span class="text-xs font-bold text-white">Senhas Criptografadas (Bcrypt)</span>
               <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[10px] font-bold">PGCRYPTO</span>
             </div>
-            <p class="text-[11px] text-slate-400">Autenticação validada no servidor via <code class="text-sky-400">erp_authenticate_user_saas</code> sem senhas padrão.</p>
+            <p class="text-[11px] text-slate-400">Login por sessão com token, validado no servidor (<code class="text-sky-400">erp_login</code>), com bloqueio após 8 erros e sem senhas padrão.</p>
           </div>
           <div class="erp-card p-4 space-y-1.5 border-emerald-500/30">
             <div class="flex items-center justify-between">
@@ -3250,6 +3250,27 @@
       const SAAS_TENANTS_CACHE_KEY = 'eletroshop_saas_tenants_cache_v4';
 
       let supabaseClient = null;
+
+      /* ===== Sessão segura (Fase 2): o login devolve um TOKEN; o banco confere cargo e loja a cada chamada ===== */
+      function sbToken() { return (typeof currentUser !== 'undefined' && currentUser && currentUser.token) || ''; }
+      let sbSessionExpiredHandled = false;
+      function sbHandleSessionError(err) {
+        const msg = String((err && err.message) || err || '');
+        if (!/SESSAO_INVALIDA/.test(msg)) return false;
+        if (!sbSessionExpiredHandled && currentUser) {
+          sbSessionExpiredHandled = true;
+          setTimeout(() => {
+            try { logoutSession(true); showLoginError('Sua sessão expirou. Entre novamente.'); } catch (e) {}
+            sbSessionExpiredHandled = false;
+          }, 0);
+        }
+        return true;
+      }
+      async function sbRpc(name, args) {
+        const r = await supabaseClient.rpc(name, args);
+        if (r && r.error) sbHandleSessionError(r.error);
+        return r;
+      }
       let currentUser = null;
       let activeStoreId = 'main_store';
       let loginAttempts = 0;
@@ -3961,7 +3982,7 @@
         let ok = false, err = '';
         try {
           if (!supabaseClient) throw new Error('offline');
-          const { data, error } = await supabaseClient.rpc('erp_create_support_ticket', { p_store_id: storeId, p_user_name: user, p_message: msg });
+          const { data, error } = await sbRpc('erp_ticket_create', { p_token: sbToken(), p_message: msg });
           if (!error && data && data.ok) ok = true; else err = (data && data.error) || (error && error.message) || '';
         } catch (e) { err = 'offline'; }
         const extra = SUPPORT_WHATSAPP ? [{ t: 'Enviar também pelo WhatsApp', fn: () => window.open(botWaLink(`Loja ${storeId}${user ? ' (' + user + ')' : ''}: ${msg}`), '_blank') }] : [];
@@ -4028,15 +4049,17 @@ GRANT EXECUTE ON FUNCTION public.erp_admin_resolve_support_ticket(text, text, uu
 
 NOTIFY pgrst, 'reload schema';`;
       function supCopySql() {
+        showToast('Desativado por segurança: este SQL antigo reabriria o acesso público ao banco. Use apenas os scripts fase1b/fase2/fase3.', true);
+        return;
         (navigator.clipboard ? navigator.clipboard.writeText(SUPPORT_SQL) : Promise.reject()).then(() => showToast('SQL de Suporte copiado! Cole no SQL Editor do Supabase e clique em Run.'), () => { const t = document.createElement('textarea'); t.value = SUPPORT_SQL; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); showToast('SQL de Suporte copiado!'); } catch (e) { showToast('Não foi possível copiar.', true); } t.remove(); });
       }
       async function supLoad(silent) {
         const box = document.getElementById('sup-tickets-list'); if (!box || !canManageSaasPlatform()) return;
-        if (silent && !(masterAuth && masterAuth.secret)) { box.innerHTML = '<p class="text-xs text-slate-400">Clique em "Atualizar" e informe sua senha de Super Admin para ver os chamados.</p>'; return; }
+        if (silent && !sbToken()) { box.innerHTML = '<p class="text-xs text-slate-400">Clique em "Atualizar" e informe sua senha de Super Admin para ver os chamados.</p>'; return; }
         if (!supabaseClient) { box.innerHTML = '<p class="text-xs text-amber-300">Sem conexão com a nuvem.</p>'; return; }
         const auth = await requireMasterAuth(); if (!auth) return;
         try {
-          const { data, error } = await supabaseClient.rpc('erp_admin_list_support_tickets', { p_admin_login: auth.login, p_admin_password: auth.secret });
+          const { data, error } = await sbRpc('erp_sa_list_tickets', { p_token: auth.token });
           if (error) { box.innerHTML = '<p class="text-xs text-amber-300">Não foi possível ler os chamados. Rode o "SQL de Suporte" (botão ao lado) no Supabase.</p>'; return; }
           const L = Array.isArray(data) ? data : [];
           box.innerHTML = L.length ? L.map(t => `<div class="border border-slate-800 rounded-xl p-3 flex flex-wrap items-start justify-between gap-2"><div class="min-w-0"><div class="text-xs font-bold text-white">${cotE(t.store_id)} <span class="font-normal text-slate-400">· ${cotE(t.user_name || 'sem nome')} · ${new Date(t.created_at).toLocaleString('pt-BR')}</span></div><div class="text-xs text-slate-200 mt-1 whitespace-pre-wrap break-words">${cotE(t.message)}</div></div><button onclick="supResolve('${cotE(t.id)}')" class="px-3 py-1.5 rounded-xl border border-emerald-500/40 text-emerald-300 text-[11px] font-bold shrink-0">Marcar resolvido</button></div>`).join('') : '<p class="text-xs text-slate-400">Nenhum chamado aberto. 🎉</p>';
@@ -4044,7 +4067,7 @@ NOTIFY pgrst, 'reload schema';`;
       }
       async function supResolve(id) {
         const auth = await requireMasterAuth(); if (!auth || !supabaseClient) return;
-        try { await supabaseClient.rpc('erp_admin_resolve_support_ticket', { p_admin_login: auth.login, p_admin_password: auth.secret, p_ticket_id: id }); } catch (e) {}
+        try { await sbRpc('erp_sa_resolve_ticket', { p_token: auth.token, p_ticket_id: id }); } catch (e) {}
         supLoad(false);
       }
 
@@ -4634,14 +4657,12 @@ NOTIFY pgrst, 'reload schema';`;
 
       let cloudPushInFlight = 0;
       async function pushStateToSupabase(notify = false) {
-        if (!supabaseClient || securityViolated) return;
+        if (!supabaseClient || securityViolated || !sbToken()) return;
         const storeId = getActiveStoreId();
         if (!cloudSyncHydrated && !notify) return;
         cloudPushInFlight++;
         try {
-          const { error } = await supabaseClient
-            .from('erp_store_state')
-            .upsert({ id: storeId, payload: appState, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+          const { error } = await sbRpc('erp_state_set', { p_token: sbToken(), p_payload: appState, p_store_id: storeId });
           if (error) throw error;
           updateDbStatusUI(true);
           if (notify) showToast(`Dados da loja (${storeId}) salvos na nuvem!`);
@@ -4708,21 +4729,25 @@ NOTIFY pgrst, 'reload schema';`;
 
           let authenticatedUser = null;
 
-          const { data: saasUsers, error: saasErr } = await supabaseClient.rpc('erp_authenticate_user_saas', {
+          const { data: loginRows, error: loginErr } = await supabaseClient.rpc('erp_login', {
             p_login: userInput,
             p_password: passInput
           });
-
-          if (!saasErr && Array.isArray(saasUsers) && saasUsers.length > 0) {
-            if (new Set(saasUsers.map(r => r.store_id || 'main_store')).size > 1) {
-              throw new Error('Este login existe em mais de uma loja. Peça ao administrador para usar um login único.');
+          if (loginErr) {
+            if (/LOGIN_BLOQUEADO/.test(String(loginErr.message || ''))) {
+              throw new Error('Muitas tentativas erradas. Aguarde 10 minutos e tente novamente.');
             }
-            const matched = saasUsers[0];
+            throw new Error('Não foi possível autenticar agora. Verifique a conexão e tente de novo.');
+          }
+
+          if (Array.isArray(loginRows) && loginRows.length > 0) {
+            const matched = loginRows[0];
             if (matched.account_status === 'SUSPENDED') {
               await showBlockedAtLogin(matched);
+              try { await supabaseClient.rpc('erp_logout', { p_token: matched.token }); } catch (eLo) {}
               return;
             }
-            const rawStoreId = matched.store_id || 'main_store';
+            const rawStoreId = matched.store_id || 'for_comerce';
             const isPlatformSuper = String(matched.role || '').toLowerCase().includes('super');
 
             authenticatedUser = {
@@ -4732,26 +4757,10 @@ NOTIFY pgrst, 'reload schema';`;
               planType: matched.plan_type || 'Pro',
               name: matched.username,
               email: matched.email || `${matched.username.toLowerCase()}@arctech.com`,
-              role: isPlatformSuper ? 'Super Admin' : (matched.role || 'Operador')
+              role: isPlatformSuper ? 'Super Admin' : (matched.role || 'Operador'),
+              token: matched.token,
+              tokenExpiresAt: matched.expires_at
             };
-          } else {
-            const { data: rpcUsers, error: rpcErr } = await supabaseClient.rpc('erp_authenticate_user', {
-              p_login: userInput,
-              p_password: passInput
-            });
-
-            if (!rpcErr && Array.isArray(rpcUsers) && rpcUsers.length > 0) {
-              const matched = rpcUsers[0];
-              authenticatedUser = {
-                id: matched.id,
-                storeId: 'main_store',
-                storeName: 'Eletro Shop',
-                planType: 'Pro',
-                name: matched.username,
-                email: matched.email || `${matched.username.toLowerCase()}@arctech.com`,
-                role: matched.role || 'Operador'
-              };
-            }
           }
 
           if (!authenticatedUser) {
@@ -4774,7 +4783,7 @@ NOTIFY pgrst, 'reload schema';`;
 
           let loginLicense = null;
           if (LICENSE_ENFORCEMENT_ENABLED && authenticatedUser.role !== 'Super Admin') {
-            loginLicense = await fetchStoreLicense(authenticatedUser.storeId);
+            loginLicense = await fetchStoreLicense(authenticatedUser.storeId, authenticatedUser.token);
             if (loginLicense && loginLicense.found !== false) {
               if (!loginLicense.store_name) loginLicense.store_name = authenticatedUser.storeName || '';
               const loginLicInfo = getTenantLicenseInfo(loginLicense, licenseNowMs());
@@ -4787,7 +4796,7 @@ NOTIFY pgrst, 'reload schema';`;
             licenseLastNetCheck = Date.now();
             if (loginLicense && loginLicense.enabled_modules) authenticatedUser.enabled_modules = loginLicense.enabled_modules;
           }
-          masterAuth = authenticatedUser.role === 'Super Admin' ? { login: authenticatedUser.name, secret: passInput } : null;
+          masterAuth = authenticatedUser.role === 'Super Admin' ? { login: authenticatedUser.name, secret: '', token: authenticatedUser.token } : null;
 
           loginAttempts = 0;
           const isPlatSuper = String(authenticatedUser.role || '').toLowerCase().includes('super');
@@ -4843,7 +4852,9 @@ NOTIFY pgrst, 'reload schema';`;
         document.getElementById('subscription-blocked-modal')?.classList.add('hidden');
       }
 
-      function logoutSession() {
+      function logoutSession(skipServer) {
+        try { if (!skipServer && supabaseClient && sbToken()) supabaseClient.rpc('erp_logout', { p_token: sbToken() }); } catch (eOut) {}
+        masterAuth = null;
         closeProfileMenu();
         stopNewOrderAlertBeep();
         if (catalogOrderPollTimer) {
@@ -4866,81 +4877,26 @@ NOTIFY pgrst, 'reload schema';`;
         }
         const storeId = getActiveStoreId();
         let loadedFromServer = false;
+        publicFoodCatalogEnabled = false;
+        publicPhotoCatalogEnabled = false;
 
-        /* Função "Catálogo com Fotos & Lanchonete": consulta só os módulos desta loja. Falhou = desligado (visual atual). */
+        /* Catálogo público seguro: vem sem preço de custo e já traz os módulos da loja (fotos/lanchonete). */
         try {
-          const { data: modsData } = await supabaseClient.rpc('erp_get_store_modules', { p_store_id: storeId });
-          publicFoodCatalogEnabled = !!(modsData && typeof modsData === 'object' && modsData.food_catalog === true);
-          publicPhotoCatalogEnabled = !!(modsData && typeof modsData === 'object' && modsData.catalog_photos === true);
-        } catch (eMods) {
-          publicFoodCatalogEnabled = false;
-          publicPhotoCatalogEnabled = false;
-        }
-
-        try {
-          const { data: saasData, error: saasErr } = await supabaseClient.rpc('get_public_catalog_snapshot_saas', {
-            p_store_id: storeId
-          });
-          if (!saasErr && saasData) {
-            if (saasData.store && saasData.store.name) {
-              appState.store = { ...appState.store, ...saasData.store };
+          const { data, error } = await supabaseClient.rpc('get_public_catalog_v3', { p_store_id: storeId });
+          if (!error && data) {
+            const mods = (data.modules && typeof data.modules === 'object') ? data.modules : {};
+            publicFoodCatalogEnabled = mods.food_catalog === true;
+            publicPhotoCatalogEnabled = mods.catalog_photos === true;
+            if (data.store && data.store.name) {
+              appState.store = { ...appState.store, ...data.store };
               try { localStorage.setItem(getScopedBrandKey(), JSON.stringify(appState.store)); } catch (e) {}
             }
-            if (Array.isArray(saasData.products) && saasData.products.length > 0) {
-              appState.products = saasData.products;
+            if (Array.isArray(data.products) && data.products.length > 0) {
+              appState.products = data.products;
               loadedFromServer = true;
             }
           }
         } catch (e) {}
-
-        if (!loadedFromServer) {
-          try {
-            const { data, error } = await supabaseClient.rpc('get_public_catalog_snapshot');
-            if (!error && data) {
-              if (data.store && data.store.name) {
-                appState.store = { ...appState.store, ...data.store };
-                try { localStorage.setItem(getScopedBrandKey(), JSON.stringify(appState.store)); } catch (e) {}
-              }
-              if (Array.isArray(data.products) && data.products.length > 0) {
-                appState.products = data.products;
-                loadedFromServer = true;
-              }
-            }
-          } catch (e) {}
-        }
-
-        if (!loadedFromServer) {
-          try {
-            const candidateIds = [storeId, 'for_comerce', 'main_store'].filter((v, i, a) => v && a.indexOf(v) === i);
-            for (const candId of candidateIds) {
-              const { data: rowData } = await supabaseClient
-                .from('erp_store_state')
-                .select('id, payload')
-                .eq('id', candId)
-                .maybeSingle();
-
-              if (rowData && rowData.payload) {
-                if (rowData.payload.store && rowData.payload.store.name) {
-                  appState.store = { ...appState.store, ...rowData.payload.store };
-                }
-                if (Array.isArray(rowData.payload.products) && rowData.payload.products.length > 0) {
-                  appState.products = rowData.payload.products;
-                  loadedFromServer = true;
-                  break;
-                }
-              }
-            }
-          } catch (e) {}
-        }
-
-        if (!(appState.store && appState.store.catalogPay) && !window.__CATALOG_PAY__) {
-          try {
-            const { data: payRow } = await supabaseClient.from('erp_store_state').select('payload').eq('id', storeId).maybeSingle();
-            if (payRow && payRow.payload && payRow.payload.store && payRow.payload.store.catalogPay) {
-              appState.store = { ...appState.store, catalogPay: payRow.payload.store.catalogPay };
-            }
-          } catch (ePay) {}
-        }
 
         if (!loadedFromServer) {
           const cachedProducts = getAnyCachedProductsForStore(storeId);
@@ -4958,15 +4914,12 @@ NOTIFY pgrst, 'reload schema';`;
           await pullPublicCatalogSnapshotFromSupabase();
           return;
         }
+        if (!sbToken()) return;
         const storeId = getActiveStoreId();
         try {
-          const { data, error } = await supabaseClient
-            .from('erp_store_state')
-            .select('payload')
-            .eq('id', storeId)
-            .maybeSingle();
-
+          const { data: stRows, error } = await sbRpc('erp_state_get', { p_token: sbToken(), p_store_id: storeId });
           if (error) throw error;
+          const data = (Array.isArray(stRows) && stRows.length > 0) ? stRows[0] : null;
           if (data && data.payload) {
             const remote = data.payload;
             const localHandledKeep = { ...(appState.catalogOrdersHandled || {}) };
@@ -5018,29 +4971,12 @@ NOTIFY pgrst, 'reload schema';`;
       }
 
       async function mergePublicOrdersFromIsolatedTable() {
-        if (!supabaseClient || !currentUser || securityViolated) return;
+        if (!supabaseClient || !currentUser || securityViolated || !sbToken()) return;
         const storeId = getActiveStoreId();
         try {
           let rows = null;
-          const resScoped = await supabaseClient
-            .from('erp_public_orders')
-            .select('*')
-            .eq('store_id', storeId)
-            .order('created_at', { ascending: false })
-            .limit(100);
-
-          if (!resScoped.error && Array.isArray(resScoped.data)) {
-            rows = resScoped.data;
-          } else {
-            const resAll = await supabaseClient
-              .from('erp_public_orders')
-              .select('*')
-              .order('created_at', { ascending: false })
-              .limit(100);
-            if (!resAll.error && Array.isArray(resAll.data)) {
-              rows = resAll.data.filter(r => !r.store_id || r.store_id === storeId);
-            }
-          }
+          const resOrders = await sbRpc('erp_orders_list', { p_token: sbToken(), p_store_id: storeId, p_limit: 100 });
+          if (!resOrders.error && Array.isArray(resOrders.data)) rows = resOrders.data;
 
           if (!rows || rows.length === 0) return;
 
@@ -5156,17 +5092,9 @@ NOTIFY pgrst, 'reload schema';`;
         if (supabaseClient) {
           try {
             let dbRows = null;
-            const { data: rpcData, error: rpcErr } = await supabaseClient.rpc('erp_list_saas_tenants');
+            const { data: rpcData, error: rpcErr } = await sbRpc('erp_sa_list_tenants', { p_token: sbToken() });
             if (!rpcErr && Array.isArray(rpcData) && rpcData.length > 0) {
               dbRows = rpcData;
-            } else {
-              const { data: tblData, error: tblErr } = await supabaseClient
-                .from('erp_saas_tenants')
-                .select('*')
-                .order('created_at', { ascending: true });
-              if (!tblErr && Array.isArray(tblData) && tblData.length > 0) {
-                dbRows = tblData;
-              }
             }
 
             if (dbRows && dbRows.length > 0) {
@@ -5185,7 +5113,7 @@ NOTIFY pgrst, 'reload schema';`;
                 badge.className = 'text-[10px] text-emerald-400 font-semibold';
               }
             } else if (badge) {
-              badge.textContent = 'Lista Local Sincronizada (Clique em Copiar SQL RLS se precisar liberar gravação direta)';
+              badge.textContent = 'Lista local (não foi possível ler a nuvem agora)';
               badge.className = 'text-[10px] text-amber-400 font-semibold';
             }
           } catch (e) {}
@@ -5303,7 +5231,7 @@ NOTIFY pgrst, 'reload schema';`;
           let alreadyExists = !!findTenantInCache(storeId);
           if (!alreadyExists && supabaseClient) {
             try {
-              const { data: exRows } = await supabaseClient.rpc('erp_list_saas_tenants');
+              const { data: exRows } = await sbRpc('erp_sa_list_tenants', { p_token: sbToken() });
               if (Array.isArray(exRows) && exRows.some(r => r.store_id === storeId)) alreadyExists = true;
             } catch (eEx) {}
           }
@@ -5335,81 +5263,6 @@ NOTIFY pgrst, 'reload schema';`;
               return showToast('Não foi possível cadastrar a loja: ' + adm.error + (adm.missing ? ' Rode o arquivo migracao_licencas_arc_tech.sql e tente de novo.' : ''), true);
             }
           }
-          if (supabaseClient && !savedInCloud) {
-            try {
-              const { error: rpcErr } = await supabaseClient.rpc('erp_create_saas_tenant', {
-                p_store_id: storeId,
-                p_store_name: storeName,
-                p_plan_type: planType,
-                p_days: days,
-                p_owner_whatsapp: whatsapp,
-                p_admin_username: adminUser,
-                p_admin_email: adminEmail,
-                p_admin_password: adminPass
-              });
-              if (!rpcErr) {
-                savedInCloud = true;
-              }
-            } catch (eRpc) {}
-
-            if (!savedInCloud) {
-              const { error: tenantErr } = await supabaseClient
-                .from('erp_saas_tenants')
-                .upsert({
-                  store_id: storeId,
-                  store_name: storeName,
-                  plan_type: planType,
-                  account_status: 'ACTIVE',
-                  expires_at: expiresAt,
-                  owner_whatsapp: whatsapp
-                }, { onConflict: 'store_id' });
-
-              if (!tenantErr) {
-                savedInCloud = true;
-                try {
-                  await supabaseClient.rpc('erp_upsert_team_user_saas', {
-                    p_store_id: storeId,
-                    p_username: adminUser,
-                    p_email: adminEmail,
-                    p_role: 'Master Admin',
-                    p_plain_password: adminPass
-                  });
-                } catch (eUser) {
-                  try {
-                    await supabaseClient.rpc('erp_upsert_team_user', {
-                      p_username: adminUser,
-                      p_email: adminEmail,
-                      p_role: 'Master Admin',
-                      p_plain_password: adminPass
-                    });
-                  } catch (eFallbackUser) {}
-                }
-
-                try {
-                  await supabaseClient
-                    .from('erp_store_state')
-                    .upsert({
-                      id: storeId,
-                      payload: {
-                        ...appState,
-                        store: {
-                          ...appState.store,
-                          name: storeName
-                        },
-                        sales: [],
-                        quotes: [],
-                        catalogOrders: [],
-                        costs: []
-                      },
-                      updated_at: new Date().toISOString()
-                    }, { onConflict: 'id' });
-                } catch (eState) {}
-              } else {
-                cloudMsg = tenantErr.message || 'RLS bloqueou gravação direta';
-              }
-            }
-          }
-
           const trialFlagSaved = trialAdminOk;
           const currentCache = loadSaasTenantsLocalCache();
           const idx = currentCache.findIndex(x => x.store_id === storeId);
@@ -5464,20 +5317,6 @@ NOTIFY pgrst, 'reload schema';`;
           renderSuperAdminStoreSwitcher();
         }
 
-        if (supabaseClient) {
-          try {
-            const { error } = await supabaseClient
-              .from('erp_saas_tenants')
-              .update({ account_status: newStatus })
-              .eq('store_id', storeId);
-            if (error) {
-              await supabaseClient.rpc('erp_update_saas_tenant_status', {
-                p_store_id: storeId,
-                p_status: newStatus
-              });
-            }
-          } catch (e) {}
-        }
 
         showToast(newStatus === 'SUSPENDED'
           ? `Acesso da loja "${storeId}" BLOQUEADO por falta de pagamento.`
@@ -5498,14 +5337,6 @@ NOTIFY pgrst, 'reload schema';`;
           renderSuperAdminStoreSwitcher();
         }
 
-        if (supabaseClient) {
-          try {
-            await supabaseClient
-              .from('erp_saas_tenants')
-              .update({ account_status: 'ACTIVE', expires_at: newExpiry })
-              .eq('store_id', storeId);
-          } catch (e) {}
-        }
 
         showToast(`Assinatura da loja "${storeId}" renovada por +${extraDays} dias!`);
         await persistLegacyLicenseChange(storeId, { expires_at: newExpiry, account_status: 'ACTIVE' });
@@ -5646,9 +5477,8 @@ NOTIFY pgrst, 'reload schema';`;
         const auth = await requireMasterAuth();
         if (!auth) { res.cancelled = true; res.error = 'Operação cancelada (senha do Super Admin não informada).'; return res; }
         try {
-          const { data, error } = await supabaseClient.rpc('erp_admin_set_store_modules', {
-            p_admin_login: auth.login,
-            p_admin_password: auth.secret,
+          const { data, error } = await sbRpc('erp_sa_set_modules', {
+            p_token: auth.token,
             p_store_id: storeId,
             p_modules: modulesMap
           });
@@ -5664,7 +5494,7 @@ NOTIFY pgrst, 'reload schema';`;
           res.raw = String((e && e.message) || e || '');
           classifyLicenseRpcError(e, res);
         }
-        if (!res.ok && res.raw) console.warn('erp_admin_set_store_modules falhou:', res.raw);
+        if (!res.ok && res.raw) console.warn('erp_sa_set_modules falhou:', res.raw);
         if (!res.ok) return res;
 
         /* Só atualiza a tela depois que a nuvem confirmou. */
@@ -5678,6 +5508,8 @@ NOTIFY pgrst, 'reload schema';`;
       }
 
       function copySaasModulesSql() {
+        showToast('Desativado por segurança: este SQL antigo reabriria o acesso público ao banco. Use apenas os scripts fase1b/fase2/fase3.', true);
+        return;
         const sqlText = `-- Funções visíveis por loja (versão segura: só o Super Admin grava, conferido no servidor).
 -- Só ADICIONA coluna e funções; não altera nem apaga nenhum dado das lojas.
 ALTER TABLE public.erp_saas_tenants ADD COLUMN IF NOT EXISTS enabled_modules JSONB DEFAULT '{}'::jsonb;
@@ -5804,22 +5636,15 @@ NOTIFY pgrst, 'reload schema';`;
         const modsMap = new Map();
         if (supabaseClient && dbRows.some(r => !r.enabled_modules)) {
           let gotFromRpc = false;
-          if (masterAuth && masterAuth.secret) {
+          if (sbToken()) {
             try {
-              const { data: allMods, error: allErr } = await supabaseClient.rpc('erp_admin_list_store_modules', {
-                p_admin_login: masterAuth.login,
-                p_admin_password: masterAuth.secret
+              const { data: allMods, error: allErr } = await sbRpc('erp_sa_list_modules', {
+                p_token: sbToken()
               });
               if (!allErr && allMods && typeof allMods === 'object' && !Array.isArray(allMods)) {
                 Object.keys(allMods).forEach(k => { if (allMods[k] && typeof allMods[k] === 'object') modsMap.set(k, allMods[k]); });
                 gotFromRpc = true;
               }
-            } catch (eMods) {}
-          }
-          if (!gotFromRpc) {
-            try {
-              const { data: modRows, error: modErr } = await supabaseClient.from('erp_saas_tenants').select('store_id,enabled_modules');
-              if (!modErr && Array.isArray(modRows)) modRows.forEach(m => { if (m.enabled_modules && typeof m.enabled_modules === 'object') modsMap.set(m.store_id, m.enabled_modules); });
             } catch (eMods) {}
           }
         }
@@ -5841,17 +5666,14 @@ NOTIFY pgrst, 'reload schema';`;
       let masterAuth = null;
       let masterAuthResolver = null;
 
+      /* Fase 2: não pede mais a senha. A autorização de Super Admin vem do token da sessão e é conferida no servidor. */
       function requireMasterAuth() {
-        if (masterAuth && masterAuth.secret) return Promise.resolve(masterAuth);
-        return new Promise(resolve => {
-          const modal = document.getElementById('master-auth-modal');
-          const input = document.getElementById('master-auth-input');
-          if (!modal || !input) return resolve(null);
-          masterAuthResolver = resolve;
-          input.value = '';
-          modal.classList.remove('hidden');
-          setTimeout(() => input.focus(), 50);
-        });
+        const tok = sbToken();
+        if (tok && currentUser && String(currentUser.role || '').toLowerCase().includes('super')) {
+          return Promise.resolve({ login: currentUser.name || '', secret: '', token: tok });
+        }
+        try { showToast('Sessão de Super Admin não encontrada. Saia e entre novamente.', true); } catch (e) {}
+        return Promise.resolve(null);
       }
 
       function confirmMasterAuthModal() {
@@ -5875,9 +5697,10 @@ NOTIFY pgrst, 'reload schema';`;
 
       function classifyLicenseRpcError(error, res) {
         const msg = String((error && error.message) || error || '');
-        if (msg.includes('NOT_SUPER_ADMIN')) {
-          masterAuth = null;
-          res.error = 'Senha do Super Admin incorreta.';
+        if (msg.includes('SESSAO_INVALIDA')) {
+          res.error = 'Sua sessão expirou. Entre novamente.';
+        } else if (msg.includes('ACESSO_NEGADO') || msg.includes('NOT_SUPER_ADMIN')) {
+          res.error = 'Apenas o Super Admin pode fazer isso.';
         } else if (msg.includes('STORE_EXISTS')) {
           res.exists = true;
           res.error = 'Já existe uma loja com esse ID.';
@@ -5912,9 +5735,8 @@ NOTIFY pgrst, 'reload schema';`;
         const clearExpiry = f.expires_at === null;
         const hasExpiry = typeof f.expires_at === 'string';
         try {
-          const { data, error } = await supabaseClient.rpc('erp_admin_set_license', {
-            p_admin_login: auth.login,
-            p_admin_password: auth.secret,
+          const { data, error } = await sbRpc('erp_sa_set_license', {
+            p_token: auth.token,
             p_store_id: storeId,
             p_expires_at: hasExpiry ? f.expires_at : null,
             p_clear_expiry: clearExpiry,
@@ -5953,9 +5775,8 @@ NOTIFY pgrst, 'reload schema';`;
           return res;
         }
         try {
-          const { data, error } = await supabaseClient.rpc('erp_admin_create_store', {
-            p_admin_login: auth.login,
-            p_admin_password: auth.secret,
+          const { data, error } = await sbRpc('erp_sa_create_store', {
+            p_token: auth.token,
             p_store_id: p.storeId,
             p_store_name: p.storeName,
             p_plan_type: p.plan,
@@ -5982,7 +5803,7 @@ NOTIFY pgrst, 'reload schema';`;
       async function showBlockedAtLogin(matched) {
         try {
           if (LICENSE_ENFORCEMENT_ENABLED) {
-            const lic = await fetchStoreLicense(matched.store_id);
+            const lic = await fetchStoreLicense(matched.store_id, matched.token);
             if (lic && lic.found !== false) {
               if (!lic.store_name) lic.store_name = matched.store_name || '';
               const info = getTenantLicenseInfo(lic, licenseNowMs());
@@ -6185,33 +6006,31 @@ NOTIFY pgrst, 'reload schema';`;
 
       /* Retorna a licença da loja, ou null se não foi possível consultar (nesse caso o estado anterior é mantido). */
       /* Busca as funções habilitadas da loja (RPC nova; se não existir, leitura direta da coluna). */
-      async function fetchStoreEnabledModules(storeId) {
-        if (!supabaseClient || !storeId) return null;
+      async function fetchStoreEnabledModules(storeId, tok) {
+        const t = tok || sbToken();
+        if (!supabaseClient || !storeId || !t) return null;
         try {
-          const { data, error } = await supabaseClient.rpc('erp_get_store_modules', { p_store_id: storeId });
-          if (!error && data && typeof data === 'object' && !Array.isArray(data)) return data;
-        } catch (e) {}
-        try {
-          const { data, error } = await supabaseClient.from('erp_saas_tenants').select('enabled_modules').eq('store_id', storeId).maybeSingle();
-          if (!error && data && data.enabled_modules && typeof data.enabled_modules === 'object') return data.enabled_modules;
+          const { data, error } = await sbRpc('erp_lic_get', { p_token: t, p_store_id: storeId });
+          if (!error && data && data.enabled_modules && typeof data.enabled_modules === 'object' && !Array.isArray(data.enabled_modules)) return data.enabled_modules;
         } catch (e) {}
         return null;
       }
 
-      async function fetchStoreLicense(storeId) {
-        const lic = await fetchStoreLicenseBase(storeId);
+      async function fetchStoreLicense(storeId, tok) {
+        const lic = await fetchStoreLicenseBase(storeId, tok);
         if (lic && lic.found !== false && !lic.enabled_modules) {
-          const mods = await fetchStoreEnabledModules(storeId);
+          const mods = await fetchStoreEnabledModules(storeId, tok);
           if (mods) lic.enabled_modules = mods;
         }
         return lic;
       }
 
-      async function fetchStoreLicenseBase(storeId) {
+      async function fetchStoreLicenseBase(storeId, tok) {
         if (!storeId) return null;
-        if (supabaseClient) {
+        const t = tok || sbToken();
+        if (supabaseClient && t) {
           try {
-            const { data, error } = await supabaseClient.rpc('erp_get_store_license', { p_store_id: storeId });
+            const { data, error } = await sbRpc('erp_lic_get', { p_token: t, p_store_id: storeId });
             if (!error && data && typeof data === 'object') {
               const d = Array.isArray(data) ? data[0] : data;
               if (d) {
@@ -6219,14 +6038,6 @@ NOTIFY pgrst, 'reload schema';`;
                 if (!isNaN(lic.serverNowMs)) licenseServerOffsetMs = lic.serverNowMs - Date.now();
                 return lic;
               }
-            }
-          } catch (e) {}
-          try {
-            const { data, error } = await supabaseClient.rpc('erp_list_saas_tenants');
-            if (!error && Array.isArray(data)) {
-              const row = data.find(x => x.store_id === storeId);
-              if (row) return normalizeLicense(storeId, row, 'list');
-              return { store_id: storeId, found: false, account_status: 'ACTIVE', expires_at: null, license_type: 'PAID', source: 'list', serverNowMs: NaN };
             }
           } catch (e) {}
         }
@@ -6424,16 +6235,9 @@ NOTIFY pgrst, 'reload schema';`;
         const storeId = getActiveStoreId();
         try {
           let users = [];
-          const { data: saasData, error: saasErr } = await supabaseClient.rpc('erp_list_team_users_saas', {
-            p_store_id: storeId
-          });
-          if (!saasErr && Array.isArray(saasData)) {
-            users = saasData;
-          } else {
-            const { data, error } = await supabaseClient.rpc('erp_list_team_users');
-            if (error) throw error;
-            users = data || [];
-          }
+          const { data: teamData, error: teamErr } = await sbRpc('erp_team_list', { p_token: sbToken(), p_store_id: storeId });
+          if (teamErr) throw teamErr;
+          users = Array.isArray(teamData) ? teamData : [];
 
           appState.team = users;
           teamUsersCache = users;
@@ -6454,13 +6258,6 @@ NOTIFY pgrst, 'reload schema';`;
 
       /* ==================== TROCAR SENHA (própria ou de um usuário da equipe) ==================== */
       let pwdModalCtx = null;
-
-      async function verifyPasswordRpc(login, pass) {
-        const r1 = await supabaseClient.rpc('erp_authenticate_user_saas', { p_login: login, p_password: pass });
-        if (!r1.error && Array.isArray(r1.data) && r1.data.length > 0) return true;
-        const r2 = await supabaseClient.rpc('erp_authenticate_user', { p_login: login, p_password: pass });
-        return !r2.error && Array.isArray(r2.data) && r2.data.length > 0;
-      }
 
       function openTeamPasswordChange(idx) {
         if (!isMasterAdmin()) return showToast('Apenas o Master Admin pode trocar a senha da equipe.', true);
@@ -6536,30 +6333,21 @@ NOTIFY pgrst, 'reload schema';`;
         if (btn) { btn.disabled = true; btn.textContent = 'Salvando...'; }
         try {
           if (ctx.self) {
-            const ok = await verifyPasswordRpc(ctx.username, cur);
-            if (!ok) return showErr('Senha atual incorreta.');
-          }
-
-          const { error: saasErr } = await supabaseClient.rpc('erp_upsert_team_user_saas', {
-            p_store_id: ctx.storeId,
-            p_username: ctx.username,
-            p_email: ctx.email || '',
-            p_role: ctx.role,
-            p_plain_password: n1
-          });
-          if (saasErr) {
-            const { error: legacyErr } = await supabaseClient.rpc('erp_upsert_team_user', {
+            const { error: ownErr } = await sbRpc('erp_change_own_password', { p_token: sbToken(), p_current: cur, p_new: n1 });
+            if (ownErr) {
+              if (/SENHA_ATUAL_INCORRETA/.test(String(ownErr.message || ''))) return showErr('Senha atual incorreta.');
+              throw new Error(ownErr.message || 'Falha ao gravar a nova senha.');
+            }
+          } else {
+            const { error: upErr } = await sbRpc('erp_team_upsert', {
+              p_token: sbToken(),
+              p_store_id: ctx.storeId,
               p_username: ctx.username,
               p_email: ctx.email || '',
               p_role: ctx.role,
               p_plain_password: n1
             });
-            if (legacyErr) throw new Error(legacyErr.message || saasErr.message || 'Falha ao gravar a nova senha.');
-          }
-
-          const confirmed = await verifyPasswordRpc(ctx.username, n1);
-          if (!confirmed) {
-            return showErr('A senha foi enviada, mas não consegui confirmar. Saia e tente entrar com a NOVA senha; se não funcionar, use a antiga.');
+            if (upErr) throw new Error(upErr.message || 'Falha ao gravar a nova senha.');
           }
 
           logAudit('Senha alterada', `Usuário ${ctx.username}`);
@@ -6590,22 +6378,15 @@ NOTIFY pgrst, 'reload schema';`;
 
         try {
           if (!supabaseClient) throw new Error('Supabase não conectado.');
-          const { error: saasErr } = await supabaseClient.rpc('erp_upsert_team_user_saas', {
+          const { error: upErr } = await sbRpc('erp_team_upsert', {
+            p_token: sbToken(),
             p_store_id: storeId,
             p_username: username,
             p_email: email,
             p_role: role,
             p_plain_password: plainPassword
           });
-          if (saasErr) {
-            const { error } = await supabaseClient.rpc('erp_upsert_team_user', {
-              p_username: username,
-              p_email: email,
-              p_role: role,
-              p_plain_password: plainPassword
-            });
-            if (error) throw new Error('[função SaaS] ' + (saasErr.message || saasErr.details || 'erro sem detalhe') + '  |  [função antiga] ' + error.message);
-          }
+          if (upErr) throw new Error(upErr.message || 'erro sem detalhe');
 
           document.getElementById('team-user-input').value = '';
           document.getElementById('team-email-input').value = '';
@@ -9150,12 +8931,10 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         const body = (document.getElementById('notice-new-body')?.value || '').trim();
         const level = document.getElementById('notice-new-level')?.value || 'novidade';
         const audience = document.getElementById('notice-new-audience')?.value || 'gestao';
-        const key = document.getElementById('notice-new-key')?.value || '';
         if (title.length < 3 || body.length < 3) return showToast('Preencha o título e a mensagem do aviso.', true);
-        if (!key) return showToast('Digite a chave de publicação.', true);
         try {
-          const { error } = await supabaseClient.rpc('publish_platform_notice', {
-            p_key: key, p_title: title, p_body: body, p_level: level, p_audience: audience
+          const { error } = await sbRpc('erp_sa_publish_notice', {
+            p_token: sbToken(), p_title: title, p_body: body, p_level: level, p_audience: audience
           });
           if (error) throw new Error(error.message || 'Falha ao publicar.');
           document.getElementById('notice-new-title').value = '';
@@ -9171,10 +8950,8 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
 
       async function removePlatformNotice(rawId) {
         if (!canManageSaasPlatform() || !supabaseClient) return;
-        const key = document.getElementById('notice-new-key')?.value || '';
-        if (!key) return showToast('Digite a chave de publicação para remover um aviso.', true);
         try {
-          const { error } = await supabaseClient.rpc('remove_platform_notice', { p_key: key, p_id: rawId });
+          const { error } = await sbRpc('erp_sa_remove_notice', { p_token: sbToken(), p_id: rawId });
           if (error) throw new Error(error.message || 'Falha ao remover.');
           logAudit('Aviso removido', rawId);
           saveState(true);
@@ -12438,88 +12215,27 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           let lastCloudError = '';
 
           if (supabaseClient) {
-            /* 1. Tenta via RPC dedicada caso exista no banco */
+            /* Envio seguro: o servidor confere a loja e recalcula preço/nome dos produtos. */
             try {
-              const { error: rpcErr } = await supabaseClient.rpc('submit_public_catalog_order', {
+              const { data: ordRes, error: rpcErr } = await supabaseClient.rpc('submit_public_order_v3', {
                 p_store_id: storeId,
                 p_order_code: orderId,
                 p_customer_name: customerName,
                 p_customer_phone: phone || '-',
                 p_payment_method: payment,
                 p_notes: notes,
-                p_items: safeItems,
-                p_total: verifiedTotal
+                p_items: safeItems
               });
-              if (!rpcErr) {
+              if (!rpcErr && ordRes && ordRes.ok) {
                 sentToCloud = true;
               } else {
-                lastCloudError = rpcErr.message || '';
+                lastCloudError = (rpcErr && rpcErr.message) || '';
               }
-            } catch (eRpc) {}
-
-            /* 2. Tenta INSERT direto na tabela isolada erp_public_orders */
-            if (!sentToCloud) {
-              try {
-                const { error: insErr } = await supabaseClient
-                  .from('erp_public_orders')
-                  .insert({
-                    store_id: storeId,
-                    order_code: orderId,
-                    customer_name: customerName,
-                    customer_phone: phone || '-',
-                    payment_method: payment,
-                    notes,
-                    items: safeItems,
-                    total: verifiedTotal,
-                    status: 'Aguardando Separação'
-                  });
-                if (!insErr) {
-                  sentToCloud = true;
-                } else {
-                  lastCloudError = insErr.message || '';
-                  /* Tenta sem store_id caso a tabela antiga não tenha essa coluna */
-                  const { error: insLegacyErr } = await supabaseClient
-                    .from('erp_public_orders')
-                    .insert({
-                      order_code: orderId,
-                      customer_name: customerName,
-                      customer_phone: phone || '-',
-                      payment_method: payment,
-                      notes,
-                      items: safeItems,
-                      total: verifiedTotal,
-                      status: 'Aguardando Separação'
-                    });
-                  if (!insLegacyErr) sentToCloud = true;
-                }
-              } catch (eIns) {}
+            } catch (eRpc) {
+              lastCloudError = String((eRpc && eRpc.message) || eRpc || '');
             }
-
-            /* 3. Fallback: grava diretamente no payload da loja em erp_store_state se permitido */
-            if (!sentToCloud) {
-              try {
-                const { data: stateRow } = await supabaseClient
-                  .from('erp_store_state')
-                  .select('payload')
-                  .eq('id', storeId)
-                  .maybeSingle();
-
-                if (stateRow && stateRow.payload) {
-                  const remotePayload = stateRow.payload;
-                  if (!Array.isArray(remotePayload.catalogOrders)) remotePayload.catalogOrders = [];
-                  remotePayload.catalogOrders.unshift(orderPayload);
-
-                  const { error: upErr } = await supabaseClient
-                    .from('erp_store_state')
-                    .upsert({
-                      id: storeId,
-                      payload: remotePayload,
-                      updated_at: new Date().toISOString()
-                    }, { onConflict: 'id' });
-
-                  if (!upErr) sentToCloud = true;
-                }
-              } catch (eState) {}
+            if (!sentToCloud && !currentUser) {
+              throw new Error(lastCloudError || 'Falha de conexão. Seu pedido NÃO foi enviado, tente novamente.');
             }
           }
 
@@ -12767,7 +12483,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         }
         if (supabaseClient) {
           try {
-            await supabaseClient.from('erp_public_orders').update({ status: 'Faturado' }).eq('order_code', orderId);
+            await sbRpc('erp_order_set_status', { p_token: sbToken(), p_order_code: orderId, p_status: 'Faturado', p_store_id: getActiveStoreId() });
           } catch (e) {}
         }
         saveState();
@@ -12783,10 +12499,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         setCatalogOrderHandled(orderId, 'Separado');
         if (supabaseClient) {
           try {
-            await supabaseClient
-              .from('erp_public_orders')
-              .update({ status: 'Separado' })
-              .eq('order_code', orderId);
+            await sbRpc('erp_order_set_status', { p_token: sbToken(), p_order_code: orderId, p_status: 'Separado', p_store_id: getActiveStoreId() });
           } catch (e) {}
         }
         saveState();
@@ -12834,10 +12547,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
         if (supabaseClient) {
           try {
-            await supabaseClient
-              .from('erp_public_orders')
-              .update({ status: 'Faturado' })
-              .eq('order_code', orderId);
+            await sbRpc('erp_order_set_status', { p_token: sbToken(), p_order_code: orderId, p_status: 'Faturado', p_store_id: getActiveStoreId() });
           } catch (e) {}
         }
 
@@ -12865,12 +12575,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         setCatalogOrderHandled(orderId, 'Excluído');
         if (supabaseClient) {
           try {
-            const { error: delErr } = await supabaseClient
-              .from('erp_public_orders')
-              .delete()
-              .eq('order_code', orderId);
+            const { error: delErr } = await sbRpc('erp_order_delete', { p_token: sbToken(), p_order_code: orderId, p_store_id: getActiveStoreId() });
             if (delErr) {
-              await supabaseClient.from('erp_public_orders').update({ status: 'Excluído' }).eq('order_code', orderId);
+              await sbRpc('erp_order_set_status', { p_token: sbToken(), p_order_code: orderId, p_status: 'Excluído', p_store_id: getActiveStoreId() });
             }
           } catch (e) {}
         }
@@ -12942,22 +12649,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       async function listUnseenCatalogOrders() {
         const storeId = getActiveStoreId();
         let rows = null;
-        const r1 = await supabaseClient
-          .from('erp_public_orders')
-          .select('order_code,status,customer_name,total,store_id')
-          .eq('store_id', storeId)
-          .order('created_at', { ascending: false })
-          .limit(100);
-        if (!r1.error && Array.isArray(r1.data)) {
-          rows = r1.data;
-        } else {
-          const r2 = await supabaseClient
-            .from('erp_public_orders')
-            .select('order_code,status,customer_name,total,store_id')
-            .order('created_at', { ascending: false })
-            .limit(100);
-          if (!r2.error && Array.isArray(r2.data)) rows = r2.data.filter(r => !r.store_id || r.store_id === storeId);
-        }
+        if (!sbToken()) return [];
+        const r1 = await sbRpc('erp_orders_list', { p_token: sbToken(), p_store_id: storeId, p_limit: 100 });
+        if (!r1.error && Array.isArray(r1.data)) rows = r1.data;
         if (!rows) return [];
         const known = new Set((appState.catalogOrders || []).map(o => o.id));
         const handled = appState.catalogOrdersHandled || {};
@@ -13047,7 +12741,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           if (savedSessionRaw) {
             const parsedUser = JSON.parse(savedSessionRaw);
             const expectedSig = btoa(`${parsedUser.id}:${parsedUser.storeId}:${STORE_LICENSE_KEY}`);
-            if (parsedUser && parsedUser.sessionSig === expectedSig) {
+            if (parsedUser && parsedUser.token && parsedUser.sessionSig === expectedSig) {
+              if (String(parsedUser.role || '').toLowerCase().includes('super')) masterAuth = { login: parsedUser.name, secret: '', token: parsedUser.token };
               currentUser = parsedUser;
               const isPlatSuper = String(parsedUser.role || '').toLowerCase().includes('super');
               activeStoreId = isPlatSuper ? (activeStoreId || 'for_comerce') : (parsedUser.storeId || 'main_store');
