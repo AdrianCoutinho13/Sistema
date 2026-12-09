@@ -2948,6 +2948,10 @@
                 <span id="prod-image-pick-label">Escolher foto</span>
                 <input type="file" id="prod-image-input" accept="image/*" class="hidden" onchange="onProductImageSelected(this)" />
               </label>
+              <label class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 text-[11px] font-bold cursor-pointer text-center">
+                <span>📷 Tirar foto</span>
+                <input type="file" id="prod-image-camera-input" accept="image/*" capture="environment" class="hidden" onchange="onProductImageSelected(this)" />
+              </label>
               <button type="button" id="prod-image-remove-btn" onclick="removeProductImage()" class="hidden px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-[11px] font-bold">Remover foto</button>
             </div>
           </div>
@@ -11948,6 +11952,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         box.classList.toggle('hidden', !on);
         const inp = document.getElementById('prod-image-input');
         if (inp) inp.value = '';
+        const camInp = document.getElementById('prod-image-camera-input');
+        if (camInp) camInp.value = '';
         setProductImageStatus('');
         if (on) renderProductImageBox();
       }
