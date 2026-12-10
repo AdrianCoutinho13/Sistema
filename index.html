@@ -4201,10 +4201,21 @@ NOTIFY pgrst, 'reload schema';`;
         showToast(`${np} preço(s) aplicado(s)${ni ? `, ${ni} item(ns) novo(s) criado(s)` : ''}${skipped ? ` — ${skipped} loja(s) não couberam (máx. 6)` : ''}.`);
       }
 
+      function cotStatusBadge(st) {
+        const map = {
+          'Rascunho': 'bg-slate-500/20 text-slate-300 border-slate-500/40',
+          'Enviada': 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+          'Respondida parcialmente': 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          'Respondida': 'bg-violet-500/20 text-violet-300 border-violet-500/40',
+          'Fechada': 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+        };
+        const cls = map[st] || 'bg-slate-500/20 text-slate-300 border-slate-500/40';
+        return `<span class="inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-bold whitespace-nowrap ${cls}">${cotE(st)}</span>`;
+      }
       function cotRenderList() {
         const el = document.getElementById('cot-list'); if (!el) return; const L = cotList();
         const bt = 'px-2 py-1 rounded-lg border text-[11px] font-bold ';
-        el.innerHTML = L.length ? `<table class="w-full text-xs"><thead class="text-slate-400 text-left"><tr><th class="p-3">Nº</th><th class="p-3">Obra</th><th class="p-3">Itens</th><th class="p-3">Lojas</th><th class="p-3">Status</th><th class="p-3 text-right">Ações</th></tr></thead><tbody>` + L.map(q => `<tr class="border-t border-slate-800 text-slate-200 ${q.id === cotCurrentId ? 'bg-slate-800/50' : ''}"><td class="p-3 font-bold">${cotE(q.number)}</td><td class="p-3">${cotE(q.obra) || '<span class="text-slate-500">sem obra</span>'}</td><td class="p-3">${q.items.length}</td><td class="p-3">${q.suppliers.length}</td><td class="p-3">${cotE(q.status)}</td><td class="p-3 text-right whitespace-nowrap"><button onclick="cotOpen('${q.id}')" class="${bt}border-blue-500/40 text-blue-300">Abrir</button> <button onclick="cotDup('${q.id}')" class="${bt}border-slate-600 text-slate-300">Duplicar</button> <button onclick="cotDel('${q.id}')" class="${bt}border-rose-500/40 text-rose-300">Excluir</button></td></tr>`).join('') + '</tbody></table>' : '<p class="p-6 text-sm text-slate-400">Nenhuma cotação ainda. Clique em "+ Nova cotação" para começar.</p>';
+        el.innerHTML = L.length ? `<table class="w-full text-xs"><thead class="text-slate-400 text-left"><tr><th class="p-3">Nº</th><th class="p-3">Obra</th><th class="p-3">Itens</th><th class="p-3">Lojas</th><th class="p-3">Status</th><th class="p-3 text-right">Ações</th></tr></thead><tbody>` + L.map(q => `<tr class="border-t border-slate-800 text-slate-200 ${q.id === cotCurrentId ? 'bg-slate-800/50' : ''}"><td class="p-3 font-bold">${cotE(q.number)}</td><td class="p-3">${cotE(q.obra) || '<span class="text-slate-500">sem obra</span>'}</td><td class="p-3">${q.items.length}</td><td class="p-3">${q.suppliers.length}</td><td class="p-3">${cotStatusBadge(q.status)}</td><td class="p-3 text-right whitespace-nowrap"><button onclick="cotOpen('${q.id}')" class="${bt}border-blue-500/40 text-blue-300">Abrir</button> <button onclick="cotDup('${q.id}')" class="${bt}border-slate-600 text-slate-300">Duplicar</button> <button onclick="cotDel('${q.id}')" class="${bt}border-rose-500/40 text-rose-300">Excluir</button></td></tr>`).join('') + '</tbody></table>' : '<p class="p-6 text-sm text-slate-400">Nenhuma cotação ainda. Clique em "+ Nova cotação" para começar.</p>';
       }
 
       function cotRender() { cotRenderList(); const ed = document.getElementById('cot-editor'); if (!ed) return; const q = cotCur(); ed.classList.toggle('hidden', !q); if (q) cotRenderEditor(q); }
