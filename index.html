@@ -2672,9 +2672,12 @@
       </section>
 
       <section id="view-historico" class="view-section hidden space-y-6">
-        <div>
-          <h2 class="text-2xl font-extrabold tracking-tight text-white">Histórico de Atividades</h2>
-          <p class="text-xs text-slate-400">Quem fez o quê no sistema: vendas, exclusões, edições, devoluções, cadastros e acessos. Visível somente para o Master Admin.</p>
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold tracking-tight text-white">Histórico de Atividades</h2>
+            <p class="text-xs text-slate-400">Quem fez o quê no sistema: vendas, exclusões, edições, devoluções, cadastros e acessos. Visível somente para o Master Admin.</p>
+          </div>
+          <button type="button" id="audit-clear-btn" onclick="clearAuditLog()" class="hidden shrink-0 px-4 py-2 rounded-xl text-xs font-bold bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 transition">Limpar histórico</button>
         </div>
         <div class="erp-card p-5 space-y-4">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -3579,6 +3582,7 @@
           { id: 'ENT-001', type: 'Cliente', name: 'Consumidor Final', doc: '-', phone: '-' }
         ],
         auditLog: [],
+        auditClearedAt: '',
         returns: [],
         team: [],
         groomingServices: [
@@ -3625,6 +3629,7 @@
             { id: 'ENT-001', type: 'Cliente', name: 'Consumidor Final', doc: '-', phone: '-', pets: [] }
           ],
           auditLog: [],
+          auditClearedAt: '',
           returns: [],
           team: [],
           groomingServices: [
@@ -4988,6 +4993,7 @@ NOTIFY pgrst, 'reload schema';`;
             const remote = data.payload;
             const localHandledKeep = { ...(appState.catalogOrdersHandled || {}) };
             const localAuditKeep = Array.isArray(appState.auditLog) ? [...appState.auditLog] : [];
+            const localAuditClearedKeep = String(appState.auditClearedAt || '');
             const localDeletedGroupsKeep = Array.isArray(appState.deletedProductGroups) ? [...appState.deletedProductGroups] : [];
             const localReturnsKeep = Array.isArray(appState.returns) ? [...appState.returns] : [];
             appState = {
@@ -5003,7 +5009,9 @@ NOTIFY pgrst, 'reload schema';`;
               entities: Array.isArray(remote.entities) && remote.entities.length > 0 ? remote.entities : appState.entities
             };
             appState.catalogOrdersHandled = { ...(remote.catalogOrdersHandled || {}), ...localHandledKeep };
-            appState.auditLog = mergeRecordsById(remote.auditLog, localAuditKeep, 1000);
+            appState.auditClearedAt = [String(remote.auditClearedAt || ''), localAuditClearedKeep].sort().pop() || '';
+            appState.auditLog = mergeRecordsById(remote.auditLog, localAuditKeep, 1000)
+              .filter(e => !appState.auditClearedAt || String(e.ts || '') >= appState.auditClearedAt);
             appState.deletedProductGroups = [...new Set([...(Array.isArray(remote.deletedProductGroups) ? remote.deletedProductGroups : []), ...localDeletedGroupsKeep])];
             appState.productGroups = buildProductGroupList(appState.productGroups, appState.deletedProductGroups);
             appState.returns = mergeRecordsById(remote.returns, localReturnsKeep, 3000);
@@ -8301,6 +8309,25 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         } catch (e) { /* o histórico nunca pode travar uma venda */ }
       }
 
+      /* Limpa SOMENTE o Histórico de Atividades (log de "quem fez o quê").
+         Não toca em vendas, devoluções, estoque, caixa, clientes, equipe nem em qualquer outro dado.
+         Guarda a data da limpeza (auditClearedAt) para que registros antigos guardados em outro
+         aparelho/nuvem não "ressuscitem" na próxima sincronização. */
+      function clearAuditLog() {
+        if (!canManageSaasPlatform()) return;
+        const total = Array.isArray(appState.auditLog) ? appState.auditLog.length : 0;
+        if (!total) { showToast('O histórico já está vazio.'); return; }
+        const msg = `Limpar o Histórico de Atividades?\n\n` +
+          `• ${total} registro(s) serão apagados e não dá para recuperar.\n` +
+          `• Vendas, devoluções, estoque, caixa, clientes e equipe NÃO são afetados.\n\nDeseja continuar?`;
+        if (!confirm(msg)) return;
+        appState.auditClearedAt = new Date().toISOString();
+        appState.auditLog = [];
+        saveState();
+        renderAuditLog();
+        showToast('Histórico limpo. Vendas e demais dados foram preservados.');
+      }
+
       function auditBadgeClass(action) {
         const a = String(action || '').toLowerCase();
         if (a.includes('exclu')) return 'bg-red-500/15 text-red-400';
@@ -8318,6 +8345,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
           body.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-500">Acesso restrito ao Master Admin.</td></tr>';
           return;
         }
+        document.getElementById('audit-clear-btn')?.classList.toggle('hidden', !canManageSaasPlatform());
         const all = Array.isArray(appState.auditLog) ? appState.auditLog : [];
         const userSel = document.getElementById('audit-filter-user');
         const prevUser = userSel ? userSel.value : 'all';
@@ -11493,15 +11521,37 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!name || !city) return '';
         const f = (id, val) => id + String(val.length).padStart(2, '0') + val;
         const tx = String(txid || '***').replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***';
+        /* Mensagem do Pix (aparece para quem paga e, em muitos bancos, no extrato de quem recebe).
+           O campo 26 inteiro aceita no máximo 99 caracteres, então a mensagem só entra se couber. */
+        let pixMsg = '';
+        if (txid) {
+          const idTxt = String(txid).replace(/[^A-Za-z0-9 -]/g, '').trim();
+          const room = 99 - 18 - (4 + key.length) - 4;
+          if (('Pedido ' + idTxt).length <= room) pixMsg = 'Pedido ' + idTxt;
+          else if (idTxt.length >= 4 && idTxt.length <= room) pixMsg = idTxt;
+        }
         let payload = f('00', '01') + f('01', '11') +
-          f('26', f('00', 'br.gov.bcb.pix') + f('01', key)) +
+          f('26', f('00', 'br.gov.bcb.pix') + f('01', key) + (pixMsg ? f('02', pixMsg) : '')) +
           f('52', '0000') + f('53', '986') +
           (amount > 0 ? f('54', Number(amount).toFixed(2)) : '') +
           f('58', 'BR') + f('59', name) + f('60', city) + f('62', f('05', tx)) + '6304';
         return payload + pixCrc16(payload);
       }
 
-      function buildPixCardInto(el, total, txid) {
+      /* Código do pedido gerado já na tela de finalização: o Pix mostrado antes de enviar o pedido
+         leva o MESMO código que será gravado no pedido. */
+      let pubPendingOrderId = '';
+      function getPubPendingOrderId() {
+        if (!pubPendingOrderId) {
+          const d = new Date();
+          const p2 = (n) => String(n).padStart(2, '0');
+          const rnd = Array.from({ length: 3 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+          pubPendingOrderId = 'PED-' + String(d.getFullYear()).slice(-2) + p2(d.getMonth() + 1) + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + '-' + rnd;
+        }
+        return pubPendingOrderId;
+      }
+
+      function buildPixCardInto(el, total, txid, isPreview) {
         const cfg = getCatalogPayCfg();
         const code = buildPixPayload(cfg, total, txid);
         if (!el) return;
@@ -11518,8 +11568,10 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <div class="text-[10px] text-slate-400">Abra o app do seu banco e escaneie o QR Code, ou use o Pix Copia e Cola:</div>
             <textarea readonly rows="3" onclick="this.select()" class="erp-input w-full px-2.5 py-2 text-[10px] font-mono break-all">${escapeHtmlStr(code)}</textarea>
             <button type="button" onclick="copyPixCode(this)" data-code="${escapeHtmlStr(code)}" class="w-full py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">Copiar código Pix</button>
-            ${(txid && cfg.whatsapp) ? `<button type="button" onclick="sendPixPaidWhatsApp('${escapeHtmlStr(String(txid))}', ${Number(total) || 0})" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs transition">✅ Já paguei — enviar comprovante no WhatsApp</button>` : ''}
-            ${txid ? `<div class="text-[10px] text-slate-400">Pedido <strong class="text-slate-200">${escapeHtmlStr(String(txid))}</strong> — após pagar, guarde o comprovante.</div>` : ''}
+            ${(txid && cfg.whatsapp && !isPreview) ? `<button type="button" onclick="sendPixPaidWhatsApp('${escapeHtmlStr(String(txid))}', ${Number(total) || 0})" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs transition">✅ Já paguei — enviar comprovante no WhatsApp</button>` : ''}
+            ${txid ? (isPreview
+              ? `<div class="text-[10px] text-slate-400">Pedido <strong class="text-slate-200">${escapeHtmlStr(String(txid))}</strong> já vai identificado neste Pix. Depois de pagar, toque em <strong class="text-slate-200">Enviar pedido</strong>.</div>`
+              : `<div class="text-[10px] text-slate-400">Pedido <strong class="text-slate-200">${escapeHtmlStr(String(txid))}</strong> — após pagar, guarde o comprovante.</div>`) : ''}
             <div class="text-[10px] text-slate-500">Recebedor: ${escapeHtmlStr(cfg.pixName)}</div>
           </div>`;
       }
@@ -11532,7 +11584,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const cfg = getCatalogPayCfg();
         if (pay !== 'Pix' || !cfg.pixKey || T.total <= 0) { box.classList.add('hidden'); box.innerHTML = ''; return; }
         box.classList.remove('hidden');
-        buildPixCardInto(box, T.total);
+        buildPixCardInto(box, T.total, getPubPendingOrderId(), true);
         if (!box.innerHTML.trim()) box.classList.add('hidden');
       }
 
@@ -12237,9 +12289,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (_T0.freight > 0 || _T0.mode === 'entrega') {
           if (_T0.freight > 0) notes = (notes ? notes + '\n' : '') + `Frete: ${formatBRL(_T0.freight)} | Total a pagar (itens + frete): ${formatBRL(_T0.total)}`;
         }
-        const _dNow = new Date();
-        const _p2 = (n) => String(n).padStart(2, '0');
-        const orderId = 'PED-' + String(_dNow.getFullYear()).slice(-2) + _p2(_dNow.getMonth() + 1) + _p2(_dNow.getDate()) + '-' + _p2(_dNow.getHours()) + _p2(_dNow.getMinutes()) + _p2(_dNow.getSeconds());
+        const orderId = getPubPendingOrderId();
         const storeId = getActiveStoreId();
 
         const btn = document.getElementById('pub-cat-submit-btn');
@@ -12292,6 +12342,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
               });
               if (!rpcErr && ordRes && ordRes.ok) {
                 sentToCloud = true;
+              } else if (rpcErr && /PEDIDO_DUPLICADO/.test(String(rpcErr.message || ''))) {
+                sentToCloud = true;
               } else {
                 lastCloudError = (rpcErr && rpcErr.message) || '';
               }
@@ -12318,6 +12370,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
           const _freightPaid = getPublicCartTotals();
           const _payNow = payment;
+          pubPendingOrderId = '';
           publicCatalogCart = [];
           renderPublicCatalogGrid();
           renderPublicCatalogCart();
@@ -13470,6 +13523,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         publishPlatformNotice,
         removePlatformNotice,
         renderAuditLog,
+        clearAuditLog,
         onPDVSearchKeydown,
         openReturnModal,
         closeReturnModal,
