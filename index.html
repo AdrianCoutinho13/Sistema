@@ -4572,7 +4572,8 @@ NOTIFY pgrst, 'reload schema';`;
         const txt = document.getElementById('header-db-text');
         const badge = document.getElementById('db-badge-status');
         if (dot) dot.className = `inline-flex rounded-full h-2 w-2 ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`;
-        if (txt) txt.textContent = connected ? 'Nuvem Blindada' : 'Modo Local';
+        const pend = (typeof hasPendingSync === 'function') && hasPendingSync();
+        if (txt) txt.textContent = connected ? (pend ? 'Enviando...' : 'Nuvem Blindada') : (pend ? 'Offline • salvo no aparelho' : 'Modo Local');
         if (badge) badge.textContent = connected ? 'RLS & Bcrypt Ativos' : 'Sincronização Local';
       }
 
@@ -4652,27 +4653,68 @@ NOTIFY pgrst, 'reload schema';`;
             localStorage.setItem(getScopedBrandKey(), JSON.stringify(appState.store));
           }
         } catch (e) {}
+        if (currentUser && sbToken() && !isPublicCatalogViewActive) { localChangeSeq++; setPendingSync(true); }
         pushStateToSupabase(false, silentCloud);
       }
 
+      /* ===== Contingência offline: nenhuma venda se perde se a internet cair =====
+         Toda alteração fica salva no aparelho e marcada como "pendente" até a nuvem confirmar.
+         Enquanto houver pendência, o sistema NUNCA baixa dados da nuvem por cima (isso apagaria vendas offline).
+         Quando a internet volta (ou a cada 20s), ele reenvia sozinho. */
+      let localChangeSeq = 0;
+      let syncFlushing = false;
+      let syncWasFailing = false;
+      let syncLastWarnAt = 0;
+      function pendingSyncKey() { return getScopedStorageKey() + '_pending_sync'; }
+      function hasPendingSync() { try { return localStorage.getItem(pendingSyncKey()) === '1'; } catch (e) { return false; } }
+      function setPendingSync(v) {
+        try { if (v) localStorage.setItem(pendingSyncKey(), '1'); else localStorage.removeItem(pendingSyncKey()); } catch (e) {}
+      }
+
       let cloudPushInFlight = 0;
-      async function pushStateToSupabase(notify = false) {
+      async function pushStateToSupabase(notify = false) { return pushStateCore(notify, false); }
+      async function pushStateCore(notify, force) {
         if (!supabaseClient || securityViolated || !sbToken()) return;
         const storeId = getActiveStoreId();
-        if (!cloudSyncHydrated && !notify) return;
+        if (!cloudSyncHydrated && !notify && !force) return;
+        const seqAtStart = localChangeSeq;
         cloudPushInFlight++;
         try {
           const { error } = await sbRpc('erp_state_set', { p_token: sbToken(), p_payload: appState, p_store_id: storeId });
           if (error) throw error;
+          if (seqAtStart === localChangeSeq) setPendingSync(false);
           updateDbStatusUI(true);
+          if (syncWasFailing) {
+            syncWasFailing = false;
+            if (!hasPendingSync()) showToast('✅ Conexão restabelecida: tudo foi enviado para a nuvem.');
+          }
           if (notify) showToast(`Dados da loja (${storeId}) salvos na nuvem!`);
         } catch (err) {
           updateDbStatusUI(false);
+          if (hasPendingSync()) {
+            syncWasFailing = true;
+            if (Date.now() - syncLastWarnAt > 60000) {
+              syncLastWarnAt = Date.now();
+              showToast('Sem conexão com a nuvem: pode continuar vendendo. Tudo fica salvo neste aparelho e será enviado quando a internet voltar. Não limpe os dados do navegador.', true);
+            }
+          }
           if (notify) showToast('Aviso RLS: ' + err.message, true);
         } finally {
           cloudPushInFlight = Math.max(0, cloudPushInFlight - 1);
         }
       }
+
+      /* Tenta enviar o que ficou pendente. Retorna true se não sobrou nada pendente. */
+      async function flushPendingSync() {
+        if (!hasPendingSync()) return true;
+        if (syncFlushing || !supabaseClient || !sbToken() || securityViolated || isPublicCatalogViewActive) return !hasPendingSync();
+        syncFlushing = true;
+        try { await pushStateCore(false, true); } finally { syncFlushing = false; }
+        return !hasPendingSync();
+      }
+      window.addEventListener('online', () => { try { flushPendingSync(); } catch (e) {} });
+      window.addEventListener('offline', () => { try { updateDbStatusUI(false); } catch (e) {} });
+      setInterval(() => { try { if (currentUser && hasPendingSync()) flushPendingSync(); } catch (e) {} }, 20000);
 
       async function pingSupabaseNow() {
         await pullStateFromSupabase(true);
@@ -4915,6 +4957,17 @@ NOTIFY pgrst, 'reload schema';`;
           return;
         }
         if (!sbToken()) return;
+        if (hasPendingSync()) {
+          const flushed = await flushPendingSync();
+          if (!flushed) {
+            /* Há vendas/alterações só neste aparelho: não baixa nada da nuvem por cima. */
+            cloudSyncHydrated = true;
+            try { refreshAllUI(); } catch (eUi) {}
+            updateDbStatusUI(false);
+            if (notify) showToast('Há alterações deste aparelho ainda não enviadas. Mantive os dados daqui e vou enviar assim que a internet voltar.', true);
+            return;
+          }
+        }
         const storeId = getActiveStoreId();
         try {
           const { data: stRows, error } = await sbRpc('erp_state_get', { p_token: sbToken(), p_store_id: storeId });
