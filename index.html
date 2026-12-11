@@ -2507,6 +2507,27 @@
             <input type="time" id="ags-slot-time" required class="erp-input sm:col-span-2 px-2 py-2 text-xs" />
             <input type="number" min="1" value="1" id="ags-slot-capacity" title="Quantas pessoas podem marcar neste mesmo horário" placeholder="Vagas" class="erp-input sm:col-span-2 px-2 py-2 text-xs" />
             <button type="submit" class="btn-accent sm:col-span-1 px-3 py-2 text-xs font-bold">+</button>
+            <div id="ags-slot-image-box" class="sm:col-span-12 p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-400">📷 Foto do agendamento (opcional)</span>
+                <span id="ags-slot-image-status" class="text-[10px] text-slate-400 text-right"></span>
+              </div>
+              <div class="flex items-center gap-3">
+                <div id="ags-slot-image-preview" class="w-28 h-20 rounded-lg overflow-hidden bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0"></div>
+                <div class="flex flex-col gap-1.5">
+                  <label class="btn-accent px-3 py-1.5 text-[11px] font-bold cursor-pointer text-center">
+                    <span id="ags-slot-image-pick-label">Escolher foto</span>
+                    <input type="file" id="ags-slot-image-input" accept="image/*" class="hidden" onchange="onSlotImageSelected(this)" />
+                  </label>
+                  <label class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 text-[11px] font-bold cursor-pointer text-center">
+                    <span>📷 Tirar foto</span>
+                    <input type="file" id="ags-slot-image-camera-input" accept="image/*" capture="environment" class="hidden" onchange="onSlotImageSelected(this)" />
+                  </label>
+                  <button type="button" id="ags-slot-image-remove-btn" onclick="removeSlotImage()" class="hidden px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 text-[11px] font-bold">Remover foto</button>
+                </div>
+              </div>
+              <p id="ags-slot-image-hint" class="text-[10px] text-slate-500">A foto fica guardada para os próximos horários que você adicionar. Para trocar, escolha outra ou remova.</p>
+            </div>
           </form>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse text-xs">
@@ -13231,8 +13252,64 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           active.map(s => `<option value="${escapeHtmlStr(s.id)}">${escapeHtmlStr(s.name)} — ${formatBRL(s.price)}</option>`).join('');
       }
 
-      function addScheduleSlotProduct(e) {
+      /* ---- Foto do agendamento (reaproveita a compressão/envio das fotos do catálogo) ---- */
+      let slotImageDraft = null;      /* foto escolhida, ainda não enviada */
+      let slotImageUploadedUrl = '';  /* foto já enviada: reaproveitada nos próximos horários */
+      let slotImageSubmitting = false;
+
+      function setSlotImageStatus(t) { const el = document.getElementById('ags-slot-image-status'); if (el) el.textContent = t || ''; }
+
+      function renderSlotImageBox() {
+        const box = document.getElementById('ags-slot-image-box');
+        if (!box) return;
+        const on = isPhotoCatalogActive();
+        const preview = document.getElementById('ags-slot-image-preview');
+        const removeBtn = document.getElementById('ags-slot-image-remove-btn');
+        const pickLabel = document.getElementById('ags-slot-image-pick-label');
+        const hint = document.getElementById('ags-slot-image-hint');
+        box.querySelectorAll('input,button,label').forEach(el => { if (el !== hint) el.classList.toggle('opacity-40', !on); });
+        box.querySelectorAll('input').forEach(i => { i.disabled = !on; });
+        if (hint) hint.textContent = on
+          ? 'A foto fica guardada para os próximos horários que você adicionar. Para trocar, escolha outra ou remova.'
+          : 'Para usar fotos, ative a função "Fotos no Catálogo Online" para esta loja (a mesma usada na foto dos produtos).';
+        const shown = slotImageDraft ? slotImageDraft.previewUrl : getSafeProductImageUrl(slotImageUploadedUrl);
+        if (preview) preview.innerHTML = shown
+          ? `<img src="${escapeHtmlStr(shown)}" alt="Foto do agendamento" class="w-full h-full object-cover" />`
+          : FOOD_PLACEHOLDER_SVG;
+        if (removeBtn) removeBtn.classList.toggle('hidden', !shown);
+        if (pickLabel) pickLabel.textContent = shown ? 'Trocar foto' : 'Escolher foto';
+      }
+
+      async function onSlotImageSelected(input) {
+        const file = input && input.files && input.files[0];
+        if (!file) return;
+        setSlotImageStatus('Otimizando imagem...');
+        try {
+          const out = await compressImageForCatalog(file);
+          if (slotImageDraft && slotImageDraft.previewUrl) { try { URL.revokeObjectURL(slotImageDraft.previewUrl); } catch (e) {} }
+          slotImageDraft = { ...out, previewUrl: URL.createObjectURL(out.blob) };
+          slotImageUploadedUrl = '';
+          setSlotImageStatus(`${Math.round(out.blob.size / 1024)} KB • ${out.width}×${out.height}px`);
+        } catch (err) {
+          showToast(err.message || 'Falha ao processar a imagem.', true);
+          setSlotImageStatus('');
+        } finally {
+          if (input) input.value = '';
+          renderSlotImageBox();
+        }
+      }
+
+      function removeSlotImage() {
+        if (slotImageDraft && slotImageDraft.previewUrl) { try { URL.revokeObjectURL(slotImageDraft.previewUrl); } catch (e) {} }
+        slotImageDraft = null;
+        slotImageUploadedUrl = '';
+        setSlotImageStatus('');
+        renderSlotImageBox();
+      }
+
+      async function addScheduleSlotProduct(e) {
         e.preventDefault();
+        if (slotImageSubmitting) return;
         const serviceId = document.getElementById('ags-slot-service').value;
         const service = (appState.scheduleServices || []).find(s => s.id === serviceId);
         if (!service) return showToast('Selecione um serviço.', true);
@@ -13241,9 +13318,28 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!date || !time) return showToast('Informe a data e o horário.', true);
         const capacity = Math.max(1, parseInt(document.getElementById('ags-slot-capacity').value, 10) || 1);
 
+        const slotId = 'SLOT-' + Date.now().toString().slice(-7);
+        let imageUrl = getSafeProductImageUrl(slotImageUploadedUrl);
+        if (slotImageDraft) {
+          slotImageSubmitting = true;
+          setSlotImageStatus('Enviando foto...');
+          try {
+            imageUrl = await uploadProductImage(getActiveStoreId(), slotId, slotImageDraft);
+            slotImageUploadedUrl = imageUrl;
+            if (slotImageDraft.previewUrl) { try { URL.revokeObjectURL(slotImageDraft.previewUrl); } catch (e2) {} }
+            slotImageDraft = null;
+            setSlotImageStatus('Foto enviada ✓');
+          } catch (err) {
+            slotImageSubmitting = false;
+            setSlotImageStatus('');
+            return showToast(describeProductImageError(err), true);
+          }
+          slotImageSubmitting = false;
+        }
+
         if (!Array.isArray(appState.products)) appState.products = [];
         appState.products.push({
-          id: 'SLOT-' + Date.now().toString().slice(-7),
+          id: slotId,
           sku: 'AGD-' + Date.now().toString().slice(-7),
           name: `${service.name} — ${formatDateBR(date)} às ${time}`,
           group: 'Agendamento Online',
@@ -13254,7 +13350,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           slotDate: date,
           slotTime: time,
           slotService: service.name,
-          slotServiceId: service.id
+          slotServiceId: service.id,
+          ...(imageUrl ? { imageUrl } : {})
         });
         logAudit('Horário disponibilizado no Catálogo Online', `${service.name} • ${formatDateBR(date)} ${time} • ${capacity} vaga(s)`);
         saveState();
@@ -13262,11 +13359,13 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         document.getElementById('ags-slot-date').value = '';
         document.getElementById('ags-slot-time').value = '';
         document.getElementById('ags-slot-capacity').value = '1';
+        renderSlotImageBox();
         showToast('Horário disponibilizado no Catálogo Online!');
       }
 
       function renderScheduleSlotsTable() {
         renderScheduleSlotServiceOptions();
+        renderSlotImageBox();
         const tbody = document.getElementById('schedule-slots-table-body');
         if (!tbody) return;
         const slots = (appState.products || []).filter(p => p.isScheduleSlot)
@@ -13276,7 +13375,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           : slots.map(p => `
           <tr class="hover:bg-slate-800/40">
             <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escapeHtmlStr(formatDateBR(p.slotDate))} ${escapeHtmlStr(p.slotTime)}</td>
-            <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(p.slotService || '-')}</td>
+            <td class="py-2 px-3 font-semibold text-white"><div class="flex items-center gap-2">${getSafeProductImageUrl(p.imageUrl) ? `<img src="${escapeHtmlStr(getSafeProductImageUrl(p.imageUrl))}" alt="" class="w-9 h-9 rounded-md object-cover border border-slate-700" />` : ''}<span>${escapeHtmlStr(p.slotService || '-')}</span></div></td>
             <td class="py-2 px-3 text-right tabular-nums ${Number(p.stock) <= 0 ? 'text-red-400' : 'text-emerald-400'} font-bold">${Number(p.stock || 0)}</td>
             <td class="py-2 px-3 text-right"><button onclick="deleteScheduleSlotProduct('${escapeHtmlStr(p.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold">Remover</button></td>
           </tr>`).join('');
@@ -13284,8 +13383,10 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
       function deleteScheduleSlotProduct(id) {
         if (!confirm('Remover este horário da lista de disponíveis? Se alguém já pediu esse horário, o pedido continua existindo normalmente em "Pedidos do Catálogo Online".')) return;
+        const removedSlot = appState.products.find(p => p.id === id);
         appState.products = appState.products.filter(p => p.id !== id);
         saveState();
+        if (removedSlot && removedSlot.imageUrl) deleteStoredProductImage(removedSlot.imageUrl);
         renderScheduleSlotsTable();
         showToast('Horário removido do Catálogo Online.');
       }
@@ -13306,6 +13407,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">` +
           slots.map(p => `
             <button type="button" onclick="chooseScheduleSlot('${escapeHtmlStr(p.id)}')" class="px-3 py-2.5 rounded-xl border text-left text-xs font-bold transition ${publicCatalogCart.some(c => c.productId === p.id) ? 'bg-sky-500/25 border-sky-400 text-sky-200' : 'bg-slate-800/60 border-slate-700 text-slate-200 hover:border-sky-500/40'}">
+              ${getSafeProductImageUrl(p.imageUrl) ? `<div class="w-full aspect-[4/3] rounded-lg overflow-hidden bg-slate-900 mb-2"><img src="${escapeHtmlStr(getSafeProductImageUrl(p.imageUrl))}" alt="${escapeHtmlStr(p.slotService || p.name || '')}" loading="lazy" class="w-full h-full object-cover" onerror="this.parentNode.remove()" /></div>` : ''}
               ${p.slotDate
                 ? `<div>${escapeHtmlStr(formatDateBR(p.slotDate))}</div><div class="text-[11px] opacity-80">${escapeHtmlStr(p.slotTime || '')} — ${escapeHtmlStr(p.slotService || '')}</div>`
                 : `<div>${escapeHtmlStr(p.name || 'Horário')}</div>`}
