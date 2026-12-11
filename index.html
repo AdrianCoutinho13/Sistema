@@ -3470,7 +3470,11 @@
       let userManuallySelectedGroup = false;
       let saasTenantsCache = [];
 
-      const DEFAULT_PRODUCT_GROUPS = [
+      /* Só o grupo neutro vem de fábrica. Cada loja cria as suas próprias categorias. */
+      const DEFAULT_PRODUCT_GROUPS = ['Geral'];
+
+      /* Grupos de exemplo antigos (Pet Shop / Elétrica etc.) — removidos automaticamente se não tiverem produtos. */
+      const LEGACY_TEMPLATE_GROUPS = [
         'Pet Shop • Rações & Alimentação',
         'Pet Shop • Petiscos & Ossinhos',
         'Pet Shop • Higiene, Banho & Areia',
@@ -3485,6 +3489,28 @@
         'Materiais de Construção',
         'Geral'
       ];
+
+      function pruneLegacyTemplateGroups() {
+        try {
+          if (!Array.isArray(appState.productGroups)) return;
+          const used = new Set((appState.products || []).map(p => String(p.group || 'Geral').toLowerCase()));
+          const legacy = new Set(LEGACY_TEMPLATE_GROUPS.map(g => g.toLowerCase()));
+          const removed = [];
+          appState.productGroups = appState.productGroups.filter(g => {
+            const k = String(g).toLowerCase();
+            if (legacy.has(k) && !used.has(k)) { removed.push(g); return false; }
+            return true;
+          });
+          if (!appState.productGroups.some(g => String(g).toLowerCase() === 'geral')) appState.productGroups.push('Geral');
+          if (removed.length) {
+            const del = Array.isArray(appState.deletedProductGroups) ? appState.deletedProductGroups : [];
+            const delKeys = new Set(del.map(g => String(g).toLowerCase()));
+            removed.forEach(g => { if (!delKeys.has(String(g).toLowerCase())) del.push(g); });
+            appState.deletedProductGroups = del;
+            if (typeof saveState === 'function' && currentUser) { try { saveState(); } catch (e) {} }
+          }
+        } catch (e) {}
+      }
 
       /* Junta os grupos padrão com os do sistema, sem trazer de volta os que você excluiu */
       function buildProductGroupList(stored, deleted) {
@@ -6928,6 +6954,7 @@ NOTIFY pgrst, 'reload schema';`;
 
       /* ==================== ESTOQUE & LEITOR DE CÓDIGO DE BARRAS ==================== */
       function populateProductGroupsSelect(selectedGroupValue = '') {
+        pruneLegacyTemplateGroups();
         const sel = document.getElementById('prod-group');
         if (!sel) return;
         if (selectedGroupValue && (appState.deletedProductGroups || []).some(g => String(g).toLowerCase() === String(selectedGroupValue).toLowerCase())) {
@@ -6949,12 +6976,12 @@ NOTIFY pgrst, 'reload schema';`;
         }
       }
 
+      /* Sugestões do cadastro: só mostra produtos que a PRÓPRIA loja já cadastrou (nada de lista pronta de Pet Shop/Elétrica). */
       function populatePetShopDatalist() {
         const dl = document.getElementById('petshop-product-suggestions');
         if (!dl) return;
-        const entries = Object.entries(GLOBAL_BARCODE_DATABASE);
-        dl.innerHTML = entries.map(([ean, item]) =>
-          `<option value="${escapeHtmlStr(item.name)}">EAN: ${escapeHtmlStr(ean)} • ${escapeHtmlStr(item.group)} (${formatBRL(item.price)})</option>`
+        dl.innerHTML = (appState.products || []).map(p =>
+          `<option value="${escapeHtmlStr(p.name)}">${escapeHtmlStr((p.sku ? 'EAN: ' + p.sku + ' • ' : '') + (p.group || 'Geral') + ' (' + formatBRL(p.price) + ')')}</option>`
         ).join('');
       }
 
@@ -6965,6 +6992,7 @@ NOTIFY pgrst, 'reload schema';`;
       }
 
       function openGroupsManager() {
+        pruneLegacyTemplateGroups();
         closeGroupsManager();
         const wrap = document.createElement('div');
         wrap.id = 'groups-modal';
@@ -7112,7 +7140,7 @@ NOTIFY pgrst, 'reload schema';`;
         const q = String(nameVal || '').trim().toLowerCase();
         if (!q) return;
 
-        const exactMatch = Object.entries(GLOBAL_BARCODE_DATABASE).find(([, item]) => item.name.toLowerCase() === q);
+        const exactMatch = null; /* sem lista pronta de produtos de exemplo */
         if (exactMatch) {
           const [ean, item] = exactMatch;
           const skuInp = document.getElementById('prod-sku');
@@ -7146,7 +7174,7 @@ NOTIFY pgrst, 'reload schema';`;
           inferredGroup = 'Elétrica & Automação';
         }
 
-        if (inferredGroup) {
+        if (inferredGroup && (appState.productGroups || []).includes(inferredGroup)) {
           populateProductGroupsSelect(inferredGroup);
         }
       }
@@ -13138,6 +13166,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         document.getElementById('stk-import-step2').classList.add('hidden');
         document.getElementById('stk-import-status').textContent = '';
         document.getElementById('stk-import-status').className = 'text-xs text-slate-400';
+        pruneLegacyTemplateGroups();
         const dl = document.getElementById('stk-groups-list');
         if (dl) dl.innerHTML = (appState.productGroups || []).map(g => `<option value="${escapeHtmlStr(g)}"></option>`).join('');
         openModal('modal-import-produtos');
