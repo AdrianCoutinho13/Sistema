@@ -649,18 +649,16 @@
 
     <div class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div class="lg:col-span-8 space-y-4">
-        <div id="pub-cat-schedule-slots" class="hidden erp-card p-4 space-y-3 border border-sky-500/30"></div>
-
         <div class="erp-card p-4 space-y-3">
           <div class="flex flex-col sm:flex-row gap-2.5">
             <div class="flex-1 flex gap-2">
-              <input type="text" id="pub-cat-search" oninput="renderPublicCatalogGrid()" placeholder="Buscar produto por nome, código de barras EAN ou categoria..." class="erp-input flex-1 px-3.5 py-2.5 text-xs sm:text-sm" />
+              <input type="text" id="pub-cat-search" autocomplete="off" oninput="renderPublicCatalogGrid()" placeholder="Buscar produto por nome, código de barras EAN ou categoria..." class="erp-input flex-1 px-3.5 py-2.5 text-xs sm:text-sm" />
               <button type="button" onclick="togglePublicCatalogScanner()" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-400 text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2v16H3V4zm4 0h1v16H7V4zm3 0h2v16h-2V4zm4 0h1v16h-1V4zm3 0h2v16h-2V4z"/></svg>
                 <span>Ler Código</span>
               </button>
             </div>
-            <select id="pub-cat-group-filter" onchange="renderPublicCatalogGrid()" class="erp-input px-3 py-2.5 text-xs font-semibold sm:w-52">
+            <select id="pub-cat-group-filter" autocomplete="off" onchange="renderPublicCatalogGrid()" class="erp-input px-3 py-2.5 text-xs font-semibold sm:w-52">
               <option value="all">Todas as Categorias</option>
             </select>
           </div>
@@ -1314,21 +1312,6 @@
             <button onclick="navigateTo('entidades')" data-nav="entidades" data-module="entidades" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
               <span>Clientes & Fornecedores</span>
-            </button>
-
-            <button onclick="navigateTo('agendamentos')" data-nav="agendamentos" data-module="agendamentos" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              <span>Agendamento de Serviços</span>
-            </button>
-
-            <button onclick="navigateTo('entregas')" data-nav="entregas" data-module="entregas" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7h11v8H3V7zm11 3h4l3 3v2h-7v-5zM6 18a2 2 0 100-4 2 2 0 000 4zm12 0a2 2 0 100-4 2 2 0 000 4z"/></svg>
-              <span>Delivery / Entrega</span>
-            </button>
-
-            <button onclick="navigateTo('validade')" data-nav="validade" data-module="validade" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              <span>Controle de Validade</span>
             </button>
 
             <button onclick="navigateTo('saas_lojas')" data-nav="saas_lojas" data-master-only="true" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
@@ -2444,229 +2427,6 @@
                 </tr>
               </thead>
               <tbody id="entities-table-body" class="divide-y divide-slate-800/70"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW NOVA: AGENDAMENTO DE SERVIÇOS ==================== -->
-      <section id="view-agendamentos" class="view-section hidden space-y-6">
-        <div>
-          <h2 class="text-xl font-extrabold tracking-tight text-white">Agendamento de Serviços</h2>
-          <p class="text-xs text-slate-400">Cadastre os serviços da sua loja (salão, oficina, clínica, estúdio...) e organize a agenda de atendimentos por data e horário.</p>
-        </div>
-
-        <div class="erp-card p-5 space-y-3">
-          <h3 class="text-sm font-extrabold text-white">Catálogo de Serviços</h3>
-          <form onsubmit="addScheduleService(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input type="hidden" id="ags-srv-edit-id" value="" />
-            <input type="text" id="ags-srv-name" required placeholder="Nome do serviço *" class="erp-input sm:col-span-5 px-3 py-2 text-xs" />
-            <input type="number" step="0.01" min="0" id="ags-srv-price" placeholder="Preço R$" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <input type="number" min="0" id="ags-srv-duration" placeholder="Duração (min)" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <input type="text" id="ags-srv-professional" placeholder="Profissional padrão (opcional)" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <button type="submit" id="ags-srv-submit-btn" class="btn-accent sm:col-span-1 px-3 py-2 text-xs font-bold">+</button>
-            <button type="button" id="ags-srv-cancel-edit" onclick="cancelScheduleServiceEdit()" class="hidden sm:col-span-12 justify-self-end px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300">Cancelar edição</button>
-          </form>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
-                  <th class="py-2 px-3">Serviço</th>
-                  <th class="py-2 px-3 text-right">Preço</th>
-                  <th class="py-2 px-3 text-right">Duração</th>
-                  <th class="py-2 px-3 text-center">Ativo</th>
-                  <th class="py-2 px-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="schedule-services-table-body" class="divide-y divide-slate-800/70"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="erp-card p-5 space-y-3 border border-sky-500/30">
-          <h3 class="text-sm font-extrabold text-white">Novo Agendamento</h3>
-          <form onsubmit="addAppointment(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input type="text" id="ags-apt-client" required placeholder="Nome do cliente *" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
-            <input type="text" id="ags-apt-phone" placeholder="Telefone / WhatsApp" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <select id="ags-apt-service" required class="erp-input sm:col-span-3 px-3 py-2 text-xs"></select>
-            <input type="text" id="ags-apt-professional" placeholder="Profissional" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <input type="date" id="ags-apt-date" required class="erp-input sm:col-span-1 px-2 py-2 text-xs" />
-            <input type="time" id="ags-apt-time" required class="erp-input sm:col-span-1 px-2 py-2 text-xs" />
-            <input type="text" id="ags-apt-notes" placeholder="Observações" class="erp-input sm:col-span-10 px-3 py-2 text-xs" />
-            <button type="submit" class="btn-accent sm:col-span-2 px-4 py-2 text-xs font-bold">Agendar</button>
-            <p class="sm:col-span-12 text-[11px] text-slate-500 -mt-1">Ao marcar o agendamento como <strong class="text-emerald-400">Concluído</strong>, uma venda é lançada automaticamente no Caixa e no Relatório de Vendas com o valor do serviço.</p>
-          </form>
-        </div>
-
-        <div class="erp-card p-5 space-y-3 border border-emerald-500/30">
-          <h3 class="text-sm font-extrabold text-white">📅 Disponibilizar Horário no Catálogo Online</h3>
-          <p class="text-[11px] text-slate-500 -mt-1">O cliente escolhe um desses horários direto no link do Catálogo Online e envia o pedido sozinho, sem precisar te chamar no WhatsApp primeiro.</p>
-          <form onsubmit="addScheduleSlotProduct(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <select id="ags-slot-service" required class="erp-input sm:col-span-4 px-3 py-2 text-xs"></select>
-            <input type="date" id="ags-slot-date" required class="erp-input sm:col-span-3 px-2 py-2 text-xs" />
-            <input type="time" id="ags-slot-time" required class="erp-input sm:col-span-2 px-2 py-2 text-xs" />
-            <input type="number" min="1" value="1" id="ags-slot-capacity" title="Quantas pessoas podem marcar neste mesmo horário" placeholder="Vagas" class="erp-input sm:col-span-2 px-2 py-2 text-xs" />
-            <button type="submit" class="btn-accent sm:col-span-1 px-3 py-2 text-xs font-bold">+</button>
-          </form>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
-                  <th class="py-2 px-3">Data / Hora</th>
-                  <th class="py-2 px-3">Serviço</th>
-                  <th class="py-2 px-3 text-right">Vagas Restantes</th>
-                  <th class="py-2 px-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="schedule-slots-table-body" class="divide-y divide-slate-800/70"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="erp-card overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-white">Agenda de Atendimentos</h3>
-            <div class="flex items-center gap-2">
-              <input type="date" id="ags-apt-filter-date" onchange="renderAppointmentsTable()" class="erp-input px-2 py-1.5 text-xs" />
-              <button type="button" onclick="document.getElementById('ags-apt-filter-date').value='';renderAppointmentsTable()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-300">Ver todos</button>
-            </div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
-                  <th class="py-2 px-3">Data / Hora</th>
-                  <th class="py-2 px-3">Cliente</th>
-                  <th class="py-2 px-3">Serviço</th>
-                  <th class="py-2 px-3">Profissional</th>
-                  <th class="py-2 px-3 text-right">Valor</th>
-                  <th class="py-2 px-3 text-center">Status</th>
-                  <th class="py-2 px-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="appointments-table-body" class="divide-y divide-slate-800/70"></tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW NOVA: DELIVERY / ENTREGA ==================== -->
-      <section id="view-entregas" class="view-section hidden space-y-6">
-        <div>
-          <h2 class="text-xl font-extrabold tracking-tight text-white">Delivery / Entrega</h2>
-          <p class="text-xs text-slate-400">Controle os pedidos para entrega, acompanhe o status, imprima o comprovante e use a Tela do Entregador para marcar as entregas concluídas.</p>
-        </div>
-
-        <div class="erp-card p-5 space-y-3 border border-amber-500/30">
-          <h3 class="text-sm font-extrabold text-white">Novo Pedido para Entrega</h3>
-          <form onsubmit="addDeliveryOrder(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input type="text" id="dlv-customer" required placeholder="Nome do cliente *" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
-            <input type="text" id="dlv-phone" placeholder="Telefone / WhatsApp" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <input type="text" id="dlv-address" required placeholder="Endereço completo (rua, número, bairro) *" class="erp-input sm:col-span-7 px-3 py-2 text-xs" />
-            <textarea id="dlv-items" required placeholder="Itens do pedido (um por linha) *" rows="2" class="erp-input sm:col-span-6 px-3 py-2 text-xs"></textarea>
-            <input type="number" step="0.01" min="0" id="dlv-total" required placeholder="Valor dos itens R$ *" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <input type="number" step="0.01" min="0" id="dlv-fee" placeholder="Taxa de entrega R$" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <select id="dlv-payment" class="erp-input sm:col-span-2 px-3 py-2 text-xs">
-              <option value="Pix">Pix</option>
-              <option value="Cartão de Crédito">Cartão de Crédito</option>
-              <option value="Cartão de Débito">Cartão de Débito</option>
-              <option value="Dinheiro">Dinheiro</option>
-              <option value="A prazo">A prazo</option>
-            </select>
-            <input type="text" id="dlv-notes" placeholder="Observações (ponto de referência, troco...)" class="erp-input sm:col-span-10 px-3 py-2 text-xs" />
-            <button type="submit" class="btn-accent sm:col-span-2 px-4 py-2 text-xs font-bold">Criar Pedido</button>
-            <p class="sm:col-span-12 text-[11px] text-slate-500 -mt-1">Ao marcar o pedido como <strong class="text-emerald-400">Entregue</strong>, uma venda é lançada automaticamente no Caixa e no Relatório de Vendas (itens + taxa de entrega).</p>
-          </form>
-        </div>
-
-        <div class="erp-card overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-800">
-            <h3 class="text-sm font-bold text-white">Pedidos</h3>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
-                  <th class="py-2 px-3">Cliente</th>
-                  <th class="py-2 px-3">Endereço</th>
-                  <th class="py-2 px-3">Entregador</th>
-                  <th class="py-2 px-3 text-right">Total</th>
-                  <th class="py-2 px-3 text-center">Status</th>
-                  <th class="py-2 px-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="delivery-orders-table-body" class="divide-y divide-slate-800/70"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="erp-card p-5 space-y-3 border border-sky-500/30">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-sm font-extrabold text-white">📦 Tela do Entregador</h3>
-            <input type="text" id="dlv-courier-filter" placeholder="Filtrar por nome do entregador..." oninput="renderCourierScreen()" class="erp-input px-3 py-2 text-xs max-w-[220px]" />
-          </div>
-          <p class="text-[11px] text-slate-500">Mostra só os pedidos que já saíram para entrega. Pode deixar essa tela aberta no celular de quem está entregando.</p>
-          <div id="courier-screen-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
-        </div>
-      </section>
-
-      <!-- ==================== VIEW NOVA: CONTROLE DE VALIDADE DE PRODUTOS ==================== -->
-      <section id="view-validade" class="view-section hidden space-y-6">
-        <div>
-          <h2 class="text-xl font-extrabold tracking-tight text-white">Controle de Validade de Produtos</h2>
-          <p class="text-xs text-slate-400">Defina a validade dos produtos do seu estoque, acompanhe os que estão prestes a vencer e registre perdas por vencimento.</p>
-        </div>
-
-        <div class="erp-card overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-white">Validade por Produto</h3>
-            <input type="text" id="exp-search-input" placeholder="Buscar produto..." oninput="renderExpiryProductsTable()" class="erp-input px-3 py-2 text-xs max-w-[220px]" />
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
-                  <th class="py-2 px-3">Produto</th>
-                  <th class="py-2 px-3 text-right">Estoque</th>
-                  <th class="py-2 px-3">Validade</th>
-                  <th class="py-2 px-3 text-center">Situação</th>
-                  <th class="py-2 px-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="expiry-products-table-body" class="divide-y divide-slate-800/70"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="erp-card p-5 space-y-3 border border-red-500/30">
-          <h3 class="text-sm font-extrabold text-white">Registrar Perda por Vencimento</h3>
-          <form onsubmit="addExpiryLoss(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <select id="exp-loss-product" required class="erp-input sm:col-span-5 px-3 py-2 text-xs"></select>
-            <input type="number" min="1" id="exp-loss-qty" required placeholder="Quantidade *" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <input type="text" id="exp-loss-reason" placeholder="Motivo (opcional)" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
-            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 sm:col-span-2">Registrar Perda</button>
-            <p class="sm:col-span-12 text-[11px] text-slate-500 -mt-1">Isso dá baixa automática na quantidade do estoque do produto.</p>
-          </form>
-        </div>
-
-        <div class="erp-card overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-white">Relatório de Perdas por Vencimento</h3>
-            <div id="expiry-losses-summary" class="text-xs font-bold text-red-400"></div>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
-                  <th class="py-2 px-3">Data</th>
-                  <th class="py-2 px-3">Produto</th>
-                  <th class="py-2 px-3 text-right">Qtd.</th>
-                  <th class="py-2 px-3 text-right">Valor Estimado</th>
-                  <th class="py-2 px-3">Motivo</th>
-                  <th class="py-2 px-3 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="expiry-losses-table-body" class="divide-y divide-slate-800/70"></tbody>
             </table>
           </div>
         </div>
@@ -3834,15 +3594,7 @@
           { id: 'SRV-006', name: 'Limpeza de Ouvido', category: 'Limpeza de Ouvido', price: 20.00, duration: 15, active: true },
           { id: 'SRV-007', name: 'Pacote Mensal (4 Banhos)', category: 'Pacote Mensal', price: 160.00, duration: 40, active: true }
         ],
-        groomingQueue: [],
-        scheduleServices: [
-          { id: 'AGS-001', name: 'Corte de Cabelo', price: 40.00, duration: 40, active: true },
-          { id: 'AGS-002', name: 'Manutenção / Revisão', price: 80.00, duration: 60, active: true },
-          { id: 'AGS-003', name: 'Consulta', price: 100.00, duration: 30, active: true }
-        ],
-        appointments: [],
-        deliveryOrders: [],
-        expiryLosses: []
+        groomingQueue: []
       };
 
       /* Estado 100% zerado para uma loja nova (ou para trocar de loja com segurança).
@@ -3889,11 +3641,7 @@
             { id: 'SRV-006', name: 'Limpeza de Ouvido', category: 'Limpeza de Ouvido', price: 20.00, duration: 15, active: true },
             { id: 'SRV-007', name: 'Pacote Mensal (4 Banhos)', category: 'Pacote Mensal', price: 160.00, duration: 40, active: true }
           ],
-          groomingQueue: [],
-          scheduleServices: [],
-          appointments: [],
-          deliveryOrders: [],
-          expiryLosses: []
+          groomingQueue: []
         };
       }
 
@@ -5752,9 +5500,6 @@ NOTIFY pgrst, 'reload schema';`;
         { key: 'assistente', label: 'Assistente IA Balcão', group: 'Operacional' },
         { key: 'banho_tosa', label: 'Banho e Tosa', group: 'Operacional', newModule: true },
         { key: 'cotacoes', label: 'Cotação de Compras', group: 'Operacional', newModule: true },
-        { key: 'agendamentos', label: 'Agendamento de Serviços', group: 'Operacional', newModule: true },
-        { key: 'entregas', label: 'Delivery / Entrega', group: 'Operacional', newModule: true },
-        { key: 'validade', label: 'Controle de Validade de Produtos', group: 'Operacional', newModule: true },
         { key: 'catalog_photos', label: 'Catálogo com Fotos de Produtos (qualquer comércio)', group: 'Operacional', newModule: true },
         { key: 'food_catalog', label: 'Modo Lanchonete/Pizzaria (fotos + observações + retirada/entrega)', group: 'Operacional', newModule: true },
         { key: 'orcamentos', label: 'Orçamentos', group: 'Gestão & Sistema' },
@@ -7027,9 +6772,6 @@ NOTIFY pgrst, 'reload schema';`;
         if (viewId === 'saas_lojas') supLoad(true);
         botSync();
         if (viewId === 'banho_tosa') { ensureGroomingDefaults(); renderGroomingServicesTable(); renderGroomingPetOptions(); renderGroomingQueueTable(); }
-        if (viewId === 'agendamentos') { ensureScheduleDefaults(); renderScheduleServicesTable(); renderAppointmentsTable(); renderScheduleSlotsTable(); }
-        if (viewId === 'entregas') { ensureDeliveryDefaults(); renderDeliveryOrdersTable(); }
-        if (viewId === 'validade') { ensureExpiryDefaults(); renderExpiryProductsTable(); renderExpiryLossProductOptions(); renderExpiryLossesTable(); }
         if (viewId === 'saas_lojas') { syncSaasTenantsFromSupabase(); fetchPlatformNotices(); renderPlatformNoticeAdmin(); }
         if (viewId === 'equipe') syncTeamFromSupabase();
         if (viewId === 'historico') renderAuditLog();
@@ -11471,518 +11213,6 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         renderGroomingQueueTable();
       }
 
-      /* ==================== AGENDAMENTO DE SERVIÇOS (genérico) ==================== */
-      function ensureScheduleDefaults() {
-        if (!Array.isArray(appState.scheduleServices)) appState.scheduleServices = [];
-        if (!Array.isArray(appState.appointments)) appState.appointments = [];
-      }
-
-      function renderScheduleServicesTable() {
-        ensureScheduleDefaults();
-        const tbody = document.getElementById('schedule-services-table-body');
-        if (!tbody) return;
-        tbody.innerHTML = appState.scheduleServices.length === 0
-          ? '<tr><td colspan="5" class="py-6 text-center text-slate-500">Nenhum serviço cadastrado.</td></tr>'
-          : appState.scheduleServices.map(s => `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(s.name)}</td>
-            <td class="py-2 px-3 text-right text-emerald-400 font-semibold">${formatBRL(s.price)}</td>
-            <td class="py-2 px-3 text-right text-slate-400">${s.duration ? s.duration + ' min' : '-'}</td>
-            <td class="py-2 px-3 text-center">
-              <button onclick="toggleScheduleServiceActive('${escapeHtmlStr(s.id)}')" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${s.active ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-700/60 text-slate-400'}">${s.active ? 'ATIVO' : 'INATIVO'}</button>
-            </td>
-            <td class="py-2 px-3 text-right space-x-2 whitespace-nowrap">
-              <button onclick="editScheduleService('${escapeHtmlStr(s.id)}')" class="text-sky-400 hover:underline font-semibold">Editar</button>
-              <button onclick="deleteScheduleService('${escapeHtmlStr(s.id)}')" class="text-red-400 hover:underline font-semibold">Remover</button>
-            </td>
-          </tr>`).join('');
-        renderScheduleServiceOptions();
-      }
-
-      function addScheduleService(e) {
-        e.preventDefault();
-        ensureScheduleDefaults();
-        const name = document.getElementById('ags-srv-name').value.trim();
-        if (!name) return showToast('Informe o nome do serviço.', true);
-        const editId = document.getElementById('ags-srv-edit-id').value;
-        const price = parseFloat(document.getElementById('ags-srv-price').value) || 0;
-        const duration = parseInt(document.getElementById('ags-srv-duration').value, 10) || 0;
-        const professional = document.getElementById('ags-srv-professional').value.trim();
-
-        if (editId) {
-          const s = appState.scheduleServices.find(x => x.id === editId);
-          if (!s) return showToast('Este serviço não existe mais (pode já ter sido removido).', true);
-          s.name = name; s.price = price; s.duration = duration; s.professional = professional;
-          logAudit('Serviço de Agendamento editado', name);
-          cancelScheduleServiceEdit();
-          saveState();
-          renderScheduleServicesTable();
-          showToast(`Serviço "${name}" atualizado!`);
-          return;
-        }
-
-        appState.scheduleServices.push({ id: 'AGS-' + Date.now().toString().slice(-6), name, price, duration, professional, active: true });
-        logAudit('Serviço de Agendamento cadastrado', name);
-        saveState();
-        renderScheduleServicesTable();
-        document.getElementById('ags-srv-name').value = '';
-        document.getElementById('ags-srv-price').value = '';
-        document.getElementById('ags-srv-duration').value = '';
-        document.getElementById('ags-srv-professional').value = '';
-        showToast(`Serviço "${name}" cadastrado!`);
-      }
-
-      function editScheduleService(id) {
-        const s = appState.scheduleServices.find(x => x.id === id);
-        if (!s) return;
-        document.getElementById('ags-srv-edit-id').value = s.id;
-        document.getElementById('ags-srv-name').value = s.name;
-        document.getElementById('ags-srv-price').value = s.price;
-        document.getElementById('ags-srv-duration').value = s.duration;
-        document.getElementById('ags-srv-professional').value = s.professional || '';
-        const btn = document.getElementById('ags-srv-submit-btn');
-        if (btn) btn.textContent = 'Salvar';
-        document.getElementById('ags-srv-cancel-edit')?.classList.remove('hidden');
-        document.getElementById('ags-srv-name')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-
-      function cancelScheduleServiceEdit() {
-        document.getElementById('ags-srv-edit-id').value = '';
-        document.getElementById('ags-srv-name').value = '';
-        document.getElementById('ags-srv-price').value = '';
-        document.getElementById('ags-srv-duration').value = '';
-        document.getElementById('ags-srv-professional').value = '';
-        const btn = document.getElementById('ags-srv-submit-btn');
-        if (btn) btn.textContent = '+';
-        document.getElementById('ags-srv-cancel-edit')?.classList.add('hidden');
-      }
-
-      function toggleScheduleServiceActive(id) {
-        const s = appState.scheduleServices.find(x => x.id === id);
-        if (!s) return;
-        s.active = !s.active;
-        saveState();
-        renderScheduleServicesTable();
-      }
-
-      function deleteScheduleService(id) {
-        appState.scheduleServices = appState.scheduleServices.filter(s => s.id !== id);
-        saveState();
-        renderScheduleServicesTable();
-      }
-
-      function renderScheduleServiceOptions() {
-        const sel = document.getElementById('ags-apt-service');
-        if (!sel) return;
-        const active = (appState.scheduleServices || []).filter(s => s.active);
-        sel.innerHTML = '<option value="">-- Selecione o serviço * --</option>' +
-          active.map(s => `<option value="${escapeHtmlStr(s.id)}">${escapeHtmlStr(s.name)} — ${formatBRL(s.price)}</option>`).join('');
-      }
-
-      function addAppointment(e) {
-        e.preventDefault();
-        ensureScheduleDefaults();
-        const client = document.getElementById('ags-apt-client').value.trim();
-        const serviceId = document.getElementById('ags-apt-service').value;
-        const service = appState.scheduleServices.find(s => s.id === serviceId);
-        if (!client) return showToast('Informe o nome do cliente.', true);
-        if (!service) return showToast('Selecione um serviço.', true);
-        const date = document.getElementById('ags-apt-date').value;
-        const time = document.getElementById('ags-apt-time').value;
-        if (!date || !time) return showToast('Informe a data e o horário do agendamento.', true);
-
-        appState.appointments.unshift({
-          id: 'APT-' + Date.now().toString().slice(-6),
-          client,
-          phone: document.getElementById('ags-apt-phone').value.trim(),
-          serviceId: service.id,
-          serviceName: service.name,
-          servicePrice: Number(service.price || 0),
-          professional: document.getElementById('ags-apt-professional').value.trim() || service.professional || '',
-          date,
-          time,
-          notes: document.getElementById('ags-apt-notes').value.trim(),
-          status: 'Agendado',
-          saleId: null,
-          createdAt: new Date().toLocaleString('pt-BR')
-        });
-        logAudit('Agendamento criado', `${client} • ${service.name} • ${date} ${time}`);
-        saveState();
-        renderAppointmentsTable();
-        document.getElementById('ags-apt-client').value = '';
-        document.getElementById('ags-apt-phone').value = '';
-        document.getElementById('ags-apt-professional').value = '';
-        document.getElementById('ags-apt-notes').value = '';
-        showToast('Agendamento criado!');
-      }
-
-      function renderAppointmentsTable() {
-        ensureScheduleDefaults();
-        const tbody = document.getElementById('appointments-table-body');
-        if (!tbody) return;
-        const filterDate = document.getElementById('ags-apt-filter-date')?.value || '';
-        const statusColor = { 'Agendado': 'bg-amber-500/15 text-amber-300', 'Confirmado': 'bg-sky-500/15 text-sky-300', 'Concluído': 'bg-emerald-500/15 text-emerald-400', 'Cancelado': 'bg-slate-700/60 text-slate-400' };
-        let list = [...appState.appointments];
-        if (filterDate) list = list.filter(a => a.date === filterDate);
-        list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-        tbody.innerHTML = list.length === 0
-          ? '<tr><td colspan="7" class="py-6 text-center text-slate-500">Nenhum agendamento encontrado.</td></tr>'
-          : list.map(a => `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escapeHtmlStr(formatDateBR(a.date))} ${escapeHtmlStr(a.time)}</td>
-            <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(a.client)}${a.phone ? `<div class="text-[10px] text-slate-500 font-normal">${escapeHtmlStr(a.phone)}</div>` : ''}</td>
-            <td class="py-2 px-3 text-slate-300">${escapeHtmlStr(a.serviceName)}</td>
-            <td class="py-2 px-3 text-slate-400">${escapeHtmlStr(a.professional || '-')}</td>
-            <td class="py-2 px-3 text-right font-extrabold text-emerald-400 tabular-nums">${formatBRL(a.servicePrice)}</td>
-            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColor[a.status] || ''}">${escapeHtmlStr(a.status).toUpperCase()}</span></td>
-            <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
-              ${a.status === 'Agendado' ? `<button onclick="advanceAppointment('${escapeHtmlStr(a.id)}', 'Confirmado')" class="px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[11px] font-bold">Confirmar</button>` : ''}
-              ${(a.status === 'Agendado' || a.status === 'Confirmado') ? `<button onclick="advanceAppointment('${escapeHtmlStr(a.id)}', 'Concluído')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-bold">Concluir</button>` : ''}
-              ${(a.status === 'Agendado' || a.status === 'Confirmado') ? `<button onclick="advanceAppointment('${escapeHtmlStr(a.id)}', 'Cancelado')" class="px-2 py-1 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-300 text-[11px] font-bold">Cancelar</button>` : ''}
-              <button onclick="removeAppointment('${escapeHtmlStr(a.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold">Remover</button>
-            </td>
-          </tr>`).join('');
-      }
-
-      function formatDateBR(iso) {
-        if (!iso || typeof iso !== 'string' || iso.indexOf('-') === -1) return iso || '-';
-        const [y, m, d] = iso.split('-');
-        return `${d}/${m}/${y}`;
-      }
-
-      function advanceAppointment(id, newStatus) {
-        const a = appState.appointments.find(x => x.id === id);
-        if (!a) return;
-        a.status = newStatus;
-        if (newStatus === 'Concluído' && !a.saleId) registerAppointmentSale(a);
-        logAudit('Agendamento atualizado', `${a.client} → ${newStatus}`);
-        saveState();
-        renderAppointmentsTable();
-      }
-
-      /* Gera a venda + lançamento de caixa correspondentes a um agendamento concluído. */
-      function registerAppointmentSale(a) {
-        const nowStr = new Date().toLocaleString('pt-BR');
-        const saleId = 'VND-AGS-' + a.id.replace('APT-', '');
-        const price = Number(a.servicePrice || 0);
-
-        appState.sales.unshift({
-          id: saleId, date: nowStr, customer: a.client, payment: 'Pix',
-          items: [{ productId: null, name: a.serviceName, price, qty: 1 }],
-          subtotal: price, discount: 0, total: price, source: 'agendamentos', appointmentId: a.id
-        });
-        appState.transactions.unshift({
-          id: 'TX-' + Date.now().toString().slice(-6), date: nowStr, type: 'entrada',
-          desc: `Agendamento ${saleId} - ${a.client} (${a.serviceName})`, method: 'Pix', amount: price
-        });
-
-        a.saleId = saleId;
-        try { updateDashboardKPIs(); } catch (eErr) {}
-        try { renderSalesReport(); } catch (eErr) {}
-        try { renderFinancials(); } catch (eErr) {}
-        showToast(`Venda ${saleId} (${formatBRL(price)}) lançada no Caixa e no Relatório de Vendas!`);
-      }
-
-      function removeAppointment(id) {
-        appState.appointments = appState.appointments.filter(a => a.id !== id);
-        saveState();
-        renderAppointmentsTable();
-      }
-
-      /* ==================== DELIVERY / ENTREGA ==================== */
-      function ensureDeliveryDefaults() {
-        if (!Array.isArray(appState.deliveryOrders)) appState.deliveryOrders = [];
-      }
-
-      function addDeliveryOrder(e) {
-        e.preventDefault();
-        ensureDeliveryDefaults();
-        const customer = document.getElementById('dlv-customer').value.trim();
-        const address = document.getElementById('dlv-address').value.trim();
-        const itemsText = document.getElementById('dlv-items').value.trim();
-        const total = parseFloat(document.getElementById('dlv-total').value) || 0;
-        if (!customer) return showToast('Informe o nome do cliente.', true);
-        if (!address) return showToast('Informe o endereço de entrega.', true);
-        if (!itemsText) return showToast('Informe os itens do pedido.', true);
-        if (total <= 0) return showToast('Informe o valor dos itens.', true);
-
-        appState.deliveryOrders.unshift({
-          id: 'DLV-' + Date.now().toString().slice(-6),
-          date: new Date().toLocaleString('pt-BR'),
-          customer,
-          phone: document.getElementById('dlv-phone').value.trim(),
-          address,
-          itemsText,
-          total,
-          fee: parseFloat(document.getElementById('dlv-fee').value) || 0,
-          payment: document.getElementById('dlv-payment').value || 'Pix',
-          notes: document.getElementById('dlv-notes').value.trim(),
-          status: 'Recebido',
-          courier: '',
-          saleId: null
-        });
-        logAudit('Pedido de entrega criado', `${customer} • ${formatBRL(total)}`);
-        saveState();
-        renderDeliveryOrdersTable();
-        ['dlv-customer', 'dlv-phone', 'dlv-address', 'dlv-items', 'dlv-total', 'dlv-fee', 'dlv-notes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-        showToast('Pedido de entrega criado!');
-      }
-
-      function renderDeliveryOrdersTable() {
-        ensureDeliveryDefaults();
-        const tbody = document.getElementById('delivery-orders-table-body');
-        if (!tbody) return;
-        const statusColor = { 'Recebido': 'bg-amber-500/15 text-amber-300', 'Em Preparo': 'bg-sky-500/15 text-sky-300', 'Saiu para Entrega': 'bg-indigo-500/15 text-indigo-300', 'Entregue': 'bg-emerald-500/15 text-emerald-400', 'Cancelado': 'bg-slate-700/60 text-slate-400' };
-        const orders = appState.deliveryOrders;
-        tbody.innerHTML = orders.length === 0
-          ? '<tr><td colspan="6" class="py-6 text-center text-slate-500">Nenhum pedido de entrega ainda.</td></tr>'
-          : orders.map(o => `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(o.customer)}${o.phone ? `<div class="text-[10px] text-slate-500 font-normal">${escapeHtmlStr(o.phone)}</div>` : ''}</td>
-            <td class="py-2 px-3 text-slate-400 max-w-[220px] truncate" title="${escapeHtmlStr(o.address)}">${escapeHtmlStr(o.address)}</td>
-            <td class="py-2 px-3 text-slate-300">${escapeHtmlStr(o.courier || '-')}</td>
-            <td class="py-2 px-3 text-right font-extrabold text-emerald-400 tabular-nums">${formatBRL(Number(o.total || 0) + Number(o.fee || 0))}</td>
-            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColor[o.status] || ''}">${escapeHtmlStr(o.status).toUpperCase()}</span></td>
-            <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
-              ${o.status === 'Recebido' ? `<button onclick="advanceDeliveryStatus('${escapeHtmlStr(o.id)}', 'Em Preparo')" class="px-2 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[11px] font-bold">Preparar</button>` : ''}
-              ${o.status === 'Em Preparo' ? `<button onclick="advanceDeliveryStatus('${escapeHtmlStr(o.id)}', 'Saiu para Entrega')" class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-[11px] font-bold">Saiu p/ Entrega</button>` : ''}
-              ${o.status === 'Saiu para Entrega' ? `<button onclick="advanceDeliveryStatus('${escapeHtmlStr(o.id)}', 'Entregue')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-bold">Entregue</button>` : ''}
-              <button onclick="printDeliverySlip('${escapeHtmlStr(o.id)}')" class="text-sky-400 hover:underline text-[11px] font-semibold">Imprimir</button>
-              ${(o.status !== 'Entregue' && o.status !== 'Cancelado') ? `<button onclick="advanceDeliveryStatus('${escapeHtmlStr(o.id)}', 'Cancelado')" class="text-slate-400 hover:underline text-[11px] font-semibold">Cancelar</button>` : ''}
-              <button onclick="removeDeliveryOrder('${escapeHtmlStr(o.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold">Remover</button>
-            </td>
-          </tr>`).join('');
-        renderCourierScreen();
-      }
-
-      function advanceDeliveryStatus(id, newStatus) {
-        const o = appState.deliveryOrders.find(x => x.id === id);
-        if (!o) return;
-        if (newStatus === 'Saiu para Entrega') {
-          const who = window.prompt('Nome de quem vai fazer esta entrega:', o.courier || '');
-          if (who === null) return;
-          o.courier = who.trim();
-        }
-        if (newStatus === 'Cancelado' && !confirm('Cancelar este pedido de entrega?')) return;
-        o.status = newStatus;
-        if (newStatus === 'Entregue' && !o.saleId) registerDeliverySale(o);
-        logAudit('Pedido de entrega atualizado', `${o.customer} → ${newStatus}`);
-        saveState();
-        renderDeliveryOrdersTable();
-      }
-
-      /* Gera a venda + lançamento de caixa correspondentes a uma entrega concluída (itens + taxa de entrega). */
-      function registerDeliverySale(o) {
-        const nowStr = new Date().toLocaleString('pt-BR');
-        const saleId = 'VND-DLV-' + o.id.replace('DLV-', '');
-        const itemsTotal = Number(o.total || 0);
-        const fee = Number(o.fee || 0);
-        const grandTotal = itemsTotal + fee;
-        const saleItems = [{ productId: null, name: 'Pedido de entrega: ' + (o.itemsText || '').slice(0, 120), price: itemsTotal, qty: 1 }];
-        if (fee > 0) saleItems.push({ productId: null, name: 'Taxa de entrega', price: fee, qty: 1 });
-
-        appState.sales.unshift({
-          id: saleId, date: nowStr, customer: o.customer, payment: o.payment || 'Pix',
-          items: saleItems, subtotal: grandTotal, discount: 0, total: grandTotal, source: 'entregas', deliveryOrderId: o.id
-        });
-        appState.transactions.unshift({
-          id: 'TX-' + Date.now().toString().slice(-6), date: nowStr, type: 'entrada',
-          desc: `Entrega ${saleId} - ${o.customer}`, method: o.payment || 'Pix', amount: grandTotal
-        });
-
-        o.saleId = saleId;
-        try { updateDashboardKPIs(); } catch (eErr) {}
-        try { renderSalesReport(); } catch (eErr) {}
-        try { renderFinancials(); } catch (eErr) {}
-        showToast(`Venda ${saleId} (${formatBRL(grandTotal)}) lançada no Caixa e no Relatório de Vendas!`);
-      }
-
-      function removeDeliveryOrder(id) {
-        if (!confirm('Remover este pedido de entrega?')) return;
-        appState.deliveryOrders = appState.deliveryOrders.filter(o => o.id !== id);
-        saveState();
-        renderDeliveryOrdersTable();
-      }
-
-      function printDeliverySlip(id) {
-        const o = (appState.deliveryOrders || []).find(x => x.id === id);
-        if (!o) return;
-        const storeName = (appState.store && appState.store.name) || 'Minha Loja';
-        const itemsHtml = escapeHtmlStr(o.itemsText || '').split('\\n').map(l => `<div>• ${l}</div>`).join('');
-        const win = window.open('', '_blank', 'width=380,height=640');
-        if (!win) return showToast('Permita pop-ups para imprimir o comprovante.', true);
-        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Entrega ${escapeHtmlStr(o.id)}</title>
-          <style>body{font-family:monospace;font-size:13px;padding:14px;color:#000}h2{margin:0 0 4px}hr{border:none;border-top:1px dashed #000;margin:8px 0}.tot{font-weight:bold;font-size:15px}</style>
-          </head><body>
-          <h2>${escapeHtmlStr(storeName)}</h2>
-          <div>Pedido de Entrega ${escapeHtmlStr(o.id)}</div>
-          <div>${escapeHtmlStr(o.date)}</div>
-          <hr/>
-          <div><strong>Cliente:</strong> ${escapeHtmlStr(o.customer)}</div>
-          ${o.phone ? `<div><strong>Tel:</strong> ${escapeHtmlStr(o.phone)}</div>` : ''}
-          <div><strong>Endereço:</strong> ${escapeHtmlStr(o.address)}</div>
-          ${o.notes ? `<div><strong>Obs:</strong> ${escapeHtmlStr(o.notes)}</div>` : ''}
-          <hr/>
-          <div><strong>Itens:</strong></div>
-          ${itemsHtml}
-          <hr/>
-          <div>Itens: ${formatBRL(o.total)}</div>
-          ${o.fee ? `<div>Taxa de entrega: ${formatBRL(o.fee)}</div>` : ''}
-          <div class="tot">Total: ${formatBRL(Number(o.total || 0) + Number(o.fee || 0))}</div>
-          <div>Pagamento: ${escapeHtmlStr(o.payment || '-')}</div>
-          ${o.courier ? `<div>Entregador: ${escapeHtmlStr(o.courier)}</div>` : ''}
-          </body></html>`);
-        win.document.close();
-        win.focus();
-        setTimeout(() => { try { win.print(); } catch (ePrint) {} }, 250);
-      }
-
-      function renderCourierScreen() {
-        ensureDeliveryDefaults();
-        const list = document.getElementById('courier-screen-list');
-        if (!list) return;
-        const filter = (document.getElementById('dlv-courier-filter')?.value || '').trim().toLowerCase();
-        let orders = appState.deliveryOrders.filter(o => o.status === 'Saiu para Entrega');
-        if (filter) orders = orders.filter(o => (o.courier || '').toLowerCase().includes(filter));
-        list.innerHTML = orders.length === 0
-          ? '<p class="text-xs text-slate-500 col-span-full text-center py-4">Nenhuma entrega em rota no momento.</p>'
-          : orders.map(o => `
-          <div class="rounded-xl border border-indigo-500/30 bg-slate-900/60 p-3 space-y-1.5">
-            <div class="font-bold text-white text-sm">${escapeHtmlStr(o.customer)}</div>
-            <div class="text-[11px] text-slate-400">${escapeHtmlStr(o.address)}</div>
-            ${o.phone ? `<div class="text-[11px] text-slate-500">📞 ${escapeHtmlStr(o.phone)}</div>` : ''}
-            <div class="text-[11px] text-slate-500">Entregador: ${escapeHtmlStr(o.courier || '-')}</div>
-            <div class="font-extrabold text-emerald-400">${formatBRL(Number(o.total || 0) + Number(o.fee || 0))} <span class="text-[10px] text-slate-400 font-normal">(${escapeHtmlStr(o.payment || '-')})</span></div>
-            <button onclick="markDeliveredFromCourier('${escapeHtmlStr(o.id)}')" class="w-full mt-1 px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold">✅ Marcar como Entregue</button>
-          </div>`).join('');
-      }
-
-      function markDeliveredFromCourier(id) {
-        advanceDeliveryStatus(id, 'Entregue');
-      }
-
-      /* ==================== CONTROLE DE VALIDADE DE PRODUTOS ==================== */
-      function ensureExpiryDefaults() {
-        if (!Array.isArray(appState.expiryLosses)) appState.expiryLosses = [];
-      }
-
-      function renderExpiryProductsTable() {
-        const tbody = document.getElementById('expiry-products-table-body');
-        if (!tbody) return;
-        const q = (document.getElementById('exp-search-input')?.value || '').toLowerCase();
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        let list = (appState.products || []).filter(p => (p.name || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q));
-        list = [...list].sort((a, b) => {
-          if (a.expiryDate && b.expiryDate) return a.expiryDate.localeCompare(b.expiryDate);
-          if (a.expiryDate) return -1;
-          if (b.expiryDate) return 1;
-          return (a.name || '').localeCompare(b.name || '');
-        });
-        tbody.innerHTML = list.length === 0
-          ? '<tr><td colspan="5" class="py-6 text-center text-slate-500">Nenhum produto encontrado.</td></tr>'
-          : list.map(p => {
-            let badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-700/60 text-slate-400">SEM VALIDADE</span>';
-            if (p.expiryDate) {
-              const exp = new Date(p.expiryDate + 'T00:00:00');
-              const diffDays = Math.round((exp - today) / 86400000);
-              if (diffDays < 0) badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500/20 text-red-400">VENCIDO HÁ ${Math.abs(diffDays)}D</span>`;
-              else if (diffDays <= 30) badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">VENCE EM ${diffDays}D</span>`;
-              else badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400">OK</span>`;
-            }
-            return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(p.name)}</td>
-            <td class="py-2 px-3 text-right text-slate-300 tabular-nums">${Number(p.stock || 0)}</td>
-            <td class="py-2 px-3"><input type="date" value="${escapeHtmlStr(p.expiryDate || '')}" onchange="setProductExpiry('${escapeHtmlStr(p.id)}', this.value)" class="erp-input px-2 py-1 text-[11px]" /></td>
-            <td class="py-2 px-3 text-center">${badge}</td>
-            <td class="py-2 px-3 text-right">${p.expiryDate ? `<button onclick="setProductExpiry('${escapeHtmlStr(p.id)}', '')" class="text-slate-400 hover:underline text-[11px] font-semibold">Limpar</button>` : ''}</td>
-          </tr>`;
-          }).join('');
-      }
-
-      function setProductExpiry(id, value) {
-        const p = (appState.products || []).find(x => x.id === id);
-        if (!p) return;
-        if (value) p.expiryDate = value; else delete p.expiryDate;
-        saveState();
-        renderExpiryProductsTable();
-        showToast(value ? 'Validade salva!' : 'Validade removida.');
-      }
-
-      function renderExpiryLossProductOptions() {
-        const sel = document.getElementById('exp-loss-product');
-        if (!sel) return;
-        const list = [...(appState.products || [])].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-        sel.innerHTML = '<option value="">-- Selecione o produto * --</option>' +
-          list.map(p => `<option value="${escapeHtmlStr(p.id)}">${escapeHtmlStr(p.name)} (estoque: ${Number(p.stock || 0)})</option>`).join('');
-      }
-
-      function addExpiryLoss(e) {
-        e.preventDefault();
-        ensureExpiryDefaults();
-        const productId = document.getElementById('exp-loss-product').value;
-        const p = (appState.products || []).find(x => x.id === productId);
-        if (!p) return showToast('Selecione um produto.', true);
-        let qty = parseInt(document.getElementById('exp-loss-qty').value, 10) || 0;
-        if (qty <= 0) return showToast('Informe uma quantidade válida.', true);
-        if (qty > Number(p.stock || 0)) qty = Number(p.stock || 0);
-        if (qty <= 0) return showToast('Este produto não tem estoque disponível para dar baixa.', true);
-        const reason = document.getElementById('exp-loss-reason').value.trim() || 'Vencimento';
-
-        p.stock = Math.max(0, Number(p.stock || 0) - qty);
-        appState.expiryLosses.unshift({
-          id: 'EXP-' + Date.now().toString().slice(-6),
-          date: new Date().toLocaleString('pt-BR'),
-          productId: p.id,
-          productName: p.name,
-          qty,
-          unitCost: Number(p.cost || p.price || 0),
-          reason
-        });
-        logAudit('Perda por vencimento registrada', `${p.name} • ${qty} un.`);
-        saveState();
-        renderExpiryProductsTable();
-        renderExpiryLossProductOptions();
-        renderExpiryLossesTable();
-        try { renderProductsTable(); } catch (eErr) {}
-        document.getElementById('exp-loss-qty').value = '';
-        document.getElementById('exp-loss-reason').value = '';
-        showToast(`Baixa de ${qty} un. de "${p.name}" registrada.`);
-      }
-
-      function renderExpiryLossesTable() {
-        ensureExpiryDefaults();
-        const tbody = document.getElementById('expiry-losses-table-body');
-        const summary = document.getElementById('expiry-losses-summary');
-        if (!tbody) return;
-        const list = appState.expiryLosses;
-        let totalValue = 0;
-        tbody.innerHTML = list.length === 0
-          ? '<tr><td colspan="6" class="py-6 text-center text-slate-500">Nenhuma perda registrada.</td></tr>'
-          : list.map(l => {
-            const val = Number(l.qty || 0) * Number(l.unitCost || 0);
-            totalValue += val;
-            return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2 px-3 text-slate-400 whitespace-nowrap">${escapeHtmlStr(l.date)}</td>
-            <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(l.productName)}</td>
-            <td class="py-2 px-3 text-right text-slate-300 tabular-nums">${Number(l.qty || 0)}</td>
-            <td class="py-2 px-3 text-right text-red-400 font-semibold">${formatBRL(val)}</td>
-            <td class="py-2 px-3 text-slate-400">${escapeHtmlStr(l.reason || '-')}</td>
-            <td class="py-2 px-3 text-right"><button onclick="removeExpiryLoss('${escapeHtmlStr(l.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold">Remover</button></td>
-          </tr>`;
-          }).join('');
-        if (summary) summary.textContent = `Total estimado perdido: ${formatBRL(totalValue)}`;
-      }
-
-      function removeExpiryLoss(id) {
-        if (!confirm('Remover este registro do relatório? (isso não devolve a quantidade ao estoque)')) return;
-        appState.expiryLosses = appState.expiryLosses.filter(l => l.id !== id);
-        saveState();
-        renderExpiryLossesTable();
-      }
-
-
       function addEntity(e) {
         e.preventDefault();
         const type = document.getElementById('entity-type').value;
@@ -12784,6 +12014,15 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         return `<div class="mb-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/40 text-[11px] text-amber-200 whitespace-pre-line font-semibold">${escapeHtmlStr(o.notes)}</div>`;
       }
 
+      /* Agendamentos / serviços (grupo "Agendamento...") não têm estoque físico: sempre aparecem no catálogo online. */
+      function isCatalogBookableProduct(p) {
+        return /agend/i.test(String((p && p.group) || ''));
+      }
+      function isPublicCatalogAvailable(p) {
+        return Number((p && p.stock) || 0) > 0 || isCatalogBookableProduct(p);
+      }
+      let pubCatFilterInitialized = false;
+
       function renderPublicCatalogView() {
         const storeName = appState.store?.name || 'Minha Loja';
         const badgeColor = appState.store?.badgeColor || '#3b82f6';
@@ -12801,10 +12040,12 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
         const groupSel = document.getElementById('pub-cat-group-filter');
         if (groupSel) {
-          const currentVal = groupSel.value || 'all';
+          /* Na primeira abertura sempre começa em "Todas as Categorias" (o celular restaurava a última seleção). */
+          const currentVal = pubCatFilterInitialized ? (groupSel.value || 'all') : 'all';
+          pubCatFilterInitialized = true;
           const availableGroups = [...new Set(
             (appState.products || [])
-              .filter(p => Number(p.stock || 0) > 0)
+              .filter(p => isPublicCatalogAvailable(p))
               .map(p => p.group || 'Geral')
           )];
           groupSel.innerHTML = '<option value="all">Todas as Categorias</option>' +
@@ -12827,7 +12068,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const q = (document.getElementById('pub-cat-search')?.value || '').trim().toLowerCase();
         const groupFilter = document.getElementById('pub-cat-group-filter')?.value || 'all';
 
-        const availableProducts = (appState.products || []).filter(p => Number(p.stock || 0) > 0 && !p.isScheduleSlot);
+        const availableProducts = (appState.products || []).filter(p => isPublicCatalogAvailable(p));
         const filtered = availableProducts.filter(p => {
           const matchesGroup = groupFilter === 'all' || (p.group || 'Geral') === groupFilter;
           const matchesQuery = !q ||
@@ -12841,7 +12082,6 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (countLabel) {
           countLabel.textContent = `${filtered.length} produto(s) disponível(is) para pedido imediato`;
         }
-        renderPublicScheduleSlots();
 
         grid.innerHTML = filtered.length
           ? filtered.map(p => {
@@ -12859,7 +12099,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                 <div class="pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
                   <div>
                     <div class="text-sm sm:text-base font-extrabold text-emerald-400 tabular-nums">${formatBRL(p.price)}</div>
-                    <div class="text-[10px] text-slate-400">Disponível: ${stockLabel(p)}</div>
+                    <div class="text-[10px] text-slate-400">${isCatalogBookableProduct(p) ? 'Agendamento online' : 'Disponível: ' + stockLabel(p)}</div>
                   </div>
                   <button type="button" onclick="addToPublicCatalogCart('${escapeHtmlStr(p.id)}')" class="btn-accent px-3 py-2 text-xs font-bold shrink-0">
                     ${inCart ? `+1 (${itemQtyLabel(inCart)})` : '+ Adicionar'}
@@ -12888,7 +12128,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           renderPublicCatalogGrid();
 
           const exact = (appState.products || []).find(p =>
-            Number(p.stock || 0) > 0 &&
+            isPublicCatalogAvailable(p) &&
             ((p.sku || '').toLowerCase() === clean.toLowerCase() || (p.id || '').toLowerCase() === clean.toLowerCase())
           );
           if (exact) {
@@ -12940,14 +12180,15 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
       function addToPublicCatalogCart(productId) {
         const prod = (appState.products || []).find(p => p.id === productId);
-        if (!prod || Number(prod.stock || 0) <= 0) return;
+        if (!prod || !isPublicCatalogAvailable(prod)) return;
+        const noStockLimit = isCatalogBookableProduct(prod);
 
         const existing = publicCatalogCart.find(c => c.productId === productId);
         if (existing) {
-          if (existing.qty >= Number(prod.stock || 0)) {
+          if (!noStockLimit && existing.qty >= Number(prod.stock || 0)) {
             return showToast(`Quantidade máxima disponível em estoque (${stockLabel(prod)}) atingida.`, true);
           }
-          existing.qty = isFractionalUnit(prod.unit) ? Math.min(roundQty(existing.qty + 1), parseFloat(prod.stock)) : existing.qty + 1;
+          existing.qty = noStockLimit ? existing.qty + 1 : isFractionalUnit(prod.unit) ? Math.min(roundQty(existing.qty + 1), parseFloat(prod.stock)) : existing.qty + 1;
         } else {
           publicCatalogCart.push({
             productId: prod.id,
@@ -12964,7 +12205,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const idx = publicCatalogCart.findIndex(c => c.productId === productId);
         if (idx < 0) return;
         const prod = (appState.products || []).find(p => p.id === productId);
-        const maxStock = prod ? Number(prod.stock || 999) : 999;
+        const maxStock = (prod && !isCatalogBookableProduct(prod)) ? Number(prod.stock || 999) : 999;
 
         const nextQty = roundQty(publicCatalogCart[idx].qty + delta);
         if (nextQty <= 0) {
@@ -13178,111 +12419,6 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const chEl = document.getElementById('pub-cat-change'); if (chEl) chEl.value = '';
       }
 
-
-      /* ==================== HORÁRIOS DO AGENDAMENTO NO CATÁLOGO ONLINE ====================
-         Cada horário disponibilizado vira um "produto" especial e oculto (isScheduleSlot: true),
-         com estoque = nº de vagas. Isso reaproveita 100% do fluxo de pedido do Catálogo Online
-         que já existe e já funciona (envio, Pix, confirmação por WhatsApp), sem precisar mexer
-         em nada no banco de dados (Supabase). O cliente "compra" o horário como se fosse um item;
-         o pedido chega normalmente em "Pedidos do Catálogo Online". */
-      function renderScheduleSlotServiceOptions() {
-        const sel = document.getElementById('ags-slot-service');
-        if (!sel) return;
-        const active = (appState.scheduleServices || []).filter(s => s.active);
-        sel.innerHTML = '<option value="">-- Serviço * --</option>' +
-          active.map(s => `<option value="${escapeHtmlStr(s.id)}">${escapeHtmlStr(s.name)} — ${formatBRL(s.price)}</option>`).join('');
-      }
-
-      function addScheduleSlotProduct(e) {
-        e.preventDefault();
-        const serviceId = document.getElementById('ags-slot-service').value;
-        const service = (appState.scheduleServices || []).find(s => s.id === serviceId);
-        if (!service) return showToast('Selecione um serviço.', true);
-        const date = document.getElementById('ags-slot-date').value;
-        const time = document.getElementById('ags-slot-time').value;
-        if (!date || !time) return showToast('Informe a data e o horário.', true);
-        const capacity = Math.max(1, parseInt(document.getElementById('ags-slot-capacity').value, 10) || 1);
-
-        if (!Array.isArray(appState.products)) appState.products = [];
-        appState.products.push({
-          id: 'SLOT-' + Date.now().toString().slice(-7),
-          sku: 'AGD-' + Date.now().toString().slice(-7),
-          name: `${service.name} — ${formatDateBR(date)} às ${time}`,
-          group: 'Agendamento Online',
-          price: Number(service.price || 0),
-          cost: 0,
-          stock: capacity,
-          isScheduleSlot: true,
-          slotDate: date,
-          slotTime: time,
-          slotService: service.name,
-          slotServiceId: service.id
-        });
-        logAudit('Horário disponibilizado no Catálogo Online', `${service.name} • ${formatDateBR(date)} ${time} • ${capacity} vaga(s)`);
-        saveState();
-        renderScheduleSlotsTable();
-        document.getElementById('ags-slot-date').value = '';
-        document.getElementById('ags-slot-time').value = '';
-        document.getElementById('ags-slot-capacity').value = '1';
-        showToast('Horário disponibilizado no Catálogo Online!');
-      }
-
-      function renderScheduleSlotsTable() {
-        renderScheduleSlotServiceOptions();
-        const tbody = document.getElementById('schedule-slots-table-body');
-        if (!tbody) return;
-        const slots = (appState.products || []).filter(p => p.isScheduleSlot)
-          .sort((a, b) => String(a.slotDate + a.slotTime).localeCompare(String(b.slotDate + b.slotTime)));
-        tbody.innerHTML = slots.length === 0
-          ? '<tr><td colspan="4" class="py-6 text-center text-slate-500">Nenhum horário disponibilizado ainda.</td></tr>'
-          : slots.map(p => `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escapeHtmlStr(formatDateBR(p.slotDate))} ${escapeHtmlStr(p.slotTime)}</td>
-            <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(p.slotService || '-')}</td>
-            <td class="py-2 px-3 text-right tabular-nums ${Number(p.stock) <= 0 ? 'text-red-400' : 'text-emerald-400'} font-bold">${Number(p.stock || 0)}</td>
-            <td class="py-2 px-3 text-right"><button onclick="deleteScheduleSlotProduct('${escapeHtmlStr(p.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold">Remover</button></td>
-          </tr>`).join('');
-      }
-
-      function deleteScheduleSlotProduct(id) {
-        if (!confirm('Remover este horário da lista de disponíveis? Se alguém já pediu esse horário, o pedido continua existindo normalmente em "Pedidos do Catálogo Online".')) return;
-        appState.products = appState.products.filter(p => p.id !== id);
-        saveState();
-        renderScheduleSlotsTable();
-        showToast('Horário removido do Catálogo Online.');
-      }
-
-      /* ---- Lado público (cliente, sem login) ---- */
-      function renderPublicScheduleSlots() {
-        const box = document.getElementById('pub-cat-schedule-slots');
-        if (!box) return;
-        if (!isModuleEnabledForActiveStore('agendamentos')) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-        const slots = (appState.products || []).filter(p => p.isScheduleSlot && Number(p.stock || 0) > 0)
-          .sort((a, b) => String(a.slotDate + a.slotTime).localeCompare(String(b.slotDate + b.slotTime)));
-        if (!slots.length) { box.classList.add('hidden'); box.innerHTML = ''; return; }
-        box.classList.remove('hidden');
-        box.innerHTML = `
-          <h3 class="text-sm font-extrabold text-white">📅 Agende seu horário</h3>
-          <p class="text-[11px] text-slate-500 -mt-1">Escolha um horário disponível e envie seu pedido abaixo para confirmar.</p>
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">` +
-          slots.map(p => `
-            <button type="button" onclick="chooseScheduleSlot('${escapeHtmlStr(p.id)}')" class="px-3 py-2.5 rounded-xl border text-left text-xs font-bold transition ${publicCatalogCart.some(c => c.productId === p.id) ? 'bg-sky-500/25 border-sky-400 text-sky-200' : 'bg-slate-800/60 border-slate-700 text-slate-200 hover:border-sky-500/40'}">
-              <div>${escapeHtmlStr(formatDateBR(p.slotDate))}</div>
-              <div class="text-[11px] opacity-80">${escapeHtmlStr(p.slotTime)} — ${escapeHtmlStr(p.slotService || '')}</div>
-            </button>`).join('') + `</div>`;
-      }
-
-      function chooseScheduleSlot(productId) {
-        publicCatalogCart = publicCatalogCart.filter(c => {
-          const pr = (appState.products || []).find(p => p.id === c.productId);
-          return !(pr && pr.isScheduleSlot);
-        });
-        addToPublicCatalogCart(productId);
-        renderPublicScheduleSlots();
-        try { scrollToPublicCatalogCart(); } catch (eErr) {}
-        showToast('Horário selecionado! Finalize enviando seu pedido.');
-      }
-
       /* ==================== GESTÃO DE PEDIDOS DO CATÁLOGO (PAINEL DA LOJA) ==================== */
       function renderCatalogAdminSection() {
         const urlInput = document.getElementById('catalog-share-url-input');
@@ -13302,7 +12438,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const orders = Array.isArray(appState.catalogOrders) ? appState.catalogOrders : [];
         const pendingCount = orders.filter(o => o.status === 'Aguardando Separação').length;
         const separatedCount = orders.filter(o => o.status === 'Separado').length;
-        const availableProds = (appState.products || []).filter(p => Number(p.stock || 0) > 0).length;
+        const availableProds = (appState.products || []).filter(p => isPublicCatalogAvailable(p)).length;
 
         const kpiPend = document.getElementById('catalog-kpi-pending');
         const kpiSep = document.getElementById('catalog-kpi-separated');
@@ -14247,11 +13383,6 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
       setInterval(botSync, 1500);
       Object.assign(window, {
-        addScheduleService, editScheduleService, cancelScheduleServiceEdit, toggleScheduleServiceActive, deleteScheduleService,
-        addScheduleSlotProduct, deleteScheduleSlotProduct, chooseScheduleSlot,
-        addAppointment, renderAppointmentsTable, advanceAppointment, removeAppointment,
-        addDeliveryOrder, advanceDeliveryStatus, removeDeliveryOrder, printDeliverySlip, renderCourierScreen, markDeliveredFromCourier,
-        renderExpiryProductsTable, setProductExpiry, addExpiryLoss, removeExpiryLoss,
         renderPublicCatalogCart,
         saveCatalogPaySettings,
         copyPixCode,
