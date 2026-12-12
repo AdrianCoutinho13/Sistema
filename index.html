@@ -701,8 +701,8 @@
         <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
           <div id="pub-cat-ship-mode-box" class="hidden pb-1.5">
             <select id="pub-cat-ship-mode" onchange="renderPublicCatalogCart()" class="erp-input w-full px-3 py-2 text-xs font-semibold">
-              <option value="entrega">Receber (com frete)</option>
-              <option value="retirada">Retirar na loja (sem frete)</option>
+              <option value="entrega">Receber em casa (entrega)</option>
+              <option value="retirada">Retirar na loja</option>
             </select>
           </div>
           <div id="pub-cat-sub-row" class="hidden flex items-center justify-between text-xs text-slate-300">
@@ -2626,7 +2626,7 @@
             <h3 class="text-sm font-extrabold text-white">📦 Tela do Entregador</h3>
             <input type="text" id="dlv-courier-filter" placeholder="Filtrar por nome do entregador..." oninput="renderCourierScreen()" class="erp-input px-3 py-2 text-xs max-w-[220px]" />
           </div>
-          <p class="text-[11px] text-slate-500">Mostra só os pedidos que já saíram para entrega. Pode deixar essa tela aberta no celular de quem está entregando.</p>
+          <p class="text-[11px] text-slate-500">Mostra os pedidos do Catálogo Online com entrega que a loja já aceitou (com o endereço que o cliente informou) e os que já saíram para entrega. Pode deixar essa tela aberta no celular de quem está entregando.</p>
           <div id="courier-screen-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </div>
       </section>
@@ -11886,16 +11886,103 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         setTimeout(() => { try { win.print(); } catch (ePrint) {} }, 250);
       }
 
+      /* Lê o endereço e os dados de entrega que o cliente mandou no pedido do catálogo online (ficam nas observações). */
+      function parseCatalogDelivery(o) {
+        const notes = String((o && o.notes) || '');
+        const out = { isDelivery: false, address: '', ref: '', fee: 0, feePending: false, extras: [] };
+        if (!/\[ENTREGA\]/.test(notes)) return out;
+        out.isDelivery = true;
+        notes.split('\n').forEach(line => {
+          const t = line.trim();
+          if (!t) return;
+          const m = t.match(/^\[ENTREGA\]\s*(.*)$/);
+          if (m) {
+            const parts = m[1].split(/\s*•\s*Ref\.:\s*/);
+            out.address = (parts[0] || '').trim();
+            out.ref = (parts[1] || '').trim();
+            return;
+          }
+          const f = t.match(/(?:Taxa de entrega|Frete):\s*R\$\s*([\d.,]+)/i);
+          if (f) { out.fee = parseFloat(f[1].replace(/\./g, '').replace(',', '.')) || 0; return; }
+          if (/Taxa de entrega:\s*a confirmar/i.test(t)) { out.feePending = true; return; }
+          out.extras.push(t.replace(/^Obs\.:\s*/i, 'Obs: '));
+        });
+        return out;
+      }
+
+      function setCatalogDeliveryCourier(id) {
+        const o = (appState.catalogOrders || []).find(x => x.id === id);
+        if (!o) return;
+        const who = window.prompt('Nome de quem vai fazer esta entrega:', o.courier || '');
+        if (who === null) return;
+        o.courier = who.trim();
+        saveState();
+        renderCourierScreen();
+      }
+
+      function markCatalogDelivered(id) {
+        const o = (appState.catalogOrders || []).find(x => x.id === id);
+        if (!o) return;
+        o.delivered = true;
+        if (!appState.catalogOrdersHandled || typeof appState.catalogOrdersHandled !== 'object') appState.catalogOrdersHandled = {};
+        appState.catalogOrdersHandled['delivered:' + id] = 'Entregue';
+        logAudit('Entrega do catálogo concluída', `${id} • ${o.customer || ''}`);
+        saveState();
+        renderCourierScreen();
+        try { renderCatalogOrdersTable(); } catch (e) {}
+        showToast(`Entrega do pedido ${id} concluída!`);
+      }
+
       function renderCourierScreen() {
         ensureDeliveryDefaults();
         const list = document.getElementById('courier-screen-list');
         if (!list) return;
         const filter = (document.getElementById('dlv-courier-filter')?.value || '').trim().toLowerCase();
-        let orders = appState.deliveryOrders.filter(o => o.status === 'Saiu para Entrega');
-        if (filter) orders = orders.filter(o => (o.courier || '').toLowerCase().includes(filter));
-        list.innerHTML = orders.length === 0
-          ? '<p class="text-xs text-slate-500 col-span-full text-center py-4">Nenhuma entrega em rota no momento.</p>'
-          : orders.map(o => `
+
+        /* Entregas criadas à mão aqui no Delivery (já saíram para entrega) */
+        let manual = appState.deliveryOrders.filter(o => o.status === 'Saiu para Entrega');
+        if (filter) manual = manual.filter(o => (o.courier || '').toLowerCase().includes(filter));
+
+        /* Pedidos do Catálogo Online com entrega: só entram depois que a loja ACEITA o pedido */
+        let online = (appState.catalogOrders || []).filter(o => {
+          const d = parseCatalogDelivery(o);
+          return d.isDelivery && !o.delivered && (o.status === 'Separado' || o.status === 'Faturado');
+        });
+        if (filter) online = online.filter(o => (o.courier || '').toLowerCase().includes(filter));
+
+        const onlineCards = online.map(o => {
+          const d = parseCatalogDelivery(o);
+          const digits = String(o.phone || '').replace(/\D/g, '');
+          const hasPhone = digits.length >= 10;
+          const wa = hasPhone ? 'https://wa.me/' + (digits.startsWith('55') ? digits : '55' + digits) : '';
+          const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.address);
+          const itemsTxt = (o.items || []).map(i => `${itemQtyTag(i)} ${i.name}${i.obs ? ' (' + i.obs + ')' : ''}`).join(', ');
+          const toReceive = Number(o.total || 0) + Number(d.fee || 0);
+          const pixPaid = o.payment === 'Pix' && o.paid;
+          return `
+          <div class="rounded-xl border border-emerald-500/40 bg-slate-900/60 p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-white text-sm">${escapeHtmlStr(o.customer)}</div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold">🛒 Catálogo ${escapeHtmlStr(o.id)}</span>
+            </div>
+            <div class="text-xs font-bold text-amber-300">📍 ${escapeHtmlStr(d.address || 'Endereço não informado')}</div>
+            ${d.ref ? `<div class="text-[11px] text-slate-300">Ref.: ${escapeHtmlStr(d.ref)}</div>` : ''}
+            ${hasPhone ? `<div class="text-[11px] text-slate-400">📞 ${escapeHtmlStr(o.phone)} • <a href="tel:+${digits.startsWith('55') ? digits : '55' + digits}" class="text-sky-400 underline">Ligar</a> • <a href="${wa}" target="_blank" rel="noopener" class="text-emerald-400 underline">WhatsApp</a></div>` : ''}
+            <div class="text-[11px] text-slate-400 line-clamp-3">🧾 ${escapeHtmlStr(itemsTxt)}</div>
+            ${d.extras.length ? `<div class="text-[11px] text-amber-200 whitespace-pre-line">${escapeHtmlStr(d.extras.join('\n'))}</div>` : ''}
+            <div class="text-[11px] text-slate-500">Entregador: ${escapeHtmlStr(o.courier || '-')}</div>
+            <div class="font-extrabold ${pixPaid ? 'text-emerald-400' : 'text-amber-300'}">
+              ${pixPaid ? '✅ Pix já pago' : 'Receber: ' + formatBRL(toReceive)} <span class="text-[10px] text-slate-400 font-normal">(${escapeHtmlStr(o.payment || '-')}${d.feePending ? ' • taxa de entrega a confirmar' : ''})</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <a href="${maps}" target="_blank" rel="noopener" class="px-3 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold text-center">🗺️ Abrir no mapa</a>
+              <button onclick="setCatalogDeliveryCourier('${escapeHtmlStr(o.id)}')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">👤 Entregador</button>
+            </div>
+            <button onclick="markCatalogDelivered('${escapeHtmlStr(o.id)}')" class="w-full mt-1 px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold">✅ Marcar como Entregue</button>
+          </div>`;
+        }).join('');
+
+        const manualCards = manual.map(o => `
           <div class="rounded-xl border border-indigo-500/30 bg-slate-900/60 p-3 space-y-1.5">
             <div class="font-bold text-white text-sm">${escapeHtmlStr(o.customer)}</div>
             <div class="text-[11px] text-slate-400">${escapeHtmlStr(o.address)}</div>
@@ -11904,6 +11991,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <div class="font-extrabold text-emerald-400">${formatBRL(Number(o.total || 0) + Number(o.fee || 0))} <span class="text-[10px] text-slate-400 font-normal">(${escapeHtmlStr(o.payment || '-')})</span></div>
             <button onclick="markDeliveredFromCourier('${escapeHtmlStr(o.id)}')" class="w-full mt-1 px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold">✅ Marcar como Entregue</button>
           </div>`).join('');
+
+        list.innerHTML = (onlineCards + manualCards) ||
+          '<p class="text-xs text-slate-500 col-span-full text-center py-4">Nenhuma entrega em rota no momento.</p>';
       }
 
       function markDeliveredFromCourier(id) {
@@ -12309,12 +12399,21 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         showToast('Frete e Pix do catálogo salvos!');
       }
 
+      /* Carrinho tem algum produto físico? (horário de agendamento não precisa de endereço) */
+      function cartHasPhysicalItems() {
+        return publicCatalogCart.some(i => {
+          const p = (appState.products || []).find(x => x.id === i.productId);
+          return !(p && isScheduleSlotProduct(p));
+        });
+      }
+
       function getPublicCartTotals() {
         const subtotal = publicCatalogCart.reduce((acc, i) => acc + (Number(i.price || 0) * Number(i.qty || 0)), 0);
         const cfg = getCatalogPayCfg();
         let mode = 'entrega';
         if (isFoodCatalogActive()) mode = document.querySelector('input[name="pub-cat-fulfillment"]:checked')?.value === 'entrega' ? 'entrega' : 'retirada';
         else if (cfg.freight > 0) mode = document.getElementById('pub-cat-ship-mode')?.value === 'retirada' ? 'retirada' : 'entrega';
+        else mode = (cartHasPhysicalItems() && document.getElementById('pub-cat-ship-mode')?.value === 'entrega') ? 'entrega' : 'retirada';
         let freight = 0;
         if (subtotal > 0 && cfg.freight > 0 && mode === 'entrega' && !(cfg.freeAbove > 0 && subtotal >= cfg.freeAbove)) freight = cfg.freight;
         return { subtotal, freight, total: Math.round((subtotal + freight) * 100) / 100, mode };
@@ -12840,6 +12939,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           /^SLOT-/.test(String(p.id || '')) || /^AGD-/.test(String(p.sku || ''));
       }
       let pubCatFilterInitialized = false;
+      let pubShipModeInit = false;
 
       function renderPublicCatalogView() {
         const storeName = appState.store?.name || 'Minha Loja';
@@ -13055,7 +13155,11 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (badgeEl) badgeEl.textContent = totalUnits;
         if (totEl) totEl.textContent = formatBRL(T.total);
         const cfgPay = getCatalogPayCfg();
-        const showShip = (cfgPay.freight > 0) && !isFoodCatalogActive();
+        const showShip = !isFoodCatalogActive() && (cfgPay.freight > 0 || cartHasPhysicalItems());
+        if (showShip && cfgPay.freight <= 0 && !pubShipModeInit) {
+          pubShipModeInit = true;
+          const _sm = document.getElementById('pub-cat-ship-mode'); if (_sm) _sm.value = 'retirada';
+        }
         document.getElementById('pub-cat-ship-mode-box')?.classList.toggle('hidden', !showShip);
         document.getElementById('pub-cat-ship-addr')?.classList.toggle('hidden', !(showShip && T.mode === 'entrega'));
         const showRows = T.subtotal > 0 && (T.freight > 0 || (cfgPay.freight > 0 && T.mode === 'entrega'));
@@ -13106,7 +13210,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           notes = foodData.notes;
         }
         const _T0 = getPublicCartTotals();
-        if (!isFoodCatalogActive() && getCatalogPayCfg().freight > 0) {
+        if (!isFoodCatalogActive() && (getCatalogPayCfg().freight > 0 || cartHasPhysicalItems())) {
           if (_T0.mode === 'entrega') {
             const _ad = (document.getElementById('pub-cat-ship-address')?.value || '').trim();
             const _rf = (document.getElementById('pub-cat-ship-ref')?.value || '').trim();
@@ -13522,7 +13626,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                 <td class="py-3 px-3 text-right font-extrabold text-white tabular-nums">${formatBRL(o.total)}</td>
                 <td class="py-3 px-3 text-right space-x-1 whitespace-nowrap">
                   ${(o.payment === 'Pix' && !o.paid && o.status !== 'Faturado') ? `<button type="button" onclick="toggleCatalogOrderPaid('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold">Confirmar Pix</button>` : ''}
-                  ${isWaiting ? `<button type="button" onclick="markCatalogOrderSeparated('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold">Marcar Separado</button>` : ''}
+                  ${isWaiting ? `<button type="button" onclick="markCatalogOrderSeparated('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold">${parseCatalogDelivery(o).isDelivery ? '✅ Aceitar p/ Entrega' : 'Marcar Separado'}</button>` : ''}
                   ${o.status !== 'Faturado' ? `<button type="button" onclick="sendCatalogOrderToPDV('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 font-bold">Enviar ao PDV</button>` : ''}
                   ${o.status !== 'Faturado' ? `<button type="button" onclick="invoiceCatalogOrder('${escapeHtmlStr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-bold">Faturar Venda</button>` : ''}
                   ${o.phone && o.phone !== '-' ? `<button type="button" onclick="notifyCatalogCustomerWhatsApp('${escapeHtmlStr(o.id)}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-semibold">WhatsApp</button>` : ''}
@@ -13567,6 +13671,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         appState.catalogOrders = appState.catalogOrders.filter(o => h[o.id] !== 'Excluído');
         appState.catalogOrders.forEach(o => {
           if (h['paid:' + o.id]) o.paid = true;
+          if (h['delivered:' + o.id]) o.delivered = true;
           const st = h[o.id];
           if (st === 'Faturado') o.status = 'Faturado';
           else if (st === 'Separado' && o.status === 'Aguardando Separação') o.status = 'Separado';
@@ -13640,7 +13745,10 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         saveState();
         renderCatalogAdminSection();
         updateDashboardKPIs();
-        showToast(`Pedido ${orderId} marcado como SEPARADO e pronto para o cliente!`);
+        try { renderCourierScreen(); } catch (eC) {}
+        showToast(parseCatalogDelivery(order).isDelivery
+          ? `Pedido ${orderId} ACEITO! Já aparece na Tela do Entregador (Delivery).`
+          : `Pedido ${orderId} marcado como SEPARADO e pronto para o cliente!`);
       }
 
       async function invoiceCatalogOrder(orderId) {
