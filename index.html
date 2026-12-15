@@ -376,6 +376,12 @@
       border: 1px solid var(--accent-border);
     }
 
+    /* Organizar menu lateral (Super Admin) */
+    #sidebar-nav-wrapper.menu-editing .nav-item { position: relative; }
+    .menu-move-ctrl { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; z-index: 5; }
+    .menu-move-ctrl span { padding: 2px 8px; background: #0f172a; border: 1px solid #38bdf8; color: #7dd3fc; border-radius: 6px; font-size: 11px; line-height: 1.3; cursor: pointer; user-select: none; }
+    .menu-move-ctrl span:hover { background: #0c4a6e; }
+    .menu-move-ctrl span.menu-edge { opacity: .3; cursor: default; }
     .nav-item {
       border-left: 3px solid transparent;
       border-radius: 0.65rem;
@@ -1354,6 +1360,11 @@
               <span>Segurança & Database</span>
             </button>
           </nav>
+        </div>
+
+        <div data-super-only="true" class="px-1 space-y-1">
+          <button id="btn-menu-edit" type="button" onclick="menuToggleEdit()" class="w-full text-[11px] font-bold px-3 py-2 rounded-lg border border-sky-500/40 text-sky-300 hover:bg-sky-500/10">⇅ Organizar menu</button>
+          <button id="btn-menu-reset" type="button" onclick="menuReset()" class="hidden w-full text-[11px] font-bold px-3 py-2 rounded-lg border border-slate-600 text-slate-300 hover:bg-slate-700/40">Restaurar ordem padrão</button>
         </div>
       </div>
 
@@ -5831,7 +5842,86 @@ NOTIFY pgrst, 'reload schema';`;
       }
 
       /* Mostra/oculta no menu lateral tudo que tiver data-module="..." conforme a config da loja ativa. */
+/* ===== Ordem do menu lateral =====
+         Só o Super Admin organiza. A ordem fica em appState.menuOrder, que já é sincronizado com a nuvem
+         por loja, então vale para todos os usuários daquela loja. */
+      let MENU_DEFAULT_ORDER = null;
+      let menuEditing = false;
+      function menuNavs() { return Array.from(document.querySelectorAll('#sidebar-nav-wrapper nav')); }
+      function menuNavButtons(nav) { return Array.from(nav.children).filter(el => el.matches && el.matches('button[data-nav]')); }
+      function menuCurrentOrder() { return menuNavs().flatMap(n => menuNavButtons(n).map(b => b.dataset.nav)); }
+
+      function applyMenuOrder() {
+        const navs = menuNavs();
+        if (!navs.length) return;
+        if (!MENU_DEFAULT_ORDER) MENU_DEFAULT_ORDER = menuCurrentOrder();
+        const saved = Array.isArray(appState.menuOrder) ? appState.menuOrder : [];
+        const rank = k => { const i = saved.indexOf(k); return i === -1 ? 1e6 + MENU_DEFAULT_ORDER.indexOf(k) : i; };
+        navs.forEach(nav => {
+          menuNavButtons(nav).sort((a, b) => rank(a.dataset.nav) - rank(b.dataset.nav)).forEach(b => nav.appendChild(b));
+        });
+        if (menuEditing) menuRenderControls();
+      }
+
+      function menuRenderControls() {
+        document.querySelectorAll('.menu-move-ctrl').forEach(el => el.remove());
+        if (!menuEditing) return;
+        menuNavs().forEach(nav => {
+          const vis = menuNavButtons(nav).filter(b => getComputedStyle(b).display !== 'none');
+          vis.forEach((b, i) => {
+            const c = document.createElement('span');
+            c.className = 'menu-move-ctrl';
+            c.innerHTML = `<span data-d="-1" title="Subir" class="${i === 0 ? 'menu-edge' : ''}">▲</span><span data-d="1" title="Descer" class="${i === vis.length - 1 ? 'menu-edge' : ''}">▼</span>`;
+            b.appendChild(c);
+          });
+        });
+      }
+
+      function menuMove(btn, dir) {
+        if (!isSuperAdmin()) return;
+        const nav = btn.parentElement;
+        const vis = menuNavButtons(nav).filter(b => getComputedStyle(b).display !== 'none');
+        const j = vis.indexOf(btn) + dir;
+        if (j < 0 || j >= vis.length) return;
+        if (dir < 0) nav.insertBefore(btn, vis[j]); else nav.insertBefore(btn, vis[j].nextSibling);
+        appState.menuOrder = menuCurrentOrder();
+        saveState(true);
+        menuRenderControls();
+      }
+
+      function menuToggleEdit() {
+        if (!isSuperAdmin()) return showToast('Só o Super Admin pode organizar o menu.', true);
+        menuEditing = !menuEditing;
+        document.getElementById('sidebar-nav-wrapper')?.classList.toggle('menu-editing', menuEditing);
+        const b = document.getElementById('btn-menu-edit');
+        if (b) b.textContent = menuEditing ? '✔ Concluir organização' : '⇅ Organizar menu';
+        document.getElementById('btn-menu-reset')?.classList.toggle('hidden', !menuEditing);
+        menuRenderControls();
+        if (menuEditing) showToast('Use ▲ ▼ ao lado de cada opção. A ordem vale para todos os usuários desta loja.');
+      }
+
+      function menuReset() {
+        if (!isSuperAdmin()) return;
+        if (!confirm('Voltar o menu desta loja para a ordem padrão?')) return;
+        delete appState.menuOrder;
+        saveState(true);
+        applyMenuOrder();
+        showToast('Ordem padrão restaurada.');
+      }
+
+      /* Enquanto organiza, cliques no menu não abrem as telas: só movem. */
+      document.addEventListener('click', ev => {
+        if (!menuEditing) return;
+        const wrap = document.getElementById('sidebar-nav-wrapper');
+        if (!wrap || !wrap.contains(ev.target)) return;
+        const arrow = ev.target.closest('.menu-move-ctrl [data-d]');
+        const item = ev.target.closest('button[data-nav]');
+        if (arrow && item) { ev.preventDefault(); ev.stopPropagation(); menuMove(item, parseInt(arrow.dataset.d, 10)); return; }
+        if (item || ev.target.closest('.menu-move-ctrl')) { ev.preventDefault(); ev.stopPropagation(); }
+      }, true);
+
       function applyModuleVisibility() {
+        applyMenuOrder();
         document.querySelectorAll('[data-module]').forEach(el => {
           const key = el.getAttribute('data-module');
           el.classList.toggle('hidden', !isModuleEnabledForActiveStore(key));
@@ -13946,6 +14036,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
 
       /* ==================== INICIALIZAÇÃO GERAL DO SISTEMA ==================== */
       function refreshAllUI() {
+        try { applyMenuOrder(); } catch (e) {}
         updateStoreBrandUI();
         updateDashboardKPIs();
         renderDashboardCharts();
