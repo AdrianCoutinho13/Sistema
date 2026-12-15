@@ -5873,32 +5873,46 @@ NOTIFY pgrst, 'reload schema';`;
          Só o Super Admin organiza. A ordem fica em appState.menuOrder, que já é sincronizado com a nuvem
          por loja, então vale para todos os usuários daquela loja. */
       let MENU_DEFAULT_ORDER = null;
+      let MENU_DEFAULT_LAYOUT = null;
       let menuEditing = false;
       function menuNavs() { return Array.from(document.querySelectorAll('#sidebar-nav-wrapper nav')); }
       function menuNavButtons(nav) { return Array.from(nav.children).filter(el => el.matches && el.matches('button[data-nav]')); }
       function menuCurrentOrder() { return menuNavs().flatMap(n => menuNavButtons(n).map(b => b.dataset.nav)); }
+      function menuCurrentLayout() { return menuNavs().map(n => menuNavButtons(n).map(b => b.dataset.nav)); }
 
+      /* A ordem E o grupo (Operacional / Gestão & Sistema) de cada opção ficam em appState.menuLayout
+         (uma lista de chaves por grupo). Opções novas, que não estão salvas, ficam no grupo original. */
       function applyMenuOrder() {
         const navs = menuNavs();
         if (!navs.length) return;
-        if (!MENU_DEFAULT_ORDER) MENU_DEFAULT_ORDER = menuCurrentOrder();
-        const saved = Array.isArray(appState.menuOrder) ? appState.menuOrder : [];
-        const rank = k => { const i = saved.indexOf(k); return i === -1 ? 1e6 + MENU_DEFAULT_ORDER.indexOf(k) : i; };
-        navs.forEach(nav => {
-          menuNavButtons(nav).sort((a, b) => rank(a.dataset.nav) - rank(b.dataset.nav)).forEach(b => nav.appendChild(b));
-        });
+        if (!MENU_DEFAULT_LAYOUT) { MENU_DEFAULT_LAYOUT = menuCurrentLayout(); MENU_DEFAULT_ORDER = menuCurrentOrder(); }
+        const all = {};
+        navs.forEach(n => menuNavButtons(n).forEach(b => { all[b.dataset.nav] = b; }));
+        let layout;
+        if (Array.isArray(appState.menuLayout) && appState.menuLayout.length === navs.length) {
+          const saved = appState.menuLayout;
+          const seen = new Set(saved.flat());
+          layout = saved.map((arr, i) => [...arr.filter(k => all[k]), ...(MENU_DEFAULT_LAYOUT[i] || []).filter(k => !seen.has(k))]);
+        } else {
+          const savedOrder = Array.isArray(appState.menuOrder) ? appState.menuOrder : [];
+          const rank = k => { const i = savedOrder.indexOf(k); return i === -1 ? 1e6 + MENU_DEFAULT_ORDER.indexOf(k) : i; };
+          layout = MENU_DEFAULT_LAYOUT.map(arr => arr.slice().sort((x, y) => rank(x) - rank(y)));
+        }
+        layout.forEach((arr, i) => arr.forEach(k => { if (all[k] && navs[i]) navs[i].appendChild(all[k]); }));
         if (menuEditing) menuRenderControls();
       }
 
       function menuRenderControls() {
         document.querySelectorAll('.menu-move-ctrl').forEach(el => el.remove());
         if (!menuEditing) return;
-        menuNavs().forEach(nav => {
+        const navs = menuNavs();
+        navs.forEach((nav, ni) => {
           const vis = menuNavButtons(nav).filter(b => getComputedStyle(b).display !== 'none');
           vis.forEach((b, i) => {
             const c = document.createElement('span');
             c.className = 'menu-move-ctrl';
-            c.innerHTML = `<span data-d="-1" title="Subir" class="${i === 0 ? 'menu-edge' : ''}">▲</span><span data-d="1" title="Descer" class="${i === vis.length - 1 ? 'menu-edge' : ''}">▼</span>`;
+            const upEdge = i === 0 && ni === 0, downEdge = i === vis.length - 1 && ni === navs.length - 1;
+            c.innerHTML = `<span data-d="-1" title="Subir (no topo do grupo, passa para o grupo de cima)" class="${upEdge ? 'menu-edge' : ''}">▲</span><span data-d="1" title="Descer (no fim do grupo, passa para o grupo de baixo)" class="${downEdge ? 'menu-edge' : ''}">▼</span>`;
             b.appendChild(c);
           });
         });
@@ -5906,12 +5920,23 @@ NOTIFY pgrst, 'reload schema';`;
 
       function menuMove(btn, dir) {
         if (!isSuperAdmin()) return;
+        const navs = menuNavs();
         const nav = btn.parentElement;
+        const ni = navs.indexOf(nav);
+        if (ni < 0) return;
         const vis = menuNavButtons(nav).filter(b => getComputedStyle(b).display !== 'none');
         const j = vis.indexOf(btn) + dir;
-        if (j < 0 || j >= vis.length) return;
-        if (dir < 0) nav.insertBefore(btn, vis[j]); else nav.insertBefore(btn, vis[j].nextSibling);
+        if (j < 0) {
+          if (ni === 0) return;
+          navs[ni - 1].appendChild(btn);                       /* sobe para o fim do grupo de cima */
+        } else if (j >= vis.length) {
+          if (ni === navs.length - 1) return;
+          const first = menuNavButtons(navs[ni + 1])[0];       /* desce para o começo do grupo de baixo */
+          navs[ni + 1].insertBefore(btn, first || null);
+        } else if (dir < 0) nav.insertBefore(btn, vis[j]);
+        else nav.insertBefore(btn, vis[j].nextSibling);
         appState.menuOrder = menuCurrentOrder();
+        appState.menuLayout = menuCurrentLayout();
         saveState(true);
         menuRenderControls();
       }
@@ -5924,13 +5949,14 @@ NOTIFY pgrst, 'reload schema';`;
         if (b) b.textContent = menuEditing ? '✔ Concluir organização' : '⇅ Organizar menu';
         document.getElementById('btn-menu-reset')?.classList.toggle('hidden', !menuEditing);
         menuRenderControls();
-        if (menuEditing) showToast('Use ▲ ▼ ao lado de cada opção. A ordem vale para todos os usuários desta loja.');
+        if (menuEditing) showToast('Use ▲ ▼ ao lado de cada opção; no topo/fim de um grupo ela passa para o outro grupo (Operacional ⇄ Gestão & Sistema). Vale para todos os usuários desta loja.');
       }
 
       function menuReset() {
         if (!isSuperAdmin()) return;
         if (!confirm('Voltar o menu desta loja para a ordem padrão?')) return;
         delete appState.menuOrder;
+        delete appState.menuLayout;
         saveState(true);
         applyMenuOrder();
         showToast('Ordem padrão restaurada.');
@@ -14630,7 +14656,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         getCatalogPayCfg,
         supLoad, supResolve, supCopySql, cotPickFile, cotApplyReview, cotCloseReview,
         cotToggleSel, cotSelAll, cotGenOrders, cotClearOrders, cotOrderCopy, cotOrderPdf, cotOrderImg,
-        cotCur, cotList, cotNew, cotOpen, cotClose, cotDel, cotDup, cotField, cotAddItems, cotAddSupplier, cotDelSupplier, cotDelItem, cotItemField, cotSup, cotPayEdit, cotPayAdd, cotPayDel, cotPrice, cotFreight, cotWinner, cotAutoWinners, cotPastePrices, cotCopyRequest, cotExportPdf, cotExportImg, cotExportXlsx,
+        cotCur, cotList, cotNew, cotOpen, cotClose, cotDel, cotDup, cotField, cotAddItems, cotAddSupplier, cotDelSupplier, cotDelItem, cotItemField, menuToggleEdit, menuReset, menuMove, cotSup, cotPayEdit, cotPayAdd, cotPayDel, cotPrice, cotFreight, cotWinner, cotAutoWinners, cotPastePrices, cotCopyRequest, cotExportPdf, cotExportImg, cotExportXlsx,
         openSaasModulesModal,
         closeSaasModulesModal,
         saveSaasModulesFromModal,
