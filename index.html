@@ -769,8 +769,21 @@
               </div>
             </div>
             <div id="pub-cat-delivery-fields" class="hidden space-y-2">
-              <input type="text" id="pub-cat-address" maxlength="160" placeholder="Rua, número e bairro *" class="erp-input w-full px-3 py-2 text-xs" />
-              <input type="text" id="pub-cat-address-ref" maxlength="120" placeholder="Complemento / ponto de referência" class="erp-input w-full px-3 py-2 text-xs" />
+              <div class="grid grid-cols-3 gap-2">
+                <input type="text" id="pub-cat-cep" inputmode="numeric" maxlength="9" placeholder="CEP (opcional)" oninput="pubAddrMaskCep(this)" onblur="pubAddrCepLookup('pub-cat')" class="erp-input w-full px-3 py-2 text-xs col-span-1" />
+                <p class="col-span-2 text-[10px] text-slate-400 self-center leading-tight">Com o CEP, a rua, o bairro e a cidade são preenchidos sozinhos.</p>
+              </div>
+              <input type="text" id="pub-cat-street" maxlength="100" autocomplete="address-line1" placeholder="Rua / Avenida *" class="erp-input w-full px-3 py-2 text-xs" />
+              <div class="grid grid-cols-3 gap-2">
+                <input type="text" id="pub-cat-num" maxlength="10" placeholder="Número *" class="erp-input w-full px-3 py-2 text-xs col-span-1" />
+                <input type="text" id="pub-cat-comp" maxlength="40" placeholder="Apto / bloco / casa (se tiver)" class="erp-input w-full px-3 py-2 text-xs col-span-2" />
+              </div>
+              <input type="text" id="pub-cat-bairro" maxlength="60" placeholder="Bairro *" class="erp-input w-full px-3 py-2 text-xs" />
+              <div class="grid grid-cols-4 gap-2">
+                <input type="text" id="pub-cat-city" maxlength="60" autocomplete="address-level2" placeholder="Cidade *" class="erp-input w-full px-3 py-2 text-xs col-span-3" />
+                <input type="text" id="pub-cat-uf" maxlength="2" placeholder="UF" style="text-transform:uppercase" class="erp-input w-full px-3 py-2 text-xs col-span-1" />
+              </div>
+              <input type="text" id="pub-cat-address-ref" maxlength="120" placeholder="Ponto de referência (ex.: portão azul, em frente à padaria)" class="erp-input w-full px-3 py-2 text-xs" />
               <p id="pub-cat-delivery-hint" class="text-[10px] text-amber-300">A taxa de entrega é confirmada pela loja ao receber o pedido.</p>
             </div>
             <div id="pub-cat-change-box" class="hidden">
@@ -781,8 +794,21 @@
 
           <div id="pub-cat-ship-addr" class="hidden space-y-2 p-3 rounded-xl bg-slate-900/80 border border-amber-500/30">
             <div class="text-xs font-bold text-slate-300">Endereço para entrega *</div>
-            <input type="text" id="pub-cat-ship-address" maxlength="160" placeholder="Rua, número e bairro *" class="erp-input w-full px-3 py-2 text-xs" />
-            <input type="text" id="pub-cat-ship-ref" maxlength="120" placeholder="Complemento / ponto de referência" class="erp-input w-full px-3 py-2 text-xs" />
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="pub-cat-ship-cep" inputmode="numeric" maxlength="9" placeholder="CEP (opcional)" oninput="pubAddrMaskCep(this)" onblur="pubAddrCepLookup('pub-cat-ship')" class="erp-input w-full px-3 py-2 text-xs col-span-1" />
+              <p class="col-span-2 text-[10px] text-slate-400 self-center leading-tight">Com o CEP, a rua, o bairro e a cidade são preenchidos sozinhos.</p>
+            </div>
+            <input type="text" id="pub-cat-ship-street" maxlength="100" autocomplete="address-line1" placeholder="Rua / Avenida *" class="erp-input w-full px-3 py-2 text-xs" />
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="pub-cat-ship-num" maxlength="10" placeholder="Número *" class="erp-input w-full px-3 py-2 text-xs col-span-1" />
+              <input type="text" id="pub-cat-ship-comp" maxlength="40" placeholder="Apto / bloco / casa (se tiver)" class="erp-input w-full px-3 py-2 text-xs col-span-2" />
+            </div>
+            <input type="text" id="pub-cat-ship-bairro" maxlength="60" placeholder="Bairro *" class="erp-input w-full px-3 py-2 text-xs" />
+            <div class="grid grid-cols-4 gap-2">
+              <input type="text" id="pub-cat-ship-city" maxlength="60" autocomplete="address-level2" placeholder="Cidade *" class="erp-input w-full px-3 py-2 text-xs col-span-3" />
+              <input type="text" id="pub-cat-ship-uf" maxlength="2" placeholder="UF" style="text-transform:uppercase" class="erp-input w-full px-3 py-2 text-xs col-span-1" />
+            </div>
+            <input type="text" id="pub-cat-ship-ref" maxlength="120" placeholder="Ponto de referência (ex.: portão azul, em frente à padaria)" class="erp-input w-full px-3 py-2 text-xs" />
           </div>
 
           <div id="pub-cat-pix-box" class="hidden"></div>
@@ -12098,7 +12124,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           const digits = String(o.phone || '').replace(/\D/g, '');
           const hasPhone = digits.length >= 10;
           const wa = hasPhone ? 'https://wa.me/' + (digits.startsWith('55') ? digits : '55' + digits) : '';
-          const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(d.address);
+          const maps = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(d.address || '').replace(/\s*\([^)]*\)/g, ''));
           const itemsTxt = (o.items || []).map(i => `${itemQtyTag(i)} ${i.name}${i.obs ? ' (' + i.obs + ')' : ''}`).join(', ');
           const toReceive = Number(o.total || 0) + Number(d.fee || 0);
           const pixPaid = o.payment === 'Pix' && o.paid;
@@ -13028,14 +13054,50 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         try { renderPublicCatalogCart(); } catch (e) {}
       }
 
+      /* ---------- Endereço de entrega estruturado (rua, número, complemento, bairro, cidade/UF) ---------- */
+      function pubAddrMaskCep(el) {
+        const d = String(el.value || '').replace(/\D/g, '').slice(0, 8);
+        el.value = d.length > 5 ? d.slice(0, 5) + '-' + d.slice(5) : d;
+      }
+      async function pubAddrCepLookup(pre) {
+        try {
+          const cepEl = document.getElementById(pre + '-cep');
+          const d = String(cepEl?.value || '').replace(/\D/g, '');
+          if (d.length !== 8) return;
+          const r = await fetch('https://viacep.com.br/ws/' + d + '/json/');
+          if (!r.ok) return;
+          const j = await r.json();
+          if (!j || j.erro) return;
+          const set = (id, v) => { const e = document.getElementById(pre + '-' + id); if (e && v) e.value = v; };
+          set('street', j.logradouro); set('bairro', j.bairro); set('city', j.localidade); set('uf', j.uf);
+          document.getElementById(pre + '-num')?.focus();
+        } catch (e) { /* sem internet ou CEP fora do ar: o cliente preenche à mão */ }
+      }
+      /* Lê os campos e monta o endereço completo. Mantém o formato "[ENTREGA] endereço • Ref.: ponto" que o Delivery já entende. */
+      function pubAddrCollect(pre, refId) {
+        const v = id => (document.getElementById(pre + '-' + id)?.value || '').trim();
+        const street = v('street'), num = v('num'), comp = v('comp'), bairro = v('bairro'), city = v('city'), uf = v('uf').toUpperCase(), cep = v('cep');
+        const ref = (document.getElementById(refId)?.value || '').trim();
+        if (street.length < 3) return { error: 'Informe a rua ou avenida da entrega.' };
+        if (!num) return { error: 'Informe o número da casa ou do prédio (use S/N se não tiver).' };
+        if (bairro.length < 2) return { error: 'Informe o bairro da entrega.' };
+        if (city.length < 2) return { error: 'Informe a cidade da entrega.' };
+        const addr = `${street}, ${num}${comp ? ' (' + comp + ')' : ''}, ${bairro}, ${city}${uf ? ' - ' + uf : ''}${cep ? ', CEP ' + cep : ''}`;
+        return { addr, ref };
+      }
+      function pubAddrClear(pre, refId) {
+        ['cep', 'street', 'num', 'comp', 'bairro', 'city', 'uf'].forEach(k => { const e = document.getElementById(pre + '-' + k); if (e) e.value = ''; });
+        const r = document.getElementById(refId); if (r) r.value = '';
+      }
+
       function collectFoodCheckoutData() {
         const mode = document.querySelector('input[name="pub-cat-fulfillment"]:checked')?.value === 'entrega' ? 'entrega' : 'retirada';
         const pay = document.getElementById('pub-cat-payment')?.value || 'Pix';
         const lines = [];
         if (mode === 'entrega') {
-          const addr = (document.getElementById('pub-cat-address')?.value || '').trim();
-          const ref = (document.getElementById('pub-cat-address-ref')?.value || '').trim();
-          if (addr.length < 8) return { error: 'Informe o endereço completo para a entrega (rua, número e bairro).' };
+          const _a = pubAddrCollect('pub-cat', 'pub-cat-address-ref');
+          if (_a.error) return { error: _a.error };
+          const addr = _a.addr, ref = _a.ref;
           lines.push(`[ENTREGA] ${addr}${ref ? ' • Ref.: ' + ref : ''}`);
           { const _cp = getCatalogPayCfg(); lines.push(_cp.freight > 0 ? 'Taxa de entrega: ' + formatBRL(_cp.freight) : 'Taxa de entrega: a confirmar pela loja'); }
         } else {
@@ -13355,9 +13417,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const _T0 = getPublicCartTotals();
         if (!isFoodCatalogActive() && (getCatalogPayCfg().freight > 0 || cartHasPhysicalItems())) {
           if (_T0.mode === 'entrega') {
-            const _ad = (document.getElementById('pub-cat-ship-address')?.value || '').trim();
-            const _rf = (document.getElementById('pub-cat-ship-ref')?.value || '').trim();
-            if (_ad.length < 8) return showToast('Informe o endereço completo para a entrega (rua, número e bairro).', true);
+            const _A = pubAddrCollect('pub-cat-ship', 'pub-cat-ship-ref');
+            if (_A.error) return showToast(_A.error, true);
+            const _ad = _A.addr, _rf = _A.ref;
             notes = `[ENTREGA] ${_ad}${_rf ? ' • Ref.: ' + _rf : ''}` + (notes ? '\n' + notes : '');
           } else {
             notes = '[RETIRADA] Retirada na loja' + (notes ? '\n' + notes : '');
@@ -13479,8 +13541,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         document.getElementById('pub-cat-success-box')?.classList.add('hidden');
         document.getElementById('pub-cat-order-form')?.classList.remove('hidden');
         document.getElementById('pub-cat-notes').value = '';
-        const addrEl = document.getElementById('pub-cat-address'); if (addrEl) addrEl.value = '';
-        const refEl = document.getElementById('pub-cat-address-ref'); if (refEl) refEl.value = '';
+        pubAddrClear('pub-cat', 'pub-cat-address-ref');
+        pubAddrClear('pub-cat-ship', 'pub-cat-ship-ref');
         const chEl = document.getElementById('pub-cat-change'); if (chEl) chEl.value = '';
       }
 
@@ -14656,7 +14718,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         getCatalogPayCfg,
         supLoad, supResolve, supCopySql, cotPickFile, cotApplyReview, cotCloseReview,
         cotToggleSel, cotSelAll, cotGenOrders, cotClearOrders, cotOrderCopy, cotOrderPdf, cotOrderImg,
-        cotCur, cotList, cotNew, cotOpen, cotClose, cotDel, cotDup, cotField, cotAddItems, cotAddSupplier, cotDelSupplier, cotDelItem, cotItemField, menuToggleEdit, menuReset, menuMove, cotSup, cotPayEdit, cotPayAdd, cotPayDel, cotPrice, cotFreight, cotWinner, cotAutoWinners, cotPastePrices, cotCopyRequest, cotExportPdf, cotExportImg, cotExportXlsx,
+        cotCur, cotList, cotNew, cotOpen, cotClose, cotDel, cotDup, cotField, cotAddItems, cotAddSupplier, cotDelSupplier, cotDelItem, cotItemField, pubAddrMaskCep, pubAddrCepLookup, menuToggleEdit, menuReset, menuMove, cotSup, cotPayEdit, cotPayAdd, cotPayDel, cotPrice, cotFreight, cotWinner, cotAutoWinners, cotPastePrices, cotCopyRequest, cotExportPdf, cotExportImg, cotExportXlsx,
         openSaasModulesModal,
         closeSaasModulesModal,
         saveSaasModulesFromModal,
