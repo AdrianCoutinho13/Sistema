@@ -1369,6 +1369,11 @@
               <span>Delivery / Entrega</span>
             </button>
 
+            <button onclick="navigateTo('rotas_pet')" data-nav="rotas_pet" data-module="rotas_pet" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <svg class="w-4 h-4 shrink-0 text-pink-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <span>Rotas Pet</span>
+            </button>
+
             <button onclick="navigateTo('validade')" data-nav="validade" data-module="validade" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span>Controle de Validade</span>
@@ -1711,9 +1716,10 @@
 
             <div>
               <label class="block text-xs text-slate-400 mb-1.5">Cliente (Opcional / Orçamento)</label>
-              <select id="pdv-customer-select" class="erp-input w-full px-3 py-2 text-xs">
+              <select id="pdv-customer-select" onchange="onPdvCustomerChange()" class="erp-input w-full px-3 py-2 text-xs">
                 <option value="Consumidor Final">Consumidor Final</option>
               </select>
+              <div id="pdv-customer-info" class="mt-2 text-[11px]"></div>
             </div>
 
             <div id="pdv-cart-items" class="min-h-[130px] max-h-60 overflow-y-auto divide-y divide-slate-800/80 border-y border-slate-800/80 py-2">
@@ -2472,10 +2478,9 @@
             </select>
             <input type="text" id="entity-name" required placeholder="Nome / Razão Social" class="erp-input px-3 py-2 text-xs sm:col-span-2" />
             <input type="text" id="entity-doc" placeholder="CPF / CNPJ" class="erp-input px-3 py-2 text-xs" />
-            <div class="flex gap-2">
-              <input type="text" id="entity-phone" placeholder="Telefone / WhatsApp" class="erp-input w-full px-3 py-2 text-xs" />
-              <button type="submit" class="btn-accent px-4 py-2 text-xs shrink-0">Salvar</button>
-            </div>
+            <input type="text" id="entity-phone" placeholder="Telefone / WhatsApp" class="erp-input w-full px-3 py-2 text-xs" />
+            <input type="text" id="entity-address" placeholder="Endereço (rua, número, bairro, cidade)" class="erp-input px-3 py-2 text-xs sm:col-span-4" />
+            <button type="submit" class="btn-accent px-4 py-2 text-xs">Salvar</button>
           </form>
         </div>
 
@@ -2488,6 +2493,7 @@
                   <th class="py-3 px-3">Nome / Razão Social</th>
                   <th class="py-3 px-3">CPF / CNPJ</th>
                   <th class="py-3 px-3">Contato</th>
+                  <th class="py-3 px-3">Endereço</th>
                   <th class="py-3 px-3 text-right">Ações</th>
                 </tr>
               </thead>
@@ -2629,7 +2635,8 @@
         <div class="erp-card p-5 space-y-3 border border-amber-500/30">
           <h3 class="text-sm font-extrabold text-white">Novo Pedido para Entrega</h3>
           <form onsubmit="addDeliveryOrder(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <input type="text" id="dlv-customer" required placeholder="Nome do cliente *" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
+            <input type="text" id="dlv-customer" list="dlv-customers-list" oninput="onDlvCustomerPick()" onchange="onDlvCustomerPick()" required placeholder="Nome do cliente * (digite para buscar cadastrados)" class="erp-input sm:col-span-3 px-3 py-2 text-xs" autocomplete="off" />
+            <datalist id="dlv-customers-list"></datalist>
             <input type="text" id="dlv-phone" placeholder="Telefone / WhatsApp" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
             <input type="text" id="dlv-address" required placeholder="Endereço completo (rua, número, bairro) *" class="erp-input sm:col-span-7 px-3 py-2 text-xs" />
             <textarea id="dlv-items" required placeholder="Itens do pedido (um por linha) *" rows="2" class="erp-input sm:col-span-6 px-3 py-2 text-xs"></textarea>
@@ -2676,6 +2683,80 @@
           </div>
           <p class="text-[11px] text-slate-500">Mostra os pedidos do Catálogo Online com entrega que a loja já aceitou (com o endereço que o cliente informou) e os que já saíram para entrega. Pode deixar essa tela aberta no celular de quem está entregando.</p>
           <div id="courier-screen-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW NOVA: ROTAS PET (buscar e devolver pets) ==================== -->
+      <section id="view-rotas_pet" class="view-section hidden space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight text-white">Rotas Pet</h2>
+          <p class="text-xs text-slate-400">Organize a busca e a devolução dos pets na casa do dono: escolha o dono e o pet, o endereço vem do cadastro, localize no mapa e acompanhe a rota na Tela do Motorista.</p>
+        </div>
+
+        <div class="erp-card p-5 space-y-3 border border-pink-500/30">
+          <h3 class="text-sm font-extrabold text-white">Nova Rota</h3>
+          <form onsubmit="prtAdd(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <select id="prt-kind" class="erp-input sm:col-span-2 px-3 py-2 text-xs">
+              <option value="Buscar">🐶 Buscar o pet</option>
+              <option value="Devolver">🏠 Devolver o pet</option>
+            </select>
+            <select id="prt-owner" required onchange="prtOwnerChange()" class="erp-input sm:col-span-4 px-3 py-2 text-xs"></select>
+            <select id="prt-pet" required onchange="prtPetChange()" class="erp-input sm:col-span-3 px-3 py-2 text-xs"></select>
+            <input type="text" id="prt-phone" placeholder="Telefone / WhatsApp" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
+
+            <input type="text" id="prt-address" required oninput="prtAddressEdited()" placeholder="Endereço completo (rua, número, bairro, cidade) *" class="erp-input sm:col-span-7 px-3 py-2 text-xs" />
+            <button type="button" id="prt-locate-btn" onclick="prtLocate()" class="sm:col-span-2 px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/35 text-sky-300 text-xs font-bold">📍 Localizar</button>
+            <input type="datetime-local" id="prt-when" title="Horário combinado (opcional)" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
+            <input type="hidden" id="prt-lat" /><input type="hidden" id="prt-lng" />
+            <div id="prt-geo-status" class="hidden sm:col-span-12 text-[11px] text-emerald-300"></div>
+            <label id="prt-save-addr-wrap" class="hidden sm:col-span-12 flex items-center gap-2 text-[11px] text-amber-300">
+              <input type="checkbox" id="prt-save-addr" class="accent-amber-500" /> Salvar este endereço no cadastro do cliente
+            </label>
+
+            <input type="number" step="0.01" min="0" id="prt-fee" placeholder="Taxa R$" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
+            <select id="prt-payment" class="erp-input sm:col-span-2 px-3 py-2 text-xs">
+              <option value="Pix">Pix</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Cartão de Débito">Cartão de Débito</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="A prazo">A prazo</option>
+            </select>
+            <input type="text" id="prt-notes" placeholder="Observações (portão, cachorro bravo, levar guia...)" class="erp-input sm:col-span-6 px-3 py-2 text-xs" />
+            <button type="submit" class="btn-accent sm:col-span-2 px-4 py-2 text-xs font-bold">Criar Rota</button>
+            <p class="sm:col-span-12 text-[11px] text-slate-500 -mt-1">Ao concluir uma rota com taxa, uma venda é lançada no Caixa e no Relatório de Vendas. Ao concluir uma busca, o sistema oferece criar a rota de <strong class="text-pink-300">devolução</strong> com os mesmos dados.</p>
+          </form>
+        </div>
+
+        <div class="erp-card overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-800">
+            <h3 class="text-sm font-bold text-white">Rotas</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                  <th class="py-2 px-3">Dono / Pet</th>
+                  <th class="py-2 px-3">Tipo</th>
+                  <th class="py-2 px-3">Endereço</th>
+                  <th class="py-2 px-3">Motorista</th>
+                  <th class="py-2 px-3">Quando</th>
+                  <th class="py-2 px-3 text-right">Taxa</th>
+                  <th class="py-2 px-3 text-center">Status</th>
+                  <th class="py-2 px-3 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="prt-table-body" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="erp-card p-5 space-y-3 border border-sky-500/30">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-white">🚐 Tela do Motorista</h3>
+            <input type="text" id="prt-driver-filter" placeholder="Filtrar por nome do motorista..." oninput="prtRenderDriver()" class="erp-input px-3 py-2 text-xs max-w-[220px]" />
+          </div>
+          <p class="text-[11px] text-slate-500">Mostra as rotas agendadas e as que já estão em andamento, com o endereço, mapa e botões para ligar. Pode deixar essa tela aberta no celular de quem está fazendo a rota.</p>
+          <div id="prt-driver-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </div>
       </section>
 
@@ -3937,6 +4018,7 @@
         ],
         appointments: [],
         deliveryOrders: [],
+        petRoutes: [],
         expiryLosses: []
       };
 
@@ -3988,6 +4070,7 @@
           scheduleServices: [],
           appointments: [],
           deliveryOrders: [],
+          petRoutes: [],
           expiryLosses: []
         };
       }
@@ -5876,6 +5959,7 @@ NOTIFY pgrst, 'reload schema';`;
         { key: 'cotacoes', label: 'Cotação de Compras', group: 'Operacional', newModule: true },
         { key: 'agendamentos', label: 'Agendamento de Serviços', group: 'Operacional', newModule: true },
         { key: 'entregas', label: 'Delivery / Entrega', group: 'Operacional', newModule: true },
+        { key: 'rotas_pet', label: 'Rotas Pet (buscar e devolver pets)', group: 'Operacional', newModule: true },
         { key: 'validade', label: 'Controle de Validade de Produtos', group: 'Operacional', newModule: true },
         { key: 'catalog_photos', label: 'Catálogo com Fotos de Produtos (qualquer comércio)', group: 'Operacional', newModule: true },
         { key: 'food_catalog', label: 'Modo Lanchonete/Pizzaria (fotos + observações + retirada/entrega)', group: 'Operacional', newModule: true },
@@ -7256,6 +7340,7 @@ NOTIFY pgrst, 'reload schema';`;
         if (viewId === 'banho_tosa') { ensureGroomingDefaults(); renderGroomingServicesTable(); renderGroomingPetOptions(); renderGroomingQueueTable(); }
         if (viewId === 'agendamentos') { ensureScheduleDefaults(); renderScheduleServicesTable(); renderAppointmentsTable(); renderScheduleSlotsTable(); }
         if (viewId === 'entregas') { ensureDeliveryDefaults(); renderDeliveryOrdersTable(); }
+        if (viewId === 'rotas_pet') { prtRender(); }
         if (viewId === 'validade') { ensureExpiryDefaults(); renderExpiryProductsTable(); renderExpiryLossProductOptions(); renderExpiryLossesTable(); }
         if (viewId === 'saas_lojas') { syncSaasTenantsFromSupabase(); fetchPlatformNotices(); renderPlatformNoticeAdmin(); }
         if (viewId === 'equipe') syncTeamFromSupabase();
@@ -8656,6 +8741,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
       }
 
       function renderPDVCart() {
+        try { updatePdvCustomerInfo(); } catch (e) {}
         const container = document.getElementById('pdv-cart-items');
         if (!container) return;
 
@@ -11376,7 +11462,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <td class="py-3 px-3 font-semibold text-white">${escapeHtmlStr(e.name)}</td>
             <td class="py-3 px-3 text-slate-400 font-mono">${escapeHtmlStr(e.doc || '-')}</td>
             <td class="py-3 px-3 text-slate-300">${escapeHtmlStr(e.phone || '-')}</td>
+            <td class="py-3 px-3 text-slate-300 max-w-[240px] truncate" title="${escapeHtmlStr(e.address || '')}">${escapeHtmlStr(e.address || '-')}</td>
             <td class="py-3 px-3 text-right space-x-2 whitespace-nowrap">
+              ${e.id !== 'ENT-001' ? `<button onclick="editEntity('${escapeHtmlStr(e.id)}')" class="text-sky-400 hover:underline font-semibold">Editar</button>` : ''}
               ${e.type === 'Cliente' && isModuleEnabledForActiveStore('banho_tosa') ? `<button onclick="openPetsModal('${escapeHtmlStr(e.id)}')" class="text-pink-400 hover:underline font-semibold">Pets (${(e.pets || []).length})</button>` : ''}
               ${e.id !== 'ENT-001' && can('deleteEntity') ? `<button onclick="deleteEntity('${escapeHtmlStr(e.id)}')" class="text-red-400 hover:underline font-semibold">Remover</button>` : '-'}
             </td>
@@ -12270,6 +12358,373 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         advanceDeliveryStatus(id, 'Entregue');
       }
 
+      /* ==================== ROTAS PET (buscar e devolver pets) — cópia adaptada do Delivery ==================== */
+      function prtEnsure() {
+        if (!Array.isArray(appState.petRoutes)) appState.petRoutes = [];
+      }
+
+      function prtClients() {
+        return (appState.entities || []).filter(e => e.type === 'Cliente' && e.id !== 'ENT-001');
+      }
+
+      function prtMapsUrl(r) {
+        return (r.lat && r.lng)
+          ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.lat + ',' + r.lng)
+          : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(String(r.address || '').replace(/\s*\([^)]*\)/g, ''));
+      }
+      function prtWazeUrl(r) {
+        return (r.lat && r.lng)
+          ? 'https://waze.com/ul?ll=' + encodeURIComponent(r.lat + ',' + r.lng) + '&navigate=yes'
+          : 'https://waze.com/ul?q=' + encodeURIComponent(String(r.address || '').replace(/\s*\([^)]*\)/g, '')) + '&navigate=yes';
+      }
+      function prtWhenText(v) {
+        if (!v) return '-';
+        const d = new Date(v);
+        if (isNaN(d.getTime())) return '-';
+        return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      }
+      function prtDoneLabel(r) { return r.kind === 'Devolver' ? 'Devolvido' : 'Buscado'; }
+
+      /* Lista de donos (clientes cadastrados) no formulário. */
+      function prtPopulateOwners() {
+        const sel = document.getElementById('prt-owner');
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">-- Dono do pet (cliente) --</option>' +
+          prtClients().map(c => `<option value="${escapeHtmlStr(c.id)}">${escapeHtmlStr(c.name)}${(c.pets || []).length ? ' (' + (c.pets || []).length + ' pet' + ((c.pets || []).length > 1 ? 's' : '') + ')' : ''}</option>`).join('');
+        if (prev && prtClients().some(c => c.id === prev)) sel.value = prev;
+        prtFillPets();
+      }
+
+      function prtFillPets() {
+        const ownerSel = document.getElementById('prt-owner');
+        const petSel = document.getElementById('prt-pet');
+        if (!petSel) return;
+        const prevPet = petSel.value;
+        const ent = (appState.entities || []).find(e => e.id === (ownerSel && ownerSel.value));
+        if (!ent) {
+          petSel.innerHTML = '<option value="">-- Escolha o dono primeiro --</option>';
+          return;
+        }
+        const pets = Array.isArray(ent.pets) ? ent.pets : [];
+        if (!pets.length) {
+          petSel.innerHTML = '<option value="">Cliente sem pet cadastrado</option>';
+          return;
+        }
+        petSel.innerHTML = '<option value="">-- Pet --</option>' +
+          pets.map(p => `<option value="${escapeHtmlStr(p.id)}">${escapeHtmlStr(p.name)}${p.breed ? ' (' + escapeHtmlStr(p.breed) + ')' : ''}</option>`).join('') +
+          (pets.length > 1 ? '<option value="__all__">Todos os pets</option>' : '');
+        if (pets.length === 1) petSel.value = pets[0].id;
+        else if (prevPet && Array.from(petSel.options).some(o => o.value === prevPet)) petSel.value = prevPet;
+      }
+
+      function prtGeoReset() {
+        const lat = document.getElementById('prt-lat'); const lng = document.getElementById('prt-lng');
+        if (lat) lat.value = '';
+        if (lng) lng.value = '';
+        const st = document.getElementById('prt-geo-status');
+        if (st) { st.classList.add('hidden'); st.innerHTML = ''; }
+      }
+
+      /* Ao escolher o dono: traz telefone e endereço do cadastro e lista os pets dele. */
+      function prtOwnerChange() {
+        prtFillPets();
+        prtGeoReset();
+        const ent = (appState.entities || []).find(e => e.id === document.getElementById('prt-owner').value);
+        const ph = document.getElementById('prt-phone');
+        const ad = document.getElementById('prt-address');
+        if (!ent) { if (ph) ph.value = ''; if (ad) ad.value = ''; prtAddressEdited(); return; }
+        if (ph) ph.value = (ent.phone && ent.phone !== '-') ? ent.phone : '';
+        if (ad) ad.value = ent.address || '';
+        if (!ent.address) showToast('Este cliente ainda não tem endereço cadastrado. Digite o endereço e marque para salvar no cadastro.');
+        prtAddressEdited();
+      }
+
+      /* Ao escolher o pet: garante que o endereço do dono esteja preenchido. */
+      function prtPetChange() {
+        const ent = (appState.entities || []).find(e => e.id === document.getElementById('prt-owner').value);
+        const ad = document.getElementById('prt-address');
+        if (ent && ad && !ad.value.trim() && ent.address) { ad.value = ent.address; prtAddressEdited(); }
+      }
+
+      /* Se o endereço foi alterado, a localização antiga deixa de valer; mostra a opção de salvar no cadastro. */
+      function prtAddressEdited() {
+        const ad = document.getElementById('prt-address');
+        const ent = (appState.entities || []).find(e => e.id === (document.getElementById('prt-owner') || {}).value);
+        const lat = document.getElementById('prt-lat');
+        if (lat && lat.value && ad && ad.dataset.located !== ad.value.trim()) prtGeoReset();
+        const wrap = document.getElementById('prt-save-addr-wrap');
+        const box = document.getElementById('prt-save-addr');
+        if (!wrap || !box) return;
+        const typed = ad ? ad.value.trim() : '';
+        const show = !!(ent && typed && typed !== (ent.address || ''));
+        wrap.classList.toggle('hidden', !show);
+        if (!show) box.checked = false;
+        else if (!ent.address) box.checked = true;
+      }
+
+      /* Localiza o endereço no mapa (OpenStreetMap) e guarda a coordenada para navegação exata. */
+      async function prtLocate() {
+        const ad = document.getElementById('prt-address');
+        const btn = document.getElementById('prt-locate-btn');
+        const st = document.getElementById('prt-geo-status');
+        const addr = (ad && ad.value || '').trim();
+        if (!addr) return showToast('Digite o endereço para localizar.', true);
+        const old = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Buscando...';
+        const simple = addr.replace(/\s*\([^)]*\)/g, '').replace(/\b(apto|ap|bloco|bl|casa)\b\.?\s*\w*/gi, '').replace(/\s{2,}/g, ' ').trim();
+        const tries = simple && simple !== addr ? [addr, simple] : [addr];
+        try {
+          let hit = null;
+          for (const q of tries) {
+            const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&accept-language=pt-BR&q=' + encodeURIComponent(q));
+            if (!r.ok) continue;
+            const j = await r.json();
+            if (Array.isArray(j) && j.length) { hit = j[0]; break; }
+          }
+          if (!hit) {
+            prtGeoReset();
+            st.classList.remove('hidden');
+            st.className = 'sm:col-span-12 text-[11px] text-amber-300';
+            st.innerHTML = 'Não achei esse endereço com precisão. Confira rua, número e cidade, ou ' +
+              `<a class="underline text-sky-300" target="_blank" rel="noopener" href="${prtMapsUrl({ address: addr })}">procure no Google Maps</a>.`;
+            return;
+          }
+          document.getElementById('prt-lat').value = hit.lat;
+          document.getElementById('prt-lng').value = hit.lon;
+          ad.dataset.located = addr;
+          st.classList.remove('hidden');
+          st.className = 'sm:col-span-12 text-[11px] text-emerald-300';
+          st.innerHTML = '✅ Localizado: ' + escapeHtmlStr(hit.display_name || '') +
+            ` — <a class="underline text-sky-300" target="_blank" rel="noopener" href="${prtMapsUrl({ lat: hit.lat, lng: hit.lon })}">conferir no mapa</a>`;
+        } catch (err) {
+          prtGeoReset();
+          st.classList.remove('hidden');
+          st.className = 'sm:col-span-12 text-[11px] text-amber-300';
+          st.textContent = 'Não consegui consultar o mapa agora (sem internet?). A rota funciona normalmente pelo endereço digitado.';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = old;
+        }
+      }
+
+      function prtAdd(e) {
+        e.preventDefault();
+        prtEnsure();
+        const ent = (appState.entities || []).find(x => x.id === document.getElementById('prt-owner').value);
+        if (!ent) return showToast('Escolha o dono do pet.', true);
+        const petVal = document.getElementById('prt-pet').value;
+        const pets = Array.isArray(ent.pets) ? ent.pets : [];
+        let petId = petVal;
+        let petName = '';
+        if (petVal === '__all__') { petId = ''; petName = pets.map(p => p.name).join(', '); }
+        else { const pet = pets.find(p => p.id === petVal); petName = pet ? pet.name : ''; }
+        if (!petName) return showToast('Escolha o pet. Se não houver, cadastre em Clientes & Fornecedores → Pets.', true);
+        const address = document.getElementById('prt-address').value.trim();
+        if (!address) return showToast('Informe o endereço.', true);
+
+        if (document.getElementById('prt-save-addr')?.checked) ent.address = address;
+        const phone = document.getElementById('prt-phone').value.trim();
+        if (phone && (!ent.phone || ent.phone === '-')) ent.phone = phone;
+
+        const kind = document.getElementById('prt-kind').value === 'Devolver' ? 'Devolver' : 'Buscar';
+        const lat = document.getElementById('prt-lat').value;
+        const lng = document.getElementById('prt-lng').value;
+        appState.petRoutes.unshift({
+          id: 'RPT-' + Date.now().toString().slice(-6),
+          date: new Date().toLocaleString('pt-BR'),
+          kind, clientId: ent.id, customer: ent.name, phone, petId, petName,
+          address, lat: lat || '', lng: lng || '',
+          when: document.getElementById('prt-when').value || '',
+          fee: parseFloat(document.getElementById('prt-fee').value) || 0,
+          payment: document.getElementById('prt-payment').value || 'Pix',
+          notes: document.getElementById('prt-notes').value.trim(),
+          status: 'Agendado', driver: '', saleId: null, returnCreated: false
+        });
+        logAudit('Rota pet criada', `${kind}: ${petName} • ${ent.name}`);
+        saveState();
+        ['prt-phone', 'prt-address', 'prt-when', 'prt-fee', 'prt-notes'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        document.getElementById('prt-owner').value = '';
+        prtFillPets();
+        prtGeoReset();
+        prtAddressEdited();
+        prtRender();
+        showToast('Rota criada!');
+      }
+
+      function prtRender() {
+        prtEnsure();
+        prtPopulateOwners();
+        const tbody = document.getElementById('prt-table-body');
+        if (!tbody) return;
+        const statusColor = { 'Agendado': 'bg-amber-500/15 text-amber-300', 'Em Rota': 'bg-indigo-500/15 text-indigo-300', 'Concluído': 'bg-emerald-500/15 text-emerald-400', 'Cancelado': 'bg-slate-700/60 text-slate-400' };
+        const routes = appState.petRoutes;
+        tbody.innerHTML = routes.length === 0
+          ? '<tr><td colspan="8" class="py-6 text-center text-slate-500">Nenhuma rota ainda.</td></tr>'
+          : routes.map(r => `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 px-3 font-semibold text-white">🐾 ${escapeHtmlStr(r.petName)}<div class="text-[10px] text-slate-500 font-normal">${escapeHtmlStr(r.customer)}${r.phone ? ' • ' + escapeHtmlStr(r.phone) : ''}</div></td>
+            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${r.kind === 'Devolver' ? 'bg-sky-500/15 text-sky-300' : 'bg-pink-500/15 text-pink-300'}">${r.kind === 'Devolver' ? '🏠 DEVOLVER' : '🐶 BUSCAR'}</span></td>
+            <td class="py-2 px-3 text-slate-400 max-w-[220px] truncate" title="${escapeHtmlStr(r.address)}">${r.lat ? '📍 ' : ''}${escapeHtmlStr(r.address)}</td>
+            <td class="py-2 px-3 text-slate-300">${escapeHtmlStr(r.driver || '-')}</td>
+            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escapeHtmlStr(prtWhenText(r.when))}</td>
+            <td class="py-2 px-3 text-right text-emerald-400 font-bold tabular-nums">${Number(r.fee) > 0 ? formatBRL(r.fee) : '-'}</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColor[r.status] || ''}">${escapeHtmlStr(r.status).toUpperCase()}</span></td>
+            <td class="py-2 px-3 text-right space-x-1 whitespace-nowrap">
+              ${r.status === 'Agendado' ? `<button onclick="prtAdvance('${escapeHtmlStr(r.id)}', 'Em Rota')" class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-[11px] font-bold">Saiu p/ Rota</button>` : ''}
+              ${r.status === 'Em Rota' ? `<button onclick="prtAdvance('${escapeHtmlStr(r.id)}', 'Concluído')" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-bold">${prtDoneLabel(r)}</button>` : ''}
+              <a href="${prtMapsUrl(r)}" target="_blank" rel="noopener" class="text-sky-400 hover:underline text-[11px] font-semibold">Mapa</a>
+              <a href="${prtWazeUrl(r)}" target="_blank" rel="noopener" class="text-sky-400 hover:underline text-[11px] font-semibold">Waze</a>
+              <button onclick="prtPrint('${escapeHtmlStr(r.id)}')" class="text-sky-400 hover:underline text-[11px] font-semibold">Imprimir</button>
+              ${(r.status !== 'Concluído' && r.status !== 'Cancelado') ? `<button onclick="prtAdvance('${escapeHtmlStr(r.id)}', 'Cancelado')" class="text-slate-400 hover:underline text-[11px] font-semibold">Cancelar</button>` : ''}
+              <button onclick="prtRemove('${escapeHtmlStr(r.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold">Remover</button>
+            </td>
+          </tr>`).join('');
+        prtRenderDriver();
+      }
+
+      function prtAdvance(id, newStatus) {
+        prtEnsure();
+        const r = appState.petRoutes.find(x => x.id === id);
+        if (!r) return;
+        if (newStatus === 'Em Rota') {
+          const who = window.prompt('Nome de quem vai fazer esta rota:', r.driver || '');
+          if (who === null) return;
+          r.driver = who.trim();
+        }
+        if (newStatus === 'Cancelado' && !confirm('Cancelar esta rota?')) return;
+        r.status = newStatus;
+        if (newStatus === 'Concluído') r.doneAt = new Date().toLocaleString('pt-BR');
+        if (newStatus === 'Concluído' && Number(r.fee) > 0 && !r.saleId) prtRegisterSale(r);
+        logAudit('Rota pet atualizada', `${r.petName} • ${r.customer} → ${newStatus}`);
+        saveState();
+        prtRender();
+        if (newStatus === 'Concluído' && r.kind === 'Buscar' && !r.returnCreated &&
+            confirm(`${r.petName} foi buscado! Deseja já agendar a rota de DEVOLUÇÃO para o mesmo endereço?`)) {
+          r.returnCreated = true;
+          appState.petRoutes.unshift({
+            id: 'RPT-' + (Date.now() + 1).toString().slice(-6),
+            date: new Date().toLocaleString('pt-BR'),
+            kind: 'Devolver', clientId: r.clientId, customer: r.customer, phone: r.phone,
+            petId: r.petId, petName: r.petName, address: r.address, lat: r.lat || '', lng: r.lng || '',
+            when: '', fee: Number(r.fee) || 0, payment: r.payment, notes: r.notes,
+            status: 'Agendado', driver: '', saleId: null, returnCreated: false
+          });
+          logAudit('Rota de devolução criada', `${r.petName} • ${r.customer}`);
+          saveState();
+          prtRender();
+          showToast('Rota de devolução agendada!');
+        }
+      }
+
+      /* Lança a venda + caixa da taxa da rota concluída. */
+      function prtRegisterSale(r) {
+        const nowStr = new Date().toLocaleString('pt-BR');
+        const saleId = 'VND-RPT-' + r.id.replace('RPT-', '');
+        const fee = Number(r.fee || 0);
+        appState.sales.unshift({
+          id: saleId, date: nowStr, customer: r.customer, payment: r.payment || 'Pix',
+          items: [{ productId: null, name: `Rota Pet (${r.kind}): ${r.petName}`, price: fee, qty: 1 }],
+          subtotal: fee, discount: 0, total: fee, source: 'rotas_pet', petRouteId: r.id
+        });
+        appState.transactions.unshift({
+          id: 'TX-' + Date.now().toString().slice(-6), date: nowStr, type: 'entrada',
+          desc: `Rota Pet ${saleId} - ${r.customer}`, method: r.payment || 'Pix', amount: fee
+        });
+        r.saleId = saleId;
+        try { updateDashboardKPIs(); } catch (eErr) {}
+        try { renderSalesReport(); } catch (eErr) {}
+        try { renderFinancials(); } catch (eErr) {}
+        showToast(`Venda ${saleId} (${formatBRL(fee)}) lançada no Caixa e no Relatório de Vendas!`);
+      }
+
+      function prtRemove(id) {
+        if (!confirm('Remover esta rota?')) return;
+        prtEnsure();
+        appState.petRoutes = appState.petRoutes.filter(r => r.id !== id);
+        saveState();
+        prtRender();
+      }
+
+      function prtSetDriver(id) {
+        prtEnsure();
+        const r = appState.petRoutes.find(x => x.id === id);
+        if (!r) return;
+        const who = window.prompt('Nome de quem vai fazer esta rota:', r.driver || '');
+        if (who === null) return;
+        r.driver = who.trim();
+        saveState();
+        prtRender();
+      }
+
+      function prtPrint(id) {
+        const r = (appState.petRoutes || []).find(x => x.id === id);
+        if (!r) return;
+        const storeName = (appState.store && appState.store.name) || 'Minha Loja';
+        const win = window.open('', '_blank', 'width=380,height=640');
+        if (!win) return showToast('Permita pop-ups para imprimir a ordem da rota.', true);
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Rota Pet ${escapeHtmlStr(r.id)}</title>
+          <style>body{font-family:monospace;font-size:13px;padding:14px;color:#000}h2{margin:0 0 4px}hr{border:none;border-top:1px dashed #000;margin:8px 0}.tot{font-weight:bold;font-size:15px}</style>
+          </head><body>
+          <h2>${escapeHtmlStr(storeName)}</h2>
+          <div>Rota Pet ${escapeHtmlStr(r.id)} — <strong>${r.kind === 'Devolver' ? 'DEVOLVER' : 'BUSCAR'}</strong></div>
+          <div>${escapeHtmlStr(r.date)}</div>
+          <hr/>
+          <div><strong>Pet:</strong> ${escapeHtmlStr(r.petName)}</div>
+          <div><strong>Dono:</strong> ${escapeHtmlStr(r.customer)}</div>
+          ${r.phone ? `<div><strong>Tel:</strong> ${escapeHtmlStr(r.phone)}</div>` : ''}
+          <div><strong>Endereço:</strong> ${escapeHtmlStr(r.address)}</div>
+          ${r.when ? `<div><strong>Horário:</strong> ${escapeHtmlStr(prtWhenText(r.when))}</div>` : ''}
+          ${r.notes ? `<div><strong>Obs:</strong> ${escapeHtmlStr(r.notes)}</div>` : ''}
+          <hr/>
+          ${Number(r.fee) > 0 ? `<div class="tot">Taxa: ${formatBRL(r.fee)}</div><div>Pagamento: ${escapeHtmlStr(r.payment || '-')}</div>` : '<div>Sem taxa</div>'}
+          ${r.driver ? `<div>Motorista: ${escapeHtmlStr(r.driver)}</div>` : ''}
+          </body></html>`);
+        win.document.close();
+        win.focus();
+        setTimeout(() => { try { win.print(); } catch (ePrint) {} }, 250);
+      }
+
+      /* Tela do Motorista: rotas agendadas e em andamento, com mapa, Waze, ligar e WhatsApp. */
+      function prtRenderDriver() {
+        prtEnsure();
+        const list = document.getElementById('prt-driver-list');
+        if (!list) return;
+        const filter = (document.getElementById('prt-driver-filter')?.value || '').trim().toLowerCase();
+        let rs = appState.petRoutes.filter(r => r.status === 'Agendado' || r.status === 'Em Rota');
+        if (filter) rs = rs.filter(r => (r.driver || '').toLowerCase().includes(filter));
+        rs = [...rs].sort((a, b) => (a.status === b.status ? 0 : (a.status === 'Em Rota' ? -1 : 1)) || String(a.when || '9999').localeCompare(String(b.when || '9999')));
+        list.innerHTML = rs.map(r => {
+          const digits = String(r.phone || '').replace(/\D/g, '');
+          const hasPhone = digits.length >= 10;
+          const full = digits.startsWith('55') ? digits : '55' + digits;
+          const active = r.status === 'Em Rota';
+          return `
+          <div class="rounded-xl border ${active ? 'border-indigo-500/40' : 'border-amber-500/30'} bg-slate-900/60 p-3 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-white text-sm">🐾 ${escapeHtmlStr(r.petName)}</div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${r.kind === 'Devolver' ? 'bg-sky-500/15 text-sky-300' : 'bg-pink-500/15 text-pink-300'}">${r.kind === 'Devolver' ? '🏠 Devolver' : '🐶 Buscar'}</span>
+            </div>
+            <div class="text-xs text-slate-300">Dono: ${escapeHtmlStr(r.customer)}</div>
+            <div class="text-xs font-bold text-amber-300">📍 ${escapeHtmlStr(r.address)}</div>
+            ${hasPhone ? `<div class="text-[11px] text-slate-400">📞 ${escapeHtmlStr(r.phone)} • <a href="tel:+${full}" class="text-sky-400 underline">Ligar</a> • <a href="https://wa.me/${full}" target="_blank" rel="noopener" class="text-emerald-400 underline">WhatsApp</a></div>` : ''}
+            ${r.when ? `<div class="text-[11px] text-slate-400">🕒 ${escapeHtmlStr(prtWhenText(r.when))}</div>` : ''}
+            ${r.notes ? `<div class="text-[11px] text-amber-200">${escapeHtmlStr(r.notes)}</div>` : ''}
+            <div class="text-[11px] text-slate-500">Motorista: ${escapeHtmlStr(r.driver || '-')}${active ? ' • em rota' : ' • agendada'}</div>
+            ${Number(r.fee) > 0 ? `<div class="font-extrabold text-amber-300">Receber: ${formatBRL(r.fee)} <span class="text-[10px] text-slate-400 font-normal">(${escapeHtmlStr(r.payment || '-')})</span></div>` : ''}
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <a href="${prtMapsUrl(r)}" target="_blank" rel="noopener" class="px-2 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold text-center">🗺️ Mapa</a>
+              <a href="${prtWazeUrl(r)}" target="_blank" rel="noopener" class="px-2 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-bold text-center">🧭 Waze</a>
+              <button onclick="prtSetDriver('${escapeHtmlStr(r.id)}')" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">👤 Motorista</button>
+            </div>
+            ${active
+              ? `<button onclick="prtAdvance('${escapeHtmlStr(r.id)}', 'Concluído')" class="w-full mt-1 px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold">✅ Marcar como ${prtDoneLabel(r)}</button>`
+              : `<button onclick="prtAdvance('${escapeHtmlStr(r.id)}', 'Em Rota')" class="w-full mt-1 px-3 py-2 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-bold">▶ Iniciar rota</button>`}
+          </div>`;
+        }).join('') || '<p class="text-xs text-slate-500 col-span-full text-center py-4">Nenhuma rota agendada ou em andamento.</p>';
+      }
+
       /* ==================== CONTROLE DE VALIDADE DE PRODUTOS ==================== */
       function ensureExpiryDefaults() {
         if (!Array.isArray(appState.expiryLosses)) appState.expiryLosses = [];
@@ -12398,10 +12853,12 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const name = document.getElementById('entity-name').value.trim();
         const doc = document.getElementById('entity-doc').value.trim();
         const phone = document.getElementById('entity-phone').value.trim();
+        const address = (document.getElementById('entity-address')?.value || '').trim();
         if (!name) return;
 
         logAudit('Cadastro de ' + (type || 'cliente').toLowerCase(), name);
-        appState.entities.push({ id: 'ENT-' + Date.now().toString().slice(-5), type, name, doc, phone, pets: type === 'Cliente' ? [] : undefined });
+        appState.entities.push({ id: 'ENT-' + Date.now().toString().slice(-5), type, name, doc, phone, address, pets: type === 'Cliente' ? [] : undefined });
+        { const _a = document.getElementById('entity-address'); if (_a) _a.value = ''; }
         document.getElementById('entity-name').value = '';
         document.getElementById('entity-doc').value = '';
         document.getElementById('entity-phone').value = '';
@@ -12426,12 +12883,104 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const waSel = document.getElementById('wa-customer-select');
         const clients = appState.entities.filter(e => e.type === 'Cliente');
         if (pdvSel) {
+          const prev = pdvSel.value;
           pdvSel.innerHTML = clients.map(c => `<option value="${escapeHtmlStr(c.name)}">${escapeHtmlStr(c.name)}</option>`).join('');
+          if (prev && Array.from(pdvSel.options).some(o => o.value === prev)) pdvSel.value = prev;
         }
         if (waSel) {
           waSel.innerHTML = '<option value="">-- Selecione ou digite o telefone --</option>' +
             clients.filter(c => c.phone && c.phone !== '-').map(c => `<option value="${escapeHtmlStr(c.phone)}">${escapeHtmlStr(c.name)} (${escapeHtmlStr(c.phone)})</option>`).join('');
         }
+        const dlvList = document.getElementById('dlv-customers-list');
+        if (dlvList) {
+          dlvList.innerHTML = clients.filter(c => c.id !== 'ENT-001').map(c => `<option value="${escapeHtmlStr(c.name)}">${escapeHtmlStr(c.address || c.phone || '')}</option>`).join('');
+        }
+        updatePdvCustomerInfo();
+        try { prtPopulateOwners(); } catch (e) {}
+      }
+
+      /* Mostra no PDV quem é o cliente: cadastrado (com telefone e endereço) ou consumidor final. */
+      function updatePdvCustomerInfo() {
+        const box = document.getElementById('pdv-customer-info');
+        const sel = document.getElementById('pdv-customer-select');
+        if (!box || !sel) return;
+        const name = sel.value || 'Consumidor Final';
+        const ent = (appState.entities || []).find(e => e.type === 'Cliente' && e.name === name);
+        if (!ent || ent.id === 'ENT-001') {
+          box.innerHTML = '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-semibold">Consumidor Final</span> <span class="text-slate-500">sem cadastro</span>';
+          return;
+        }
+        const phone = ent.phone && ent.phone !== '-' ? ent.phone : '';
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">Cliente cadastrado</span>
+            ${phone ? `<span class="text-slate-300">${escapeHtmlStr(phone)}</span>` : ''}
+          </div>
+          <div class="mt-1 ${ent.address ? 'text-slate-300' : 'text-slate-500'}">${ent.address ? escapeHtmlStr(ent.address) : 'Sem endereço cadastrado'}</div>`;
+      }
+      function onPdvCustomerChange() { updatePdvCustomerInfo(); }
+
+      /* Tela de Entrega: ao escolher um cliente cadastrado, preenche telefone e endereço. */
+      function onDlvCustomerPick() {
+        const name = (document.getElementById('dlv-customer')?.value || '').trim();
+        const ent = (appState.entities || []).find(e => e.type === 'Cliente' && e.id !== 'ENT-001' && e.name === name);
+        if (!ent) return;
+        const ph = document.getElementById('dlv-phone');
+        const ad = document.getElementById('dlv-address');
+        if (ph && !ph.value.trim() && ent.phone && ent.phone !== '-') ph.value = ent.phone;
+        if (ad && !ad.value.trim() && ent.address) ad.value = ent.address;
+      }
+
+      /* Editar cliente / fornecedor (janela com nome, CPF/CNPJ, telefone e endereço). */
+      function editEntity(id) {
+        const ent = (appState.entities || []).find(e => e.id === id);
+        if (!ent || ent.id === 'ENT-001') return;
+        document.getElementById('entity-edit-modal')?.remove();
+        const wrap = document.createElement('div');
+        wrap.id = 'entity-edit-modal';
+        wrap.className = 'fixed inset-0 z-[90] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4';
+        const inp = 'erp-input w-full px-3 py-2 text-xs';
+        wrap.innerHTML = `
+          <form class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-white">Editar ${escapeHtmlStr(ent.type.toLowerCase())}</h3>
+              <button type="button" data-ee-cancel class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+            </div>
+            <div><label class="block text-[11px] text-slate-400 mb-1">Nome / Razão Social *</label><input id="ee-name" required class="${inp}" value="${escapeHtmlStr(ent.name)}" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-[11px] text-slate-400 mb-1">CPF / CNPJ</label><input id="ee-doc" class="${inp}" value="${escapeHtmlStr(ent.doc && ent.doc !== '-' ? ent.doc : '')}" /></div>
+              <div><label class="block text-[11px] text-slate-400 mb-1">Telefone / WhatsApp</label><input id="ee-phone" class="${inp}" value="${escapeHtmlStr(ent.phone && ent.phone !== '-' ? ent.phone : '')}" /></div>
+            </div>
+            <div><label class="block text-[11px] text-slate-400 mb-1">Endereço</label><input id="ee-address" class="${inp}" placeholder="Rua, número, bairro, cidade" value="${escapeHtmlStr(ent.address || '')}" /></div>
+            <div class="flex gap-2 pt-1">
+              <button type="button" data-ee-cancel class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Cancelar</button>
+              <button type="submit" class="btn-accent flex-1 py-2 text-xs font-extrabold">Salvar alterações</button>
+            </div>
+          </form>`;
+        wrap.querySelectorAll('[data-ee-cancel]').forEach(b => b.addEventListener('click', () => wrap.remove()));
+        wrap.querySelector('form').addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const name = wrap.querySelector('#ee-name').value.trim();
+          if (!name) return showToast('Informe o nome.', true);
+          const dup = appState.entities.find(x => x.id !== ent.id && x.type === ent.type && String(x.name).trim().toLowerCase() === name.toLowerCase());
+          if (dup) return showToast('Já existe um cadastro com esse nome. Use um nome diferente.', true);
+          const oldName = ent.name;
+          const sel = document.getElementById('pdv-customer-select');
+          const wasSelected = sel && sel.value === oldName;
+          ent.name = name;
+          ent.doc = wrap.querySelector('#ee-doc').value.trim();
+          ent.phone = wrap.querySelector('#ee-phone').value.trim();
+          ent.address = wrap.querySelector('#ee-address').value.trim();
+          logAudit('Cadastro editado', `${ent.type}: ${oldName}${oldName !== name ? ' → ' + name : ''}`);
+          saveState();
+          renderEntitiesTable();
+          populateEntitySelects();
+          if (wasSelected && sel) { sel.value = name; updatePdvCustomerInfo(); }
+          wrap.remove();
+          showToast('Cadastro atualizado!');
+        });
+        document.body.appendChild(wrap);
+        wrap.querySelector('#ee-name').focus();
       }
 
       /* ==================== WIDGET WHATSAPP WEB ==================== */
@@ -14953,6 +15502,10 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         markStoreCostAsPaid,
         deleteStoreCost,
         addEntity,
+        editEntity,
+        prtAdd, prtOwnerChange, prtPetChange, prtAddressEdited, prtLocate, prtAdvance, prtRemove, prtSetDriver, prtPrint, prtRender, prtRenderDriver,
+        onPdvCustomerChange,
+        onDlvCustomerPick,
         deleteEntity,
         toggleAssistenteOnlineMode,
         clearAssistenteChat,
