@@ -2479,8 +2479,11 @@
             <input type="text" id="entity-name" required placeholder="Nome / Razão Social" class="erp-input px-3 py-2 text-xs sm:col-span-2" />
             <input type="text" id="entity-doc" placeholder="CPF / CNPJ" class="erp-input px-3 py-2 text-xs" />
             <input type="text" id="entity-phone" placeholder="Telefone / WhatsApp" class="erp-input w-full px-3 py-2 text-xs" />
-            <input type="text" id="entity-address" placeholder="Endereço (rua, número, bairro, cidade)" class="erp-input px-3 py-2 text-xs sm:col-span-4" />
-            <button type="submit" class="btn-accent px-4 py-2 text-xs">Salvar</button>
+            <details id="ne-addr-details" class="sm:col-span-5 rounded-xl border border-slate-700/70 bg-slate-900/40 px-3 py-2">
+              <summary class="cursor-pointer text-xs font-bold text-slate-300 select-none">Endereço do cliente (opcional) — clique para preencher</summary>
+              <div id="ne-addr-box" class="mt-3 max-w-xl"></div>
+            </details>
+            <button type="submit" class="btn-accent px-4 py-2 text-xs sm:col-span-1 sm:col-start-5">Salvar</button>
           </form>
         </div>
 
@@ -11456,6 +11459,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       function renderEntitiesTable() {
         const tbody = document.getElementById('entities-table-body');
         if (!tbody) return;
+        { const nb = document.getElementById('ne-addr-box'); if (nb && !nb.dataset.ready) { nb.innerHTML = entityAddrFieldsHtml('ne', {}); nb.dataset.ready = '1'; } }
         tbody.innerHTML = appState.entities.map(e => `
           <tr class="hover:bg-slate-800/40">
             <td class="py-3 px-3"><span class="px-2 py-0.5 rounded text-[11px] font-bold ${e.type === 'Cliente' ? 'bg-sky-500/15 text-sky-400' : 'bg-amber-500/15 text-amber-400'}">${escapeHtmlStr(e.type)}</span></td>
@@ -12436,6 +12440,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!ent) { if (ph) ph.value = ''; if (ad) ad.value = ''; prtAddressEdited(); return; }
         if (ph) ph.value = (ent.phone && ent.phone !== '-') ? ent.phone : '';
         if (ad) ad.value = ent.address || '';
+        { const nt = document.getElementById('prt-notes'); if (nt && !nt.value.trim() && ent.addrRef) nt.value = 'Ref.: ' + ent.addrRef; }
         if (!ent.address) showToast('Este cliente ainda não tem endereço cadastrado. Digite o endereço e marque para salvar no cadastro.');
         prtAddressEdited();
       }
@@ -12757,11 +12762,32 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           <tr class="hover:bg-slate-800/40">
             <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(p.name)}</td>
             <td class="py-2 px-3 text-right text-slate-300 tabular-nums">${Number(p.stock || 0)}</td>
-            <td class="py-2 px-3"><input type="date" value="${escapeHtmlStr(p.expiryDate || '')}" onchange="setProductExpiry('${escapeHtmlStr(p.id)}', this.value)" class="erp-input px-2 py-1 text-[11px]" /></td>
+            <td class="py-2 px-3"><input type="date" min="2000-01-01" max="2100-12-31" value="${escapeHtmlStr(p.expiryDate || '')}" onchange="onProductExpiryInput('${escapeHtmlStr(p.id)}', this)" onblur="onProductExpiryBlur('${escapeHtmlStr(p.id)}', this)" class="erp-input px-2 py-1 text-[11px]" /></td>
             <td class="py-2 px-3 text-center">${badge}</td>
             <td class="py-2 px-3 text-right">${p.expiryDate ? `<button onclick="setProductExpiry('${escapeHtmlStr(p.id)}', '')" class="text-slate-400 hover:underline text-[11px] font-semibold">Limpar</button>` : ''}</td>
           </tr>`;
           }).join('');
+      }
+
+      /* Campo de validade: enquanto o ano está sendo digitado (0002, 0020, 0202...) nada é salvo nem redesenhado.
+         Só salva quando a data é completa e o ano está entre 2000 e 2100. */
+      function isValidExpiryValue(v) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+        return !!m && Number(m[1]) >= 2000 && Number(m[1]) <= 2100;
+      }
+      function onProductExpiryInput(id, el) {
+        if (!isValidExpiryValue(el.value)) return;
+        setProductExpiry(id, el.value);
+      }
+      function onProductExpiryBlur(id, el) {
+        const p = (appState.products || []).find(x => x.id === id);
+        if (!p) return;
+        const v = el.value;
+        if (!v) { if (p.expiryDate) setProductExpiry(id, ''); return; }
+        if (!isValidExpiryValue(v)) {
+          showToast('Data incompleta: digite o ano com 4 dígitos (ex.: 2026).', true);
+          el.value = p.expiryDate || '';
+        }
       }
 
       function setProductExpiry(id, value) {
@@ -12853,12 +12879,14 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const name = document.getElementById('entity-name').value.trim();
         const doc = document.getElementById('entity-doc').value.trim();
         const phone = document.getElementById('entity-phone').value.trim();
-        const address = (document.getElementById('entity-address')?.value || '').trim();
+        const _ad = entityAddrCollect('ne');
+        if (_ad.error) { const dt = document.getElementById('ne-addr-details'); if (dt) dt.open = true; return showToast(_ad.error, true); }
         if (!name) return;
 
         logAudit('Cadastro de ' + (type || 'cliente').toLowerCase(), name);
-        appState.entities.push({ id: 'ENT-' + Date.now().toString().slice(-5), type, name, doc, phone, address, pets: type === 'Cliente' ? [] : undefined });
-        { const _a = document.getElementById('entity-address'); if (_a) _a.value = ''; }
+        appState.entities.push({ id: 'ENT-' + Date.now().toString().slice(-5), type, name, doc, phone, address: _ad.address || '', addr: _ad.a || null, addrRef: _ad.a ? _ad.a.ref : '', pets: type === 'Cliente' ? [] : undefined });
+        entityAddrClear('ne');
+        { const dt = document.getElementById('ne-addr-details'); if (dt) dt.open = false; }
         document.getElementById('entity-name').value = '';
         document.getElementById('entity-doc').value = '';
         document.getElementById('entity-phone').value = '';
@@ -12916,7 +12944,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">Cliente cadastrado</span>
             ${phone ? `<span class="text-slate-300">${escapeHtmlStr(phone)}</span>` : ''}
           </div>
-          <div class="mt-1 ${ent.address ? 'text-slate-300' : 'text-slate-500'}">${ent.address ? escapeHtmlStr(ent.address) : 'Sem endereço cadastrado'}</div>`;
+          <div class="mt-1 ${ent.address ? 'text-slate-300' : 'text-slate-500'}">${ent.address ? escapeHtmlStr(ent.address) : 'Sem endereço cadastrado'}</div>
+          ${ent.addrRef ? `<div class="text-slate-400">Ref.: ${escapeHtmlStr(ent.addrRef)}</div>` : ''}`;
       }
       function onPdvCustomerChange() { updatePdvCustomerInfo(); }
 
@@ -12931,7 +12960,47 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (ad && !ad.value.trim() && ent.address) ad.value = ent.address;
       }
 
-      /* Editar cliente / fornecedor (janela com nome, CPF/CNPJ, telefone e endereço). */
+      /* ---------- Endereço estruturado (mesmo modelo do Catálogo Online): CEP, rua, número, bairro, cidade/UF ---------- */
+      function entityAddrFieldsHtml(pre, a) {
+        a = a || {};
+        const v = k => escapeHtmlStr(a[k] || '');
+        const inp = 'erp-input w-full px-3 py-2 text-xs';
+        return `
+          <div class="space-y-2">
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="${pre}-cep" inputmode="numeric" maxlength="9" value="${v('cep')}" placeholder="CEP (opcional)" oninput="pubAddrMaskCep(this)" onblur="pubAddrCepLookup('${pre}')" class="${inp} col-span-1" />
+              <p class="col-span-2 text-[10px] text-slate-400 self-center leading-tight">Com o CEP, a rua, o bairro e a cidade são preenchidos sozinhos.</p>
+            </div>
+            <input type="text" id="${pre}-street" maxlength="100" value="${v('street')}" autocomplete="off" placeholder="Rua / Avenida" class="${inp}" />
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="${pre}-num" maxlength="10" value="${v('num')}" placeholder="Número" class="${inp} col-span-1" />
+              <input type="text" id="${pre}-comp" maxlength="40" value="${v('comp')}" placeholder="Apto / bloco / casa (se tiver)" class="${inp} col-span-2" />
+            </div>
+            <input type="text" id="${pre}-bairro" maxlength="60" value="${v('bairro')}" placeholder="Bairro" class="${inp}" />
+            <div class="grid grid-cols-4 gap-2">
+              <input type="text" id="${pre}-city" maxlength="60" value="${v('city')}" autocomplete="off" placeholder="Cidade" class="${inp} col-span-3" />
+              <input type="text" id="${pre}-uf" maxlength="2" value="${v('uf')}" placeholder="UF" style="text-transform:uppercase" class="${inp} col-span-1" />
+            </div>
+            <input type="text" id="${pre}-ref" maxlength="120" value="${v('ref')}" placeholder="Ponto de referência (ex.: portão azul, em frente à padaria)" class="${inp}" />
+          </div>`;
+      }
+      function entityAddrClear(pre) {
+        ['cep', 'street', 'num', 'comp', 'bairro', 'city', 'uf', 'ref'].forEach(k => { const e = document.getElementById(pre + '-' + k); if (e) e.value = ''; });
+      }
+      /* Lê os campos. Vazio = sem endereço. Preenchido pela metade = pede para completar. */
+      function entityAddrCollect(pre) {
+        const g = k => (document.getElementById(pre + '-' + k)?.value || '').trim();
+        const a = { cep: g('cep'), street: g('street'), num: g('num'), comp: g('comp'), bairro: g('bairro'), city: g('city'), uf: g('uf').toUpperCase(), ref: g('ref') };
+        if (!a.cep && !a.street && !a.num && !a.comp && !a.bairro && !a.city && !a.uf && !a.ref) return { empty: true, a: null, address: '' };
+        if (a.street.length < 3) return { error: 'Endereço: informe a rua ou avenida (ou apague os campos de endereço).' };
+        if (!a.num) return { error: 'Endereço: informe o número (use S/N se não tiver).' };
+        if (a.bairro.length < 2) return { error: 'Endereço: informe o bairro.' };
+        if (a.city.length < 2) return { error: 'Endereço: informe a cidade.' };
+        const address = `${a.street}, ${a.num}${a.comp ? ' (' + a.comp + ')' : ''}, ${a.bairro}, ${a.city}${a.uf ? ' - ' + a.uf : ''}${a.cep ? ', CEP ' + a.cep : ''}`;
+        return { a, address };
+      }
+
+      /* Editar cliente / fornecedor (janela com nome, CPF/CNPJ, telefone e endereço completo). */
       function editEntity(id) {
         const ent = (appState.entities || []).find(e => e.id === id);
         if (!ent || ent.id === 'ENT-001') return;
@@ -12940,8 +13009,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         wrap.id = 'entity-edit-modal';
         wrap.className = 'fixed inset-0 z-[90] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4';
         const inp = 'erp-input w-full px-3 py-2 text-xs';
+        const legacy = (ent.address && !ent.addr) ? ent.address : '';
         wrap.innerHTML = `
-          <form class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 space-y-3">
+          <form class="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-5 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-extrabold text-white">Editar ${escapeHtmlStr(ent.type.toLowerCase())}</h3>
               <button type="button" data-ee-cancel class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
@@ -12951,26 +13021,41 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
               <div><label class="block text-[11px] text-slate-400 mb-1">CPF / CNPJ</label><input id="ee-doc" class="${inp}" value="${escapeHtmlStr(ent.doc && ent.doc !== '-' ? ent.doc : '')}" /></div>
               <div><label class="block text-[11px] text-slate-400 mb-1">Telefone / WhatsApp</label><input id="ee-phone" class="${inp}" value="${escapeHtmlStr(ent.phone && ent.phone !== '-' ? ent.phone : '')}" /></div>
             </div>
-            <div><label class="block text-[11px] text-slate-400 mb-1">Endereço</label><input id="ee-address" class="${inp}" placeholder="Rua, número, bairro, cidade" value="${escapeHtmlStr(ent.address || '')}" /></div>
+            <div class="pt-1">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-[11px] font-bold text-slate-300">Endereço</label>
+                <button type="button" data-ee-clear-addr class="text-[11px] text-slate-400 hover:text-red-400 underline">Limpar endereço</button>
+              </div>
+              ${legacy ? `<div id="ee-legacy" class="mb-2 text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">Endereço atual: ${escapeHtmlStr(legacy)}<br/><span class="text-slate-400">Preencha abaixo para atualizar. Se deixar em branco, ele é mantido.</span></div>` : ''}
+              ${entityAddrFieldsHtml('ee', ent.addr || {})}
+            </div>
             <div class="flex gap-2 pt-1">
               <button type="button" data-ee-cancel class="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Cancelar</button>
               <button type="submit" class="btn-accent flex-1 py-2 text-xs font-extrabold">Salvar alterações</button>
             </div>
           </form>`;
+        let cleared = false;
         wrap.querySelectorAll('[data-ee-cancel]').forEach(b => b.addEventListener('click', () => wrap.remove()));
+        wrap.querySelector('[data-ee-clear-addr]').addEventListener('click', () => {
+          entityAddrClear('ee'); cleared = true;
+          wrap.querySelector('#ee-legacy')?.remove();
+        });
         wrap.querySelector('form').addEventListener('submit', (ev) => {
           ev.preventDefault();
           const name = wrap.querySelector('#ee-name').value.trim();
           if (!name) return showToast('Informe o nome.', true);
           const dup = appState.entities.find(x => x.id !== ent.id && x.type === ent.type && String(x.name).trim().toLowerCase() === name.toLowerCase());
           if (dup) return showToast('Já existe um cadastro com esse nome. Use um nome diferente.', true);
+          const ad = entityAddrCollect('ee');
+          if (ad.error) return showToast(ad.error, true);
           const oldName = ent.name;
           const sel = document.getElementById('pdv-customer-select');
           const wasSelected = sel && sel.value === oldName;
           ent.name = name;
           ent.doc = wrap.querySelector('#ee-doc').value.trim();
           ent.phone = wrap.querySelector('#ee-phone').value.trim();
-          ent.address = wrap.querySelector('#ee-address').value.trim();
+          if (!ad.empty) { ent.addr = ad.a; ent.address = ad.address; ent.addrRef = ad.a.ref; }
+          else if (cleared || !legacy) { ent.addr = null; ent.address = ''; ent.addrRef = ''; }
           logAudit('Cadastro editado', `${ent.type}: ${oldName}${oldName !== name ? ' → ' + name : ''}`);
           saveState();
           renderEntitiesTable();
@@ -15503,6 +15588,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         deleteStoreCost,
         addEntity,
         editEntity,
+        onProductExpiryInput, onProductExpiryBlur,
         prtAdd, prtOwnerChange, prtPetChange, prtAddressEdited, prtLocate, prtAdvance, prtRemove, prtSetDriver, prtPrint, prtRender, prtRenderDriver,
         onPdvCustomerChange,
         onDlvCustomerPick,
