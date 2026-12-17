@@ -1289,6 +1289,11 @@
               <span id="sidebar-stock-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
             </button>
 
+            <button onclick="navigateTo('etiquetas')" data-nav="etiquetas" data-module="estoque" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <svg class="w-4 h-4 shrink-0 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2v16H3V4zm4 0h1v16H7V4zm3 0h2v16h-2V4zm4 0h1v16h-1V4zm3 0h2v16h-2V4z"/></svg>
+              <span>Etiquetas</span>
+            </button>
+
             <button onclick="navigateTo('financeiro')" data-nav="financeiro" data-module="financeiro" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span>Caixa & Financeiro</span>
@@ -2760,6 +2765,69 @@
           </div>
           <p class="text-[11px] text-slate-500">Mostra as rotas agendadas e as que já estão em andamento, com o endereço, mapa e botões para ligar. Pode deixar essa tela aberta no celular de quem está fazendo a rota.</p>
           <div id="prt-driver-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW NOVA: ETIQUETAS DE PRODUTO (código de barras) ==================== -->
+      <section id="view-etiquetas" class="view-section hidden space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight text-white">Etiquetas de Produto</h2>
+          <p class="text-xs text-slate-400">Escolha os produtos, defina quantas etiquetas de cada e imprima. O código de barras é gerado a partir do código (EAN) cadastrado no produto, para bipar no leitor, e a etiqueta leva a logo da sua loja.</p>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div class="xl:col-span-2 erp-card overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-800 flex flex-wrap items-center gap-2 justify-between">
+              <input type="text" id="lbl-search" oninput="lblRender()" autocomplete="off" placeholder="Buscar produto por nome, código ou grupo..." class="erp-input px-3 py-2 text-xs flex-1 min-w-[200px]" />
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="lblToggleAllFiltered(true)" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-sky-300">Marcar todos da busca</button>
+                <button type="button" onclick="lblQtyFromStock()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-amber-300" title="Define a quantidade de etiquetas igual ao estoque de cada produto marcado">Qtd = estoque</button>
+                <button type="button" onclick="lblClear()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300">Limpar seleção</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-[560px] overflow-y-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-slate-900 z-10">
+                  <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
+                    <th class="py-2 px-3 w-8"></th>
+                    <th class="py-2 px-3">Produto</th>
+                    <th class="py-2 px-3">Código</th>
+                    <th class="py-2 px-3 text-right">Preço</th>
+                    <th class="py-2 px-3 text-center w-24">Etiquetas</th>
+                  </tr>
+                </thead>
+                <tbody id="lbl-table-body" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+            <div id="lbl-list-note" class="px-5 py-2 text-[11px] text-slate-500 border-t border-slate-800"></div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="erp-card p-5 space-y-3 border border-sky-500/30">
+              <h3 class="text-sm font-extrabold text-white">Modelo da etiqueta</h3>
+              <select id="lbl-size" onchange="lblRefreshPreview()" class="erp-input w-full px-3 py-2 text-xs"></select>
+              <div class="space-y-1.5 text-xs text-slate-300">
+                <label class="flex items-center gap-2"><input type="checkbox" id="lbl-opt-logo" checked onchange="lblRefreshPreview()" class="accent-sky-500" /> Logo da loja</label>
+                <label class="flex items-center gap-2"><input type="checkbox" id="lbl-opt-store" checked onchange="lblRefreshPreview()" class="accent-sky-500" /> Nome da loja</label>
+                <label class="flex items-center gap-2"><input type="checkbox" id="lbl-opt-price" checked onchange="lblRefreshPreview()" class="accent-sky-500" /> Preço</label>
+                <label class="flex items-center gap-2"><input type="checkbox" id="lbl-opt-code" checked onchange="lblRefreshPreview()" class="accent-sky-500" /> Número do código escrito embaixo</label>
+              </div>
+            </div>
+
+            <div class="erp-card p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-white">Prévia</h3>
+                <span id="lbl-preview-info" class="text-[11px] text-slate-400"></span>
+              </div>
+              <div id="lbl-preview-wrap" class="rounded-xl bg-slate-200 p-4 flex items-center justify-center overflow-hidden min-h-[140px]">
+                <div id="lbl-preview"></div>
+              </div>
+              <p id="lbl-preview-warn" class="hidden text-[11px] text-amber-300"></p>
+              <div id="lbl-summary" class="text-xs text-slate-300"></div>
+              <button type="button" onclick="lblPrint()" class="btn-accent w-full py-2.5 text-sm font-extrabold">🏷️ Imprimir etiquetas</button>
+              <p class="text-[10px] text-slate-500">Dica: na janela de impressão, deixe a escala em 100% (tamanho real) e as margens em "Nenhuma". Para impressora térmica, escolha o tamanho de papel igual ao da etiqueta.</p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -7344,6 +7412,7 @@ NOTIFY pgrst, 'reload schema';`;
         if (viewId === 'agendamentos') { ensureScheduleDefaults(); renderScheduleServicesTable(); renderAppointmentsTable(); renderScheduleSlotsTable(); }
         if (viewId === 'entregas') { ensureDeliveryDefaults(); renderDeliveryOrdersTable(); }
         if (viewId === 'rotas_pet') { prtRender(); }
+        if (viewId === 'etiquetas') { lblRender(); }
         if (viewId === 'validade') { ensureExpiryDefaults(); renderExpiryProductsTable(); renderExpiryLossProductOptions(); renderExpiryLossesTable(); }
         if (viewId === 'saas_lojas') { syncSaasTenantsFromSupabase(); fetchPlatformNotices(); renderPlatformNoticeAdmin(); }
         if (viewId === 'equipe') syncTeamFromSupabase();
@@ -7749,6 +7818,7 @@ NOTIFY pgrst, 'reload schema';`;
                 </span>
               </td>
               <td class="py-3 px-3 text-right space-x-1.5">
+                <button onclick="lblOpenFor('${escapeHtmlStr(p.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold" title="Imprimir etiqueta com código de barras">Etiqueta</button>
                 <button onclick="editProduct('${escapeHtmlStr(p.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-400 font-semibold">Editar</button>
 ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}')" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 font-semibold">Excluir</button>` : ''}
               </td>
@@ -12362,6 +12432,299 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         advanceDeliveryStatus(id, 'Entregue');
       }
 
+      /* LBL-ENC-START */
+      /* Gerador de código de barras sem biblioteca externa (funciona offline):
+         EAN-13 / EAN-8 quando o código cadastrado é um EAN válido; Code 128 para qualquer outro código. */
+      const LBL_C128 = [
+        '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
+        '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
+        '221231','213212','223112','312131','311222','321122','321221','312212','322112','322211',
+        '212123','212321','232121','111323','131123','131321','112313','132113','132311','211313',
+        '231113','231311','112133','112331','132131','113123','113321','133121','313121','211331',
+        '231131','213113','213311','213131','311123','311321','331121','312113','312311','332111',
+        '314111','221411','431111','111224','111422','121124','121421','141122','141221','112214',
+        '112412','122114','122411','142112','142211','241211','221114','413111','241112','134111',
+        '111242','121142','121241','114212','124112','124211','411212','421112','421211','212141',
+        '214121','412121','111143','111341','131141','114113','114311','411113','411311','113141',
+        '114131','311141','411131','211412','211214','211232','2331112'
+      ];
+      const LBL_EAN_L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+      const LBL_EAN_G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+      const LBL_EAN_R = ['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
+      const LBL_EAN_PARITY = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+
+      /* Retorna a sequência de módulos: '1' = barra, '0' = espaço. */
+      function lblCode128Modules(text) {
+        const t = String(text);
+        const codes = [];
+        if (/^\d{4,}$/.test(t) && t.length % 2 === 0) {
+          codes.push(105);
+          for (let i = 0; i < t.length; i += 2) codes.push(parseInt(t.substr(i, 2), 10));
+        } else {
+          codes.push(104);
+          for (const ch of t) codes.push(ch.charCodeAt(0) - 32);
+        }
+        let sum = codes[0];
+        for (let i = 1; i < codes.length; i++) sum += codes[i] * i;
+        codes.push(sum % 103, 106);
+        let mods = '';
+        codes.forEach(c => {
+          const pat = LBL_C128[c];
+          for (let i = 0; i < pat.length; i++) mods += (i % 2 === 0 ? '1' : '0').repeat(Number(pat[i]));
+        });
+        return mods;
+      }
+
+      function lblEanCheckOk(digits) {
+        const d = String(digits).split('').map(Number);
+        const n = d.length;
+        let sum = 0;
+        for (let i = 0; i < n - 1; i++) {
+          const fromRight = n - 1 - i; /* posição a partir do dígito verificador */
+          sum += d[i] * (fromRight % 2 === 1 ? 3 : 1);
+        }
+        return ((10 - (sum % 10)) % 10) === d[n - 1];
+      }
+
+      function lblEan13Modules(code) {
+        const d = String(code).split('').map(Number);
+        const parity = LBL_EAN_PARITY[d[0]];
+        let m = '101';
+        for (let i = 1; i <= 6; i++) m += (parity[i - 1] === 'L' ? LBL_EAN_L : LBL_EAN_G)[d[i]];
+        m += '01010';
+        for (let i = 7; i <= 12; i++) m += LBL_EAN_R[d[i]];
+        return m + '101';
+      }
+      function lblEan8Modules(code) {
+        const d = String(code).split('').map(Number);
+        let m = '101';
+        for (let i = 0; i < 4; i++) m += LBL_EAN_L[d[i]];
+        m += '01010';
+        for (let i = 4; i < 8; i++) m += LBL_EAN_R[d[i]];
+        return m + '101';
+      }
+
+      /* Escolhe a simbologia pelo código cadastrado. */
+      function lblBarcodeFor(code) {
+        const c = String(code || '').trim();
+        if (/^\d{13}$/.test(c) && lblEanCheckOk(c)) return { type: 'EAN-13', text: c, modules: lblEan13Modules(c), quiet: 11 };
+        if (/^\d{8}$/.test(c) && lblEanCheckOk(c)) return { type: 'EAN-8', text: c, modules: lblEan8Modules(c), quiet: 7 };
+        if (!c || /[^\x20-\x7E]/.test(c)) return null;
+        return { type: 'Code 128', text: c, modules: lblCode128Modules(c), quiet: 10 };
+      }
+
+      /* SVG vetorial (nítido em qualquer impressora). */
+      function lblBarcodeSvg(bc) {
+        const q = bc.quiet;
+        const total = bc.modules.length + q * 2;
+        let rects = '';
+        let i = 0;
+        while (i < bc.modules.length) {
+          if (bc.modules[i] === '1') {
+            let j = i;
+            while (j < bc.modules.length && bc.modules[j] === '1') j++;
+            rects += `<rect x="${q + i}" y="0" width="${j - i}" height="1"/>`;
+            i = j;
+          } else i++;
+        }
+        return `<svg class="lbl-bar" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} 1" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000"><rect x="0" y="0" width="${total}" height="1" fill="#fff"/>${rects}</svg>`;
+      }
+      /* LBL-ENC-END */
+
+      /* ==================== ETIQUETAS DE PRODUTO — seleção, prévia e impressão ==================== */
+      const LBL_PRESETS = {
+        t5030: { label: 'Térmica 50 × 30 mm (rolo)', w: 50, h: 30 },
+        t4025: { label: 'Térmica 40 × 25 mm (rolo)', w: 40, h: 25 },
+        t6040: { label: 'Térmica 60 × 40 mm (rolo)', w: 60, h: 40 },
+        a4x3:  { label: 'Folha A4 — 3 colunas (66 × 25 mm)', w: 66, h: 25, sheet: true, cols: 3 }
+      };
+      const LBL_CSS = `
+        .lbl{box-sizing:border-box;width:var(--w);height:var(--h);padding:calc(var(--h)*0.05) calc(var(--w)*0.05);display:flex;flex-direction:column;justify-content:space-between;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;line-height:1.1}
+        .lbl-head{display:flex;align-items:center;gap:1.2mm;height:calc(var(--h)*0.18);min-height:0}
+        .lbl-logo{max-height:100%;max-width:calc(var(--w)*0.30);object-fit:contain;display:block}
+        .lbl-store{font-size:calc(var(--h)*0.085);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1}
+        .lbl-name{font-size:calc(var(--h)*0.115);font-weight:700;max-height:calc(var(--h)*0.27);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+        .lbl-bar{display:block;width:100%;height:calc(var(--h)*0.30)}
+        .lbl-nobar{height:calc(var(--h)*0.30);display:flex;align-items:center;justify-content:center;font-size:calc(var(--h)*0.09);border:0.2mm dashed #000}
+        .lbl-foot{display:flex;justify-content:space-between;align-items:baseline;gap:1mm;line-height:1}
+        .lbl-code{font-family:'Courier New',monospace;font-size:calc(var(--h)*0.085);letter-spacing:0.1mm;white-space:nowrap;overflow:hidden}
+        .lbl-price{margin-left:auto;font-size:calc(var(--h)*0.14);font-weight:800;white-space:nowrap}
+      `;
+      let lblSel = {};        /* id do produto -> quantidade de etiquetas */
+      let lblPreviewId = null;
+
+      function lblCodeOf(p) {
+        const sku = String(p.sku || '').trim();
+        return (sku && !/[^\x20-\x7E]/.test(sku)) ? sku : String(p.id || '');
+      }
+      function lblOpts() {
+        const key = document.getElementById('lbl-size')?.value || 't5030';
+        return {
+          preset: LBL_PRESETS[key] || LBL_PRESETS.t5030, key,
+          logo: document.getElementById('lbl-opt-logo')?.checked !== false,
+          store: document.getElementById('lbl-opt-store')?.checked !== false,
+          price: document.getElementById('lbl-opt-price')?.checked !== false,
+          code: document.getElementById('lbl-opt-code')?.checked !== false
+        };
+      }
+      function lblLabelHtml(p, o) {
+        const bc = lblBarcodeFor(lblCodeOf(p));
+        const logo = o.logo ? getSafeLogoDataUrl(appState.store?.logoDataUrl) : '';
+        const storeName = o.store ? String(appState.store?.name || '') : '';
+        const head = (logo || storeName)
+          ? `<div class="lbl-head">${logo ? `<img class="lbl-logo" src="${logo}" alt="" />` : ''}${storeName ? `<span class="lbl-store">${escapeHtmlStr(storeName)}</span>` : ''}</div>`
+          : '';
+        return `<div class="lbl" style="--w:${o.preset.w}mm;--h:${o.preset.h}mm">
+          ${head}
+          <div class="lbl-name">${escapeHtmlStr(p.name)}</div>
+          ${bc ? lblBarcodeSvg(bc) : '<div class="lbl-nobar">sem código</div>'}
+          <div class="lbl-foot">${o.code ? `<span class="lbl-code">${escapeHtmlStr(lblCodeOf(p))}</span>` : ''}${o.price ? `<span class="lbl-price">${formatBRL(p.price)}</span>` : ''}</div>
+        </div>`;
+      }
+
+      function lblFiltered() {
+        const q = (document.getElementById('lbl-search')?.value || '').trim().toLowerCase();
+        return (appState.products || []).filter(p => !q ||
+          String(p.name || '').toLowerCase().includes(q) ||
+          String(p.sku || '').toLowerCase().includes(q) ||
+          String(p.group || '').toLowerCase().includes(q));
+      }
+
+      function lblRender() {
+        if (!document.getElementById('lbl-style')) { const st = document.createElement('style'); st.id = 'lbl-style'; st.textContent = LBL_CSS; document.head.appendChild(st); }
+        if (!document.getElementById('lbl-size').options.length) {
+          document.getElementById('lbl-size').innerHTML = Object.keys(LBL_PRESETS).map(k => `<option value="${k}">${escapeHtmlStr(LBL_PRESETS[k].label)}</option>`).join('');
+        }
+        const tbody = document.getElementById('lbl-table-body');
+        const all = lblFiltered();
+        const LIMIT = 300;
+        const list = all.slice(0, LIMIT);
+        tbody.innerHTML = list.length ? list.map(p => {
+          const bc = lblBarcodeFor(lblCodeOf(p));
+          const has = Object.prototype.hasOwnProperty.call(lblSel, p.id);
+          const tag = !bc ? '<span class="text-red-400">sem código</span>'
+            : (p.sku ? `<span class="text-slate-500">${bc.type}</span>` : '<span class="text-amber-400">ID interno</span>');
+          return `<tr class="hover:bg-slate-800/40 ${lblPreviewId === p.id ? 'bg-sky-500/5' : ''}">
+            <td class="py-2 px-3"><input type="checkbox" ${has ? 'checked' : ''} onchange="lblToggle('${escapeHtmlStr(p.id)}', this.checked)" class="accent-sky-500" /></td>
+            <td class="py-2 px-3 text-white font-semibold cursor-pointer" onclick="lblSetPreview('${escapeHtmlStr(p.id)}')">${escapeHtmlStr(p.name)}<div class="text-[10px] text-slate-500 font-normal">${escapeHtmlStr(p.group || '')}</div></td>
+            <td class="py-2 px-3 font-mono text-slate-300">${escapeHtmlStr(lblCodeOf(p))}<div class="text-[10px]">${tag}</div></td>
+            <td class="py-2 px-3 text-right text-slate-200 tabular-nums">${formatBRL(p.price)}</td>
+            <td class="py-2 px-3 text-center"><input type="number" min="1" max="500" value="${has ? lblSel[p.id] : 1}" ${has ? '' : 'disabled'} data-lbl-qty="${escapeHtmlStr(p.id)}" onchange="lblSetQty('${escapeHtmlStr(p.id)}', this.value)" class="erp-input w-16 px-2 py-1 text-xs text-center" /></td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="5" class="py-8 text-center text-slate-500">Nenhum produto encontrado.</td></tr>';
+        document.getElementById('lbl-list-note').textContent = all.length > LIMIT
+          ? `Mostrando ${LIMIT} de ${all.length} produtos. Use a busca para achar os outros.`
+          : `${all.length} produto(s).`;
+        lblRefreshPreview();
+      }
+
+      function lblRowQtyInput(id) {
+        return Array.from(document.querySelectorAll('[data-lbl-qty]')).find(i => i.getAttribute('data-lbl-qty') === id);
+      }
+      function lblToggle(id, on) {
+        if (on) { lblSel[id] = lblSel[id] || 1; lblPreviewId = id; }
+        else delete lblSel[id];
+        const inp = lblRowQtyInput(id);
+        if (inp) { inp.disabled = !on; if (on) inp.value = lblSel[id]; }
+        lblRefreshPreview();
+      }
+      function lblSetQty(id, v) {
+        let n = Math.floor(Number(v));
+        if (!(n >= 1)) n = 1;
+        if (n > 500) n = 500;
+        lblSel[id] = n;
+        const inp = lblRowQtyInput(id);
+        if (inp) inp.value = n;
+        lblRefreshPreview();
+      }
+      function lblSetPreview(id) { lblPreviewId = id; lblRefreshPreview(); }
+      function lblToggleAllFiltered(on) {
+        lblFiltered().slice(0, 300).forEach(p => { if (on) lblSel[p.id] = lblSel[p.id] || 1; else delete lblSel[p.id]; });
+        lblRender();
+      }
+      function lblClear() { lblSel = {}; lblPreviewId = null; lblRender(); }
+      function lblQtyFromStock() {
+        const ids = Object.keys(lblSel);
+        if (!ids.length) return showToast('Marque primeiro os produtos.', true);
+        ids.forEach(id => {
+          const p = (appState.products || []).find(x => x.id === id);
+          const n = Math.floor(Number(p && p.stock));
+          lblSel[id] = n >= 1 ? Math.min(n, 500) : 1;
+        });
+        lblRender();
+      }
+      function lblOpenFor(id) {
+        lblSel[id] = lblSel[id] || 1;
+        lblPreviewId = id;
+        navigateTo('etiquetas');
+      }
+
+      function lblRefreshPreview() {
+        const box = document.getElementById('lbl-preview');
+        if (!box) return;
+        const o = lblOpts();
+        const selIds = Object.keys(lblSel);
+        const prod = (appState.products || []).find(p => p.id === lblPreviewId)
+          || (appState.products || []).find(p => p.id === selIds[0])
+          || lblFiltered()[0];
+        const warn = document.getElementById('lbl-preview-warn');
+        if (!prod) {
+          box.innerHTML = '<span class="text-slate-500 text-xs">Cadastre produtos para ver a prévia.</span>';
+          document.getElementById('lbl-preview-info').textContent = '';
+          warn.classList.add('hidden');
+        } else {
+          const scale = Math.min(2.2, 250 / (o.preset.w * 3.78));
+          box.innerHTML = `<div style="width:${o.preset.w * 3.78 * scale}px;height:${o.preset.h * 3.78 * scale}px"><div style="transform:scale(${scale});transform-origin:top left;width:${o.preset.w}mm;height:${o.preset.h}mm;box-shadow:0 0 0 1px #94a3b8">${lblLabelHtml(prod, o)}</div></div>`;
+          const bc = lblBarcodeFor(lblCodeOf(prod));
+          document.getElementById('lbl-preview-info').textContent = bc ? `${bc.type} • ${o.preset.w}×${o.preset.h} mm` : '';
+          if (!bc) {
+            warn.textContent = 'Este produto não tem um código válido para gerar o código de barras. Edite o produto e informe o código (EAN).';
+            warn.classList.remove('hidden');
+          } else {
+            const modMm = (o.preset.w * 0.9) / (bc.modules.length + bc.quiet * 2);
+            if (modMm < 0.19) {
+              warn.textContent = `Código longo (${bc.text.length} caracteres) nesta etiqueta: as barras ficam muito finas (${modMm.toFixed(2)} mm) e podem não ser lidas. Use uma etiqueta maior ou um código mais curto.`;
+              warn.classList.remove('hidden');
+            } else warn.classList.add('hidden');
+          }
+        }
+        const n = selIds.length;
+        const total = selIds.reduce((a, id) => a + (lblSel[id] || 0), 0);
+        document.getElementById('lbl-summary').innerHTML = n
+          ? `<strong class="text-white">${n}</strong> produto(s) • <strong class="text-white">${total}</strong> etiqueta(s) para imprimir`
+          : 'Marque os produtos que quer imprimir.';
+      }
+
+      function lblPrint() {
+        const o = lblOpts();
+        const items = [];
+        Object.keys(lblSel).forEach(id => {
+          const p = (appState.products || []).find(x => x.id === id);
+          if (p) for (let i = 0; i < lblSel[id]; i++) items.push(p);
+        });
+        if (!items.length) return showToast('Marque pelo menos um produto.', true);
+        const semCodigo = items.filter(p => !lblBarcodeFor(lblCodeOf(p)));
+        if (semCodigo.length && !confirm(`${new Set(semCodigo.map(p => p.id)).size} produto(s) estão sem código válido e sairão sem código de barras. Imprimir mesmo assim?`)) return;
+        if (items.length > 1000 && !confirm(`Serão impressas ${items.length} etiquetas. Continuar?`)) return;
+
+        const pr = o.preset;
+        const labels = items.map(p => lblLabelHtml(p, o)).join('');
+        const pageCss = pr.sheet
+          ? `@page{size:A4;margin:8mm 4mm} .sheet{display:grid;grid-template-columns:repeat(${pr.cols},${pr.w}mm);justify-content:start} .lbl{break-inside:avoid;page-break-inside:avoid}`
+          : `@page{size:${pr.w}mm ${pr.h}mm;margin:0} .lbl{page-break-after:always;break-after:page} .lbl:last-child{page-break-after:auto;break-after:auto}`;
+        const win = window.open('', '_blank', 'width=720,height=640');
+        if (!win) return showToast('Permita pop-ups para imprimir as etiquetas.', true);
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Etiquetas</title>
+          <style>*{margin:0;padding:0}html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}${LBL_CSS}${pageCss}</style>
+          </head><body>${pr.sheet ? `<div class="sheet">${labels}</div>` : labels}</body></html>`);
+        win.document.close();
+        let printed = false;
+        const go = () => { if (printed) return; printed = true; try { win.focus(); win.print(); } catch (e) {} };
+        win.addEventListener('load', () => setTimeout(go, 150));
+        setTimeout(go, 1500);
+        logAudit('Etiquetas impressas', `${items.length} etiqueta(s) • ${Object.keys(lblSel).length} produto(s)`);
+      }
+
       /* ==================== ROTAS PET (buscar e devolver pets) — cópia adaptada do Delivery ==================== */
       function prtEnsure() {
         if (!Array.isArray(appState.petRoutes)) appState.petRoutes = [];
@@ -15588,6 +15951,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         deleteStoreCost,
         addEntity,
         editEntity,
+        lblRender, lblToggle, lblSetQty, lblSetPreview, lblToggleAllFiltered, lblClear, lblQtyFromStock, lblRefreshPreview, lblPrint, lblOpenFor,
         onProductExpiryInput, onProductExpiryBlur,
         prtAdd, prtOwnerChange, prtPetChange, prtAddressEdited, prtLocate, prtAdvance, prtRemove, prtSetDriver, prtPrint, prtRender, prtRenderDriver,
         onPdvCustomerChange,
