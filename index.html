@@ -7502,7 +7502,11 @@ NOTIFY pgrst, 'reload schema';`;
         document.getElementById('kpi-sales-count').textContent = `${appState.sales.length} vendas concluídas`;
 
         const stockBadge = document.getElementById('sidebar-stock-badge');
-        if (stockBadge) stockBadge.textContent = stockUnits;
+        if (stockBadge) {
+          const nProd = (appState.products || []).length;
+          stockBadge.textContent = nProd.toLocaleString('pt-BR');
+          stockBadge.title = `${nProd} produto(s) cadastrado(s) • ${stockUnits.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} un. em estoque`;
+        }
 
         const openQuotes = (appState.quotes || []).filter(q => q.status !== 'Aprovado').length;
         const quotesBadge = document.getElementById('sidebar-quotes-badge');
