@@ -2841,6 +2841,11 @@
             <div class="erp-card p-5 space-y-3 border border-sky-500/30">
               <h3 class="text-sm font-extrabold text-white">Modelo da etiqueta</h3>
               <select id="lbl-size" onchange="lblRefreshPreview()" class="erp-input w-full px-3 py-2 text-xs"></select>
+              <div id="lbl-skip-wrap" class="hidden rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2">
+                <label class="block text-[11px] text-amber-200 mb-1">Folha já usada? Pular etiquetas do começo</label>
+                <input type="number" min="0" max="200" value="0" id="lbl-skip" oninput="lblRefreshPreview()" class="erp-input w-24 px-2 py-1 text-xs" />
+                <span class="text-[10px] text-slate-400 ml-1">(0 = folha nova)</span>
+              </div>
               <div class="space-y-1.5 text-xs text-slate-300">
                 <label class="flex items-center gap-2"><input type="checkbox" id="lbl-opt-logo" checked onchange="lblRefreshPreview()" class="accent-sky-500" /> Logo da loja</label>
                 <label class="flex items-center gap-2"><input type="checkbox" id="lbl-opt-store" checked onchange="lblRefreshPreview()" class="accent-sky-500" /> Nome da loja</label>
@@ -13002,18 +13007,19 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         t5030: { label: 'Térmica 50 × 30 mm (rolo)', w: 50, h: 30 },
         t4025: { label: 'Térmica 40 × 25 mm (rolo)', w: 40, h: 25 },
         t6040: { label: 'Térmica 60 × 40 mm (rolo)', w: 60, h: 40 },
-        a4x3:  { label: 'Folha A4 — 3 colunas (66 × 25 mm)', w: 66, h: 25, sheet: true, cols: 3 }
+        a4x3:  { label: 'Folha A4 — 3 colunas (66 × 25 mm)', w: 66, h: 25, sheet: true, cols: 3 },
+        a4351: { label: 'Pimaco A4351 — 65 por folha (38,2 × 21,2 mm)', w: 38.2, h: 21.2, sheet: true, cols: 5, rows: 13, gapX: 2.5, gapY: 0, marginTop: 10.7, marginX: 4.5 }
       };
       const LBL_CSS = `
         .lbl{box-sizing:border-box;width:var(--w);height:var(--h);padding:calc(var(--h)*0.05) calc(var(--w)*0.05);display:flex;flex-direction:column;justify-content:space-between;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;overflow:hidden;line-height:1.1}
         .lbl-head{display:flex;align-items:center;gap:1.2mm;height:calc(var(--h)*0.18);min-height:0}
         .lbl-logo{max-height:100%;max-width:calc(var(--w)*0.30);object-fit:contain;display:block}
-        .lbl-store{font-size:calc(var(--h)*0.085);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1}
+        .lbl-store{font-size:calc(var(--h)*0.085);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
         .lbl-name{font-size:calc(var(--h)*0.115);font-weight:700;max-height:calc(var(--h)*0.27);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
-        .lbl-bar{display:block;width:100%;height:calc(var(--h)*0.30)}
-        .lbl-nobar{height:calc(var(--h)*0.30);display:flex;align-items:center;justify-content:center;font-size:calc(var(--h)*0.09);border:0.2mm dashed #000}
+        .lbl-bar{display:block;width:100%;height:calc(var(--h)*0.28)}
+        .lbl-nobar{height:calc(var(--h)*0.28);display:flex;align-items:center;justify-content:center;font-size:calc(var(--h)*0.09);border:0.2mm dashed #000}
         .lbl-foot{display:flex;justify-content:space-between;align-items:baseline;gap:1mm;line-height:1}
-        .lbl-code{font-family:'Courier New',monospace;font-size:calc(var(--h)*0.085);letter-spacing:0.1mm;white-space:nowrap;overflow:hidden}
+        .lbl-code{font-family:'Courier New',monospace;font-size:calc(var(--h)*0.085);letter-spacing:0.1mm;white-space:nowrap;overflow:hidden;line-height:1.35}
         .lbl-price{margin-left:auto;font-size:calc(var(--h)*0.14);font-weight:800;white-space:nowrap}
       `;
       let lblSel = {};        /* id do produto -> quantidade de etiquetas */
@@ -13030,7 +13036,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           logo: document.getElementById('lbl-opt-logo')?.checked !== false,
           store: document.getElementById('lbl-opt-store')?.checked !== false,
           price: document.getElementById('lbl-opt-price')?.checked !== false,
-          code: document.getElementById('lbl-opt-code')?.checked !== false
+          code: document.getElementById('lbl-opt-code')?.checked !== false,
+          skip: Math.max(0, Math.min(200, Math.floor(Number(document.getElementById('lbl-skip')?.value) || 0)))
         };
       }
       function lblLabelHtml(p, o) {
@@ -13154,10 +13161,13 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             } else warn.classList.add('hidden');
           }
         }
+        document.getElementById('lbl-skip-wrap')?.classList.toggle('hidden', !o.preset.sheet);
         const n = selIds.length;
         const total = selIds.reduce((a, id) => a + (lblSel[id] || 0), 0);
+        const perPage = o.preset.rows ? o.preset.cols * o.preset.rows : 0;
+        const sheets = (perPage && total) ? ` • <strong class="text-white">${Math.ceil((o.skip + total) / perPage)}</strong> folha(s) A4` : '';
         document.getElementById('lbl-summary').innerHTML = n
-          ? `<strong class="text-white">${n}</strong> produto(s) • <strong class="text-white">${total}</strong> etiqueta(s) para imprimir`
+          ? `<strong class="text-white">${n}</strong> produto(s) • <strong class="text-white">${total}</strong> etiqueta(s)${sheets}`
           : 'Marque os produtos que quer imprimir.';
       }
 
@@ -13174,15 +13184,30 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (items.length > 1000 && !confirm(`Serão impressas ${items.length} etiquetas. Continuar?`)) return;
 
         const pr = o.preset;
-        const labels = items.map(p => lblLabelHtml(p, o)).join('');
-        const pageCss = pr.sheet
-          ? `@page{size:A4;margin:8mm 4mm} .sheet{display:grid;grid-template-columns:repeat(${pr.cols},${pr.w}mm);justify-content:start} .lbl{break-inside:avoid;page-break-inside:avoid}`
-          : `@page{size:${pr.w}mm ${pr.h}mm;margin:0} .lbl{page-break-after:always;break-after:page} .lbl:last-child{page-break-after:auto;break-after:auto}`;
+        let cells = items.map(p => lblLabelHtml(p, o));
+        if (pr.sheet && o.skip) cells = Array(o.skip).fill(`<div class="lbl-empty" style="width:${pr.w}mm;height:${pr.h}mm"></div>`).concat(cells);
+        let body, pageCss;
+        if (pr.sheet && pr.rows) {
+          /* cartela com linhas fixas (ex.: Pimaco A4351): cada folha é uma grade exata, sem deixar a impressora quebrar página sozinha */
+          const per = pr.cols * pr.rows;
+          const pages = [];
+          for (let i = 0; i < cells.length; i += per) pages.push(cells.slice(i, i + per).join(''));
+          body = pages.map(pg => `<div class="sheet">${pg}</div>`).join('');
+          pageCss = `@page{size:A4;margin:${pr.marginTop}mm ${pr.marginX}mm 0 ${pr.marginX}mm}` +
+            ` .sheet{display:grid;grid-template-columns:repeat(${pr.cols},${pr.w}mm);column-gap:${pr.gapX}mm;row-gap:${pr.gapY}mm;grid-auto-rows:${pr.h}mm;justify-content:start;align-content:start;height:${pr.rows * pr.h}mm;overflow:hidden;page-break-after:always;break-after:page}` +
+            ` .sheet:last-child{page-break-after:auto;break-after:auto}`;
+        } else if (pr.sheet) {
+          body = `<div class="sheet">${cells.join('')}</div>`;
+          pageCss = `@page{size:A4;margin:8mm 4mm} .sheet{display:grid;grid-template-columns:repeat(${pr.cols},${pr.w}mm);justify-content:start} .lbl{break-inside:avoid;page-break-inside:avoid}`;
+        } else {
+          body = cells.join('');
+          pageCss = `@page{size:${pr.w}mm ${pr.h}mm;margin:0} .lbl{page-break-after:always;break-after:page} .lbl:last-child{page-break-after:auto;break-after:auto}`;
+        }
         const win = window.open('', '_blank', 'width=720,height=640');
         if (!win) return showToast('Permita pop-ups para imprimir as etiquetas.', true);
         win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Etiquetas</title>
           <style>*{margin:0;padding:0}html,body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}${LBL_CSS}${pageCss}</style>
-          </head><body>${pr.sheet ? `<div class="sheet">${labels}</div>` : labels}</body></html>`);
+          </head><body>${body}</body></html>`);
         win.document.close();
         let printed = false;
         const go = () => { if (printed) return; printed = true; try { win.focus(); win.print(); } catch (e) {} };
