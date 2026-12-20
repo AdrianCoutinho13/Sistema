@@ -1412,9 +1412,12 @@
               <span>Rotas Pet</span>
             </button>
 
-            <button onclick="navigateTo('validade')" data-nav="validade" data-module="validade" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              <span>Controle de Validade</span>
+            <button onclick="navigateTo('validade')" data-nav="validade" data-module="validade" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <span>Controle de Validade</span>
+              </span>
+              <span id="sidebar-expiry-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300"></span>
             </button>
 
             <button onclick="navigateTo('saas_lojas')" data-nav="saas_lojas" data-master-only="true" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
@@ -2922,6 +2925,8 @@
           <h2 class="text-xl font-extrabold tracking-tight text-white">Controle de Validade de Produtos</h2>
           <p class="text-xs text-slate-400">Defina a validade dos produtos do seu estoque (cada produto pode ter vários lotes com datas diferentes), acompanhe os que estão prestes a vencer e registre perdas por vencimento.</p>
         </div>
+
+        <div id="expiry-alert-banner"></div>
 
         <div class="erp-card overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -8438,6 +8443,7 @@ NOTIFY pgrst, 'reload schema';`;
 
       function updateDashboardKPIs() {
         try { renderTodayPanel(); } catch (e) { console.error('Painel do dia:', e); }
+        try { updateExpiryBadge(); } catch (e) {}
         const salesRevenue = appState.sales.reduce((acc, s) => acc + saleNet(s), 0);
         const effectiveRevenue = Number(appState.customRevenue) > 0 ? Number(appState.customRevenue) : salesRevenue;
         const { balance } = computeFinancialSummary();
@@ -10081,6 +10087,16 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
             <div class="text-[11px] mt-0.5">${cmp}</div>
           </div>`);
         cards.push(alertCard('estoque', 'Estoque', stockMain, stockSub, stockTone));
+        try {
+          const ex = expiryAlertSummary();
+          if (ex.hasAny) {
+            const nE = ex.expired.length, nS = ex.soon.length;
+            const exTone = nE ? 'text-red-400' : (nS ? 'text-amber-300' : 'text-emerald-400');
+            const exMain = (nE + nS) ? `${nE} vencido(s) • ${nS} vencendo` : 'Validades em dia';
+            const exLines = [...ex.expired, ...ex.soon].slice(0, 4).map(x => `${escapeHtmlStr(x.p.name)} — ${expWhenLabel(x.diff)} (${x.qty} un.)`);
+            cards.push(alertCard('validade', 'Validade', exMain, exLines.length ? exLines.join('<br>') : `Nenhum lote vence nos próximos ${ex.days} dias.`, exTone));
+          }
+        } catch (eExp) {}
         if (isManagerOrMaster()) {
           cards.push(alertCard('custos', 'Contas a pagar', openCosts.length ? `${openCosts.length} em aberto • ${formatBRL(openCostsTotal)}` : 'Nada em aberto',
             openCosts.length ? 'Toque para ver as despesas pendentes.' : 'Todas as despesas estão pagas.', openCosts.length ? 'text-amber-300' : 'text-emerald-400'));
@@ -14596,8 +14612,76 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!isValidExpiryValue(iso)) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-700/60 text-slate-400">SEM VALIDADE</span>';
         const diff = Math.round((new Date(iso + 'T00:00:00') - today) / 86400000);
         if (diff < 0) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500/20 text-red-400">VENCIDO HÁ ${Math.abs(diff)}D</span>`;
-        if (diff <= 30) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">VENCE EM ${diff}D</span>`;
+        if (diff <= expAlertDays()) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">VENCE EM ${diff}D</span>`;
         return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400">OK</span>';
+      }
+
+      /* ===== AVISOS DE VALIDADE: produtos vencidos ou perto de vencer ===== */
+      function expAlertDays() { const n = Number(appState.expiryAlertDays); return (n >= 1 && n <= 365) ? Math.floor(n) : 30; }
+      function expiryAlertSummary() {
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const days = expAlertDays();
+        const expired = [], soon = []; let hasAny = false;
+        (appState.products || []).forEach(p => {
+          expGetLots(p).forEach(l => {
+            if (!isValidExpiryValue(l.expiry) || !(Number(l.qty) > 0)) return;
+            hasAny = true;
+            const diff = Math.round((new Date(l.expiry + 'T00:00:00') - today) / 86400000);
+            const it = { p, lot: l, diff, qty: Number(l.qty) };
+            if (diff < 0) expired.push(it); else if (diff <= days) soon.push(it);
+          });
+        });
+        expired.sort((a, b) => a.diff - b.diff); soon.sort((a, b) => a.diff - b.diff);
+        return { expired, soon, hasAny, days };
+      }
+      function expWhenLabel(diff) { return diff < 0 ? `venceu há ${Math.abs(diff)}d` : (diff === 0 ? 'vence hoje' : `vence em ${diff}d`); }
+      function updateExpiryBadge() {
+        const b = document.getElementById('sidebar-expiry-badge');
+        if (!b) return;
+        const s = expiryAlertSummary();
+        const n = new Set([...s.expired, ...s.soon].map(x => x.p.id)).size;
+        if (!n) { b.classList.add('hidden'); return; }
+        b.classList.remove('hidden');
+        b.textContent = n;
+        b.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full ' + (s.expired.length ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300');
+        b.title = `${n} produto(s) com validade em alerta • ${s.expired.length} lote(s) vencido(s) • ${s.soon.length} vencendo em até ${s.days} dias`;
+      }
+      function setExpiryAlertDays(v) {
+        const n = Math.floor(Number(v) || 30);
+        appState.expiryAlertDays = (n >= 1 && n <= 365) ? n : 30;
+        saveState();
+        renderExpiryProductsTable();
+        try { renderTodayPanel(); } catch (e) {}
+        showToast(`Aviso configurado: ${appState.expiryAlertDays} dias antes de vencer.`);
+      }
+      function renderExpiryAlertBanner() {
+        updateExpiryBadge();
+        const box = document.getElementById('expiry-alert-banner');
+        if (!box) return;
+        const s = expiryAlertSummary();
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const all = [...s.expired, ...s.soon];
+        const opts = [7, 15, 30, 60, 90].map(d => `<option value="${d}" ${d === s.days ? 'selected' : ''}>${d} dias</option>`).join('');
+        const picker = `<label class="text-[11px] text-slate-400 flex items-center gap-2">Avisar com <select onchange="setExpiryAlertDays(this.value)" class="erp-input px-2 py-1 text-[11px]">${opts}</select> de antecedência</label>`;
+        if (!all.length) {
+          box.innerHTML = `<div class="erp-card p-4 flex flex-wrap items-center justify-between gap-2 border border-emerald-500/30">
+            <div class="text-xs font-bold text-emerald-300">✅ ${s.hasAny ? `Nenhum produto vencido ou vencendo em até ${s.days} dias.` : 'Cadastre as validades abaixo para receber avisos aqui, no painel e no menu.'}</div>${picker}</div>`;
+          return;
+        }
+        const rows = all.slice(0, 12).map(x => `
+          <div class="flex items-center justify-between gap-3 py-1.5">
+            <span class="font-semibold text-white truncate">${escapeHtmlStr(x.p.name)}</span>
+            <span class="flex items-center gap-2 shrink-0"><span class="text-slate-400 whitespace-nowrap">${expBR(x.lot.expiry)} • ${x.qty} un.</span>${expBadge(x.lot.expiry, today)}</span>
+          </div>`).join('');
+        const more = all.length > 12 ? `<div class="text-[11px] text-slate-500 pt-1.5">+ ${all.length - 12} outro(s) lote(s) em alerta na lista abaixo.</div>` : '';
+        const border = s.expired.length ? 'border-red-500/40' : 'border-amber-500/40';
+        box.innerHTML = `<div class="erp-card p-4 space-y-2 border ${border}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold ${s.expired.length ? 'text-red-300' : 'text-amber-300'}">⚠️ Atenção: ${s.expired.length} lote(s) vencido(s) e ${s.soon.length} vencendo em até ${s.days} dias</h3>${picker}
+          </div>
+          <div class="divide-y divide-slate-800/70 text-xs">${rows}</div>${more}
+          <p class="text-[11px] text-slate-500">Dê baixa dos vencidos em "Registrar Perda por Vencimento" (escolha o lote) para tirá-los do estoque.</p>
+        </div>`;
       }
 
       function renderExpiryProductsTable() {
@@ -14653,6 +14737,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <td class="py-2 px-3 text-right">${lots.length ? `<button onclick="clearProductLots('${pid}')" class="text-slate-400 hover:underline text-[11px] font-semibold">Limpar tudo</button>` : ''}</td>
           </tr>`;
           }).join('');
+        try { renderExpiryAlertBanner(); } catch (eB) {}
       }
 
       function expFind(pid) { return (appState.products || []).find(x => x.id === pid); }
@@ -17604,7 +17689,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         editEntity,
         gpkRender, gpkAdd, gpkFillModel, gpkUseModal, gpkUndo, gpkPrint, gpkWhats, gpkRenew, gpkCancel, gpkRemove, gpkHint,
         lblRender, lblToggle, lblSetQty, lblSetPreview, lblToggleAllFiltered, lblClear, lblQtyFromStock, lblRefreshPreview, lblPrint, lblOpenFor,
-        addFirstProductLot, onFirstLotBlur, addProductLot, setLotExpiry, onLotExpiryBlur, setLotQty, removeProductLot, clearProductLots, renderExpiryLossLotOptions,
+        setExpiryAlertDays, addFirstProductLot, onFirstLotBlur, addProductLot, setLotExpiry, onLotExpiryBlur, setLotQty, removeProductLot, clearProductLots, renderExpiryLossLotOptions,
         prtAdd, prtOwnerChange, prtPetChange, prtAddressEdited, prtLocate, prtAdvance, prtRemove, prtSetDriver, prtPrint, prtRender, prtRenderDriver,
         onPdvCustomerChange,
         onDlvCustomerPick,
