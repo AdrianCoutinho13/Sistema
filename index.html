@@ -14624,7 +14624,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             const free = Math.max(0, stock - expLotsSum(p));
             let lotsHtml;
             if (!lots.length) {
-              lotsHtml = `<input type="date" min="2000-01-01" max="2100-12-31" value="" onchange="addFirstProductLot('${pid}', this)" class="${inp}" title="Informe a validade (todo o estoque atual entra neste lote)" />`;
+              lotsHtml = `<input type="date" min="2000-01-01" max="2100-12-31" value="" onchange="addFirstProductLot('${pid}', this)" onblur="onFirstLotBlur('${pid}', this)" class="${inp}" title="Informe a validade (todo o estoque atual entra neste lote)" />`;
             } else {
               lotsHtml = lots.map(l => {
                 const lid = escapeHtmlStr(l.id);
@@ -14665,9 +14665,15 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       }
       function addFirstProductLot(pid, el) {
         const p = expFind(pid); if (!p) return;
-        if (!isValidExpiryValue(el.value)) { if (el.value) { showToast('Data incompleta: digite o ano com 4 dígitos (ex.: 2026).', true); el.value = ''; } return; }
+        if (!isValidExpiryValue(el.value)) return; /* ano ainda sendo digitado: não salva e não apaga nada */
         p.lots = [{ id: expUid(), qty: Math.max(0, Number(p.stock || 0)), expiry: el.value }];
         expCommit(p, 'Validade salva!');
+      }
+      function onFirstLotBlur(pid, el) {
+        if (el.value && !isValidExpiryValue(el.value)) {
+          showToast('Data incompleta: digite o ano com 4 dígitos (ex.: 2026).', true);
+          el.value = '';
+        }
       }
       function addProductLot(pid) {
         const p = expFind(pid); if (!p) return;
@@ -17598,7 +17604,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         editEntity,
         gpkRender, gpkAdd, gpkFillModel, gpkUseModal, gpkUndo, gpkPrint, gpkWhats, gpkRenew, gpkCancel, gpkRemove, gpkHint,
         lblRender, lblToggle, lblSetQty, lblSetPreview, lblToggleAllFiltered, lblClear, lblQtyFromStock, lblRefreshPreview, lblPrint, lblOpenFor,
-        addFirstProductLot, addProductLot, setLotExpiry, onLotExpiryBlur, setLotQty, removeProductLot, clearProductLots, renderExpiryLossLotOptions,
+        addFirstProductLot, onFirstLotBlur, addProductLot, setLotExpiry, onLotExpiryBlur, setLotQty, removeProductLot, clearProductLots, renderExpiryLossLotOptions,
         prtAdd, prtOwnerChange, prtPetChange, prtAddressEdited, prtLocate, prtAdvance, prtRemove, prtSetDriver, prtPrint, prtRender, prtRenderDriver,
         onPdvCustomerChange,
         onDlvCustomerPick,
