@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style>
+body{margin:0;font:14px system-ui,Arial,sans-serif;background:#0b1120;color:#e2e8f0}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:8px 0}h2{font-size:15px}.m{color:#94a3b8;font-size:12px}
+.c{background:#111a2e;border:1px solid #1e293b;border-radius:14px;padding:14px;margin:12px 0}
+input{width:100%;box-sizing:border-box;background:#0b1120;border:1px solid #334155;border-radius:8px;color:#fff;padding:8px;margin:4px 0}
+button{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-top:1px solid #1e293b;text-align:left;font-size:13px}
+.it{display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center;border-top:1px solid #1e293b;padding:6px 0}
+.ok{color:#34d399}.er{color:#f87171}
+</style></head><body><main id="app"><p class="m">Carregando…</p></main>
+<script>
+const SB = supabase.createClient('https://tqesectxexzrpkcvkxci.supabase.co', 'sb_publishable_3dzaLAHXwZ2fnK1dlywflg_a6FcwH_b');
+const P = new URLSearchParams(location.search), STORE = (P.get('loja') || '').toLowerCase().replace(/[^a-z0-9_-]/g, ''), CODE = (P.get('c') || '').replace(/[^a-z0-9]/gi, '');
+const app = document.getElementById('app');
+function h(tag, attrs, ...kids) { const e = document.createElement(tag); Object.entries(attrs || {}).forEach(([k, v]) => k === 'class' ? e.className = v : k.startsWith('on') ? e[k] = v : e.setAttribute(k, v)); kids.flat().forEach(k => e.append(k && k.nodeType ? k : document.createTextNode(k == null ? '' : String(k)))); return e; }
+const brl = n => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const num = v => { let s = String(v || '').replace(/[^\d,.]/g, ''); if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); const n = parseFloat(s); return isFinite(n) ? n : 0; };
+function fail(t) { app.replaceChildren(h('div', { class: 'c' }, h('h1', {}, 'Link indisponível'), h('p', { class: 'm' }, t || 'Este link expirou ou foi cancelado. Peça um novo à loja.'))); }
+function quote(d) {
+  const sup = h('input', { placeholder: 'Nome da sua empresa *', maxlength: 80 }), pay = h('input', { placeholder: 'Condição de pagamento (ex: 28 dias)', maxlength: 120 }), del = h('input', { placeholder: 'Prazo de entrega', maxlength: 120 }), msg = h('p', { class: 'm' });
+  const ins = {}, rows = d.items.map(i => { ins[i.id] = h('input', { inputmode: 'decimal', placeholder: 'Preço unit. R$' }); return h('div', { class: 'it' }, h('div', {}, i.desc, h('div', { class: 'm' }, i.qty + ' ' + i.unit)), ins[i.id]); });
+  const btn = h('button', { onclick: async () => {
+    const prices = {}; Object.entries(ins).forEach(([id, el]) => { const p = num(el.value); if (p > 0) prices[id] = p; });
+    if (!sup.value.trim() || !Object.keys(prices).length) { msg.className = 'er'; msg.textContent = 'Informe sua empresa e ao menos um preço.'; return; }
+    btn.disabled = true; const { error } = await SB.rpc('portal_reply', { p_store_id: STORE, p_code: CODE, p_reply: { supplier: sup.value.trim(), pay: pay.value.trim(), delivery: del.value.trim(), prices } });
+    if (error) { btn.disabled = false; msg.className = 'er'; msg.textContent = /LIMITE/.test(error.message) ? 'Limite de respostas atingido.' : 'Não foi possível enviar. Tente de novo.'; } else { app.replaceChildren(h('div', { class: 'c' }, h('h1', { class: 'ok' }, 'Resposta enviada!'), h('p', { class: 'm' }, 'A loja recebeu seus preços. Obrigado.'))); }
+  } }, 'Enviar cotação');
+  app.replaceChildren(h('h1', {}, d.store + ' — pedido de cotação ' + d.number), h('p', { class: 'm' }, d.deadline ? 'Responder até: ' + d.deadline.split('-').reverse().join('/') : ''), h('div', { class: 'c' }, sup, pay, del), h('div', { class: 'c' }, rows), msg, btn);
+}
+function customer(d) {
+  const total = (d.sales || []).reduce((s, x) => s + (x.total || 0), 0);
+  app.replaceChildren(h('h1', {}, d.store), h('p', { class: 'm' }, 'Olá, ' + d.name + '. Dados atualizados em ' + new Date(d.at).toLocaleDateString('pt-BR')),
+    h('div', { class: 'c' }, h('h2', {}, 'Suas últimas compras'), h('p', { class: 'm' }, (d.sales || []).length + ' compra(s) • total ' + brl(total)),
+      h('table', {}, h('tr', {}, ...['Nº', 'Data', 'Pagamento', 'Total'].map(t => h('th', {}, t))), (d.sales || []).map(s => h('tr', {}, h('td', {}, s.id), h('td', {}, s.date), h('td', {}, s.pay), h('td', {}, brl(s.total)))))));
+}
+(async () => {
+  if (!STORE || CODE.length < 12) return fail();
+  const { data, error } = await SB.rpc('portal_get', { p_store_id: STORE, p_code: CODE });
+  if (error || !data) return fail();
+  data.kind === 'cotacao' ? quote(data.payload) : customer(data.payload);
+})();
+</script></body></html>

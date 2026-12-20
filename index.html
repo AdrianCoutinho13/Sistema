@@ -1340,6 +1340,38 @@
               </span>
               <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300">Novo</span>
             </button>
+
+            <button onclick="navigateTo('solicitacoes')" data-nav="solicitacoes" data-module="solicitacoes" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                <span>Solicitação & Alçada</span>
+              </span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300">Novo</span>
+            </button>
+
+            <button onclick="navigateTo('cotacao_portal')" data-nav="cotacao_portal" data-module="cotacao_portal" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                <span>Cotação Online & Portal</span>
+              </span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-violet-500/20 text-violet-300">Novo</span>
+            </button>
+
+            <button onclick="navigateTo('obras')" data-nav="obras" data-module="obras" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                <span>Obras & Centros de Custo</span>
+              </span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Novo</span>
+            </button>
+
+            <button onclick="navigateTo('contas')" data-nav="contas" data-module="contas" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                <span>Contas & Fluxo de Caixa</span>
+              </span>
+              <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Novo</span>
+            </button>
           </nav>
         </div>
 
@@ -1570,6 +1602,10 @@
             <button type="button" onclick="openProductImport()" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold text-emerald-400 flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 4v12m0 0l-4-4m4 4l4-4"/></svg>
               <span>Importar Lista</span>
+            </button>
+            <button type="button" data-module="nfe" onclick="nfeOpen()" class="hidden px-4 py-2 rounded-xl erp-pill text-xs font-bold text-sky-400 flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              <span>Importar NF-e (XML)</span>
             </button>
             <button type="button" onclick="openProductExport()" class="px-4 py-2 rounded-xl erp-pill text-xs font-bold text-violet-400 flex items-center gap-1.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 16V4m0 0L8 8m4-4l4 4"/></svg>
@@ -2340,6 +2376,14 @@
             <div class="md:col-span-2">
               <label class="block text-[11px] text-slate-400 mb-1">Orçado (R$)</label>
               <input type="number" step="0.01" min="0" id="cost-budget" placeholder="0.00" class="erp-input w-full px-3 py-2.5 text-xs" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-[11px] text-slate-400 mb-1">Vencimento</label>
+              <input type="date" id="cost-due" class="erp-input w-full px-3 py-2.5 text-xs" />
+            </div>
+            <div id="cost-obra-wrap" class="md:col-span-3 hidden">
+              <label class="block text-[11px] text-slate-400 mb-1">Obra / centro de custo</label>
+              <select id="cost-obra" class="erp-input w-full px-3 py-2.5 text-xs"></select>
             </div>
             <div class="md:col-span-2">
               <label class="block text-[11px] text-slate-400 mb-1">Valor Despesa (R$) *</label>
@@ -3172,6 +3216,49 @@
         <div id="cot-editor" class="hidden space-y-4"></div>
       </section>
 
+      <section id="view-solicitacoes" class="view-section hidden space-y-6"><div id="sol-root" class="space-y-4"></div></section>
+
+      <section id="view-cotacao_portal" class="view-section hidden space-y-6"><div id="cp-root" class="space-y-4"></div></section>
+
+      <section id="view-obras" class="view-section hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold tracking-tight text-white">Obras & Centros de Custo</h2>
+            <p class="text-xs text-slate-400">Cadastre cada obra (ou centro de custo) e veja quanto já foi gasto. Vincule despesas e cotações a ela.</p>
+          </div>
+          <button onclick="obrNew()" class="btn-accent px-4 py-2 text-xs font-bold">+ Nova obra</button>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="erp-card p-4"><p class="text-[11px] text-slate-400">Em andamento</p><p id="obr-kpi-active" class="text-xl font-extrabold text-white mt-1">0</p></div>
+          <div class="erp-card p-4"><p class="text-[11px] text-slate-400">Orçamento previsto</p><p id="obr-kpi-budget" class="text-xl font-extrabold text-white mt-1">R$ 0,00</p></div>
+          <div class="erp-card p-4"><p class="text-[11px] text-slate-400">Gasto lançado</p><p id="obr-kpi-spent" class="text-xl font-extrabold text-amber-300 mt-1">R$ 0,00</p></div>
+          <div class="erp-card p-4"><p class="text-[11px] text-slate-400">Saldo do orçamento</p><p id="obr-kpi-balance" class="text-xl font-extrabold text-emerald-300 mt-1">R$ 0,00</p></div>
+        </div>
+        <div id="obr-editor" class="hidden erp-card p-5 space-y-4"></div>
+        <div class="erp-card p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-white">Obras cadastradas</h3>
+            <select id="obr-filter" onchange="obrRenderList()" class="erp-input px-3 py-2 text-xs">
+              <option value="all">Todas</option>
+              <option value="Planejada">Planejadas</option>
+              <option value="Em andamento">Em andamento</option>
+              <option value="Pausada">Pausadas</option>
+              <option value="Concluída">Concluídas</option>
+            </select>
+          </div>
+          <div id="obr-list" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <section id="view-contas" class="view-section hidden space-y-6">
+        <div>
+          <h2 class="text-xl font-extrabold tracking-tight text-white">Contas a Pagar, a Receber & Fluxo de Caixa</h2>
+          <p class="text-xs text-slate-400">Acompanhe os vencimentos, dê baixa (isso lança no Caixa) e veja como o saldo vai ficar nas próximas semanas.</p>
+        </div>
+        <div id="ctr-tabs" class="flex flex-wrap gap-2"></div>
+        <div id="ctr-body" class="space-y-4"></div>
+      </section>
+
       <section id="view-historico" class="view-section hidden space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
@@ -3264,6 +3351,57 @@
   </div>
 
   <!-- ==================== MODAL: IMPORTAR LISTA DE PRODUTOS ==================== -->
+  <div id="modal-nfe" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-6xl erp-card p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-white">Importar NF-e (XML)</h3>
+          <p class="text-[11px] text-slate-400">Dá entrada no estoque, atualiza o custo e gera as contas a pagar a partir do XML da nota de compra. Você confere tudo antes de salvar.</p>
+        </div>
+        <button onclick="nfeClose()" class="text-slate-400 hover:text-white text-lg font-bold">&times;</button>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-900/90 border border-dashed border-slate-700 space-y-2">
+        <input type="file" id="nfe-file" accept=".xml,text/xml,application/xml" onchange="nfeOnFile(this)" class="block w-full text-xs text-slate-300 file:mr-3 file:px-4 file:py-2 file:rounded-lg file:border-0 file:bg-sky-500/20 file:text-sky-400 file:font-bold file:text-xs">
+        <div id="nfe-status" class="text-xs text-slate-400"></div>
+        <p class="text-[11px] text-slate-500">Use o XML da NF-e de compra (modelo 55) que o fornecedor envia por e-mail. Importar o mesmo XML duas vezes duplicaria o estoque, por isso o sistema avisa se a nota já entrou.</p>
+      </div>
+      <div id="nfe-step2" class="hidden space-y-4">
+        <div id="nfe-head" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
+        <div id="nfe-warn" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/40 text-xs text-amber-200"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead><tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <th class="py-2 px-2">Item da nota</th><th class="py-2 px-2 w-24">Qtd.</th><th class="py-2 px-2 w-28">Custo unit. (R$)</th><th class="py-2 px-2 min-w-[210px]">O que fazer</th><th class="py-2 px-2 w-28">Preço venda (R$)</th>
+            </tr></thead>
+            <tbody id="nfe-items-body" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+        <div id="nfe-total-note" class="text-[11px] text-slate-400"></div>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div><label class="block text-[11px] text-slate-400 mb-1">Margem p/ produtos novos (%)</label><input type="number" id="nfe-markup" value="30" min="0" step="1" onchange="nfeApplyMarkup()" class="erp-input w-full px-3 py-2.5 text-xs"></div>
+          <div><label class="block text-[11px] text-slate-400 mb-1">Grupo dos produtos novos</label><input id="nfe-group" value="Geral" list="nfe-group-list" class="erp-input w-full px-3 py-2.5 text-xs"><datalist id="nfe-group-list"></datalist></div>
+          <div><label class="block text-[11px] text-slate-400 mb-1">Pagamento da nota</label>
+            <select id="nfe-pay-mode" onchange="nfeTogglePay()" class="erp-input w-full px-3 py-2.5 text-xs">
+              <option value="titulos">Gerar contas a pagar</option>
+              <option value="pago">Já paga (lançar saída no Caixa)</option>
+              <option value="nenhum">Não lançar financeiro</option>
+            </select></div>
+          <div id="nfe-due-wrap"><label class="block text-[11px] text-slate-400 mb-1">Vencimento (nota sem parcelas)</label><input type="date" id="nfe-due" class="erp-input w-full px-3 py-2.5 text-xs"></div>
+          <div id="nfe-obra-wrap" class="hidden"><label class="block text-[11px] text-slate-400 mb-1">Obra / centro de custo</label><select id="nfe-obra" class="erp-input w-full px-3 py-2.5 text-xs"></select></div>
+        </div>
+        <div class="flex flex-wrap gap-4 text-xs text-slate-300">
+          <label class="flex items-center gap-2"><input type="checkbox" id="nfe-upd-cost" checked> Atualizar o custo dos produtos com o valor da nota</label>
+          <label class="flex items-center gap-2"><input type="checkbox" id="nfe-new-supplier" checked> Cadastrar o fornecedor se ainda não existir</label>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="nfeConfirm()" class="btn-accent px-5 py-2.5 text-xs font-bold">Confirmar entrada da nota</button>
+          <button onclick="nfeClose()" class="px-5 py-2.5 rounded-xl border border-slate-600 text-xs font-bold text-slate-300">Cancelar</button>
+        </div>
+      </div>
+      <datalist id="nfe-prod-list"></datalist>
+    </div>
+  </div>
+
   <div id="modal-import-produtos" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="w-full max-w-5xl erp-card p-6 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -4681,7 +4819,156 @@ NOTIFY pgrst, 'reload schema';`;
         return appendAssistenteBubble(msg);
       }
 
-      /* ===== LER COTAÇÃO POR FOTO/PDF (IA) + TELA DE CONFERÊNCIA ===== */
+      /* ===== SOLICITAÇÃO DE COMPRA & ALÇADA (módulo novo: oculto até o Super Admin ativar na loja) ===== */
+const solList = () => Array.isArray(appState.purchaseRequests) ? appState.purchaseRequests : (appState.purchaseRequests = []);
+const solLim = () => Object.assign({ auto: 300, gerente: 3000 }, appState.approvalLimits || {});
+const solLvl = t => { const l = solLim(); return t <= 0 ? 'gerente' : t <= l.auto ? 'auto' : t <= l.gerente ? 'gerente' : 'dono'; };
+const solLvlTxt = { auto: 'Automática', gerente: 'Gerente', dono: 'Dono/Master' };
+const solWho = () => (currentUser && currentUser.name) || 'Usuário';
+let solSel = null;
+function solHist(r, a, n) { (r.hist = r.hist || []).push({ at: new Date().toISOString(), by: solWho(), a, n: n || '' }); }
+const solFind = id => solList().find(r => r.id === id);
+const solIsBoss = () => !!currentUser && (isSuperAdmin() || isStoreOwnerOrMaster());
+function solCanDecide(r) {
+  if (!currentUser || r.status !== 'Pendente') return false;
+  if (solIsBoss()) return true;
+  return r.level === 'gerente' && isManagerOrMaster() && r.by !== solWho();
+}
+function solNew() {
+  const t = document.getElementById('sol-title').value.trim(), items = [];
+  document.getElementById('sol-items').value.split(/\r?\n/).forEach(line => {
+    if (!line.trim()) return; const p = line.split(/\t|;/).map(x => x.trim());
+    items.push({ desc: p[0], unit: (p[1] || 'UN').toUpperCase(), qty: cotNum(p[2]) || 1, est: cotNum(p[3]) });
+  });
+  if (!t || !items.length) return showToast('Informe o título e ao menos um item (descrição;un;qtd;preço estimado).', true);
+  const total = items.reduce((s, i) => s + i.qty * i.est, 0), L = solList();
+  const r = { id: solUid(), number: 'SC-' + String(L.length + 1).padStart(3, '0'), title: t, by: solWho(), at: new Date().toISOString(), items, total, level: solLvl(total), status: 'Rascunho', hist: [] };
+  solHist(r, 'Criada'); L.unshift(r); solSel = r.id; saveState(true); solRender(); showToast('Solicitação criada. Clique em "Enviar para aprovação".');
+}
+const solUid = () => 'S' + Math.random().toString(36).slice(2, 8);
+function solSend(id) {
+  const r = solFind(id); if (!r || r.status !== 'Rascunho') return;
+  if (r.level === 'auto') { r.status = 'Aprovada'; solHist(r, 'Aprovada automaticamente', 'Dentro do limite de ' + formatBRL(solLim().auto)); }
+  else { r.status = 'Pendente'; solHist(r, 'Enviada para aprovação', 'Alçada: ' + solLvlTxt[r.level]); }
+  saveState(true); solRender();
+}
+function solDecide(id, ok) {
+  const r = solFind(id); if (!r) return;
+  if (!solCanDecide(r)) return denyPerm('aprovar esta solicitação (valor acima da sua alçada ou você é o solicitante)');
+  let note = '';
+  if (!ok) { note = (prompt('Motivo da rejeição:') || '').trim(); if (!note) return showToast('Informe o motivo da rejeição.', true); }
+  r.status = ok ? 'Aprovada' : 'Rejeitada'; solHist(r, ok ? 'Aprovada' : 'Rejeitada', note); saveState(true); solRender();
+}
+function solCancel(id) {
+  const r = solFind(id); if (!r || ['Comprada', 'Cancelada'].includes(r.status)) return;
+  if (r.by !== solWho() && !isManagerOrMaster() && !solIsBoss()) return denyPerm('cancelar esta solicitação');
+  if (!confirm('Cancelar esta solicitação?')) return;
+  r.status = 'Cancelada'; solHist(r, 'Cancelada'); saveState(true); solRender();
+}
+function solToCot(id) {
+  const r = solFind(id); if (!r || r.status !== 'Aprovada') return;
+  const L = cotList(), q = { id: cotUid(), number: 'COT-' + String(L.length + 1).padStart(3, '0'), obra: '', responsavel: r.by, deadline: '', status: 'Rascunho', createdAt: new Date().toISOString(), suppliers: [], items: r.items.map(i => ({ id: cotUid(), desc: i.desc, unit: i.unit, qty: i.qty, prices: {} })), freight: {}, winner: {}, requestId: r.id };
+  L.unshift(q); r.cotId = q.id; r.status = 'Em cotação'; solHist(r, 'Cotação gerada', q.number); saveState(true); solRender();
+  showToast('Cotação ' + q.number + ' criada em "Cotação de Compras" com os itens aprovados.');
+}
+function solDone(id) {
+  const r = solFind(id); if (!r || !['Aprovada', 'Em cotação'].includes(r.status)) return;
+  if (!isManagerOrMaster() && !solIsBoss()) return denyPerm('encerrar compras');
+  r.status = 'Comprada'; solHist(r, 'Compra concluída'); saveState(true); solRender();
+}
+function solSaveLim() {
+  if (!solIsBoss()) return denyPerm('alterar as alçadas');
+  const a = cotNum(document.getElementById('sol-l-auto').value), g = cotNum(document.getElementById('sol-l-ger').value);
+  if (g < a) return showToast('O limite do gerente não pode ser menor que o automático.', true);
+  appState.approvalLimits = { auto: a, gerente: g }; saveState(true); solRender(); showToast('Alçadas salvas. Valem para novas solicitações.');
+}
+function solRender() {
+  const el = document.getElementById('sol-root'); if (!el) return;
+  const L = solList(), l = solLim(), col = { Rascunho: 'slate', Pendente: 'amber', Aprovada: 'emerald', 'Em cotação': 'violet', Comprada: 'blue', Rejeitada: 'red', Cancelada: 'slate' };
+  const f = 'erp-input px-3 py-2 text-xs w-full', b = (c, t, a) => `<button onclick="${a}" class="px-3 py-1.5 rounded-xl ${c} text-xs font-bold text-white">${t}</button>`;
+  const tag = s => `<span class="px-2 py-0.5 rounded bg-${col[s] || 'slate'}-500/20 text-${col[s] || 'slate'}-300 text-[10px] font-bold">${s}</span>`;
+  const r = solFind(solSel);
+  const det = r ? `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-bold text-white">${cotE(r.number)} — ${cotE(r.title)} ${tag(r.status)}</h4><button onclick="solSel=null;solRender()" class="text-xs text-slate-400">fechar</button></div>
+    <p class="text-[11px] text-slate-400">Solicitante: ${cotE(r.by)} • Total estimado: <b class="text-white">${formatBRL(r.total)}</b> • Aprovação: ${solLvlTxt[r.level]}${r.total <= 0 ? ' (sem preço estimado: exige gerente)' : ''}</p>
+    <table class="w-full text-xs"><tbody>${r.items.map(i => `<tr class="border-t border-slate-800"><td class="p-1 text-white">${cotE(i.desc)}</td><td class="p-1">${cotE(i.unit)}</td><td class="p-1 text-right">${i.qty}</td><td class="p-1 text-right">${i.est ? formatBRL(i.est) : '—'}</td></tr>`).join('')}</tbody></table>
+    <div class="flex flex-wrap gap-2">${r.status === 'Rascunho' ? b('bg-blue-600', 'Enviar para aprovação', `solSend('${r.id}')`) : ''}${solCanDecide(r) ? b('bg-emerald-600', 'Aprovar', `solDecide('${r.id}',true)`) + b('bg-red-600', 'Rejeitar', `solDecide('${r.id}',false)`) : ''}${r.status === 'Aprovada' ? b('bg-violet-600', 'Gerar cotação', `solToCot('${r.id}')`) : ''}${['Aprovada', 'Em cotação'].includes(r.status) ? b('bg-slate-600', 'Marcar como comprada', `solDone('${r.id}')`) : ''}${!['Comprada', 'Cancelada'].includes(r.status) ? b('bg-slate-700', 'Cancelar', `solCancel('${r.id}')`) : ''}</div>
+    <div class="text-[11px] text-slate-400 space-y-0.5"><b class="text-slate-300">Histórico</b>${(r.hist || []).map(h => `<div>${new Date(h.at).toLocaleString('pt-BR')} — ${cotE(h.by)}: ${cotE(h.a)} ${cotE(h.n)}</div>`).join('')}</div></div>` : '';
+  el.innerHTML = `<div><h2 class="text-xl font-extrabold tracking-tight text-white">Solicitação de Compra & Alçada</h2><p class="text-xs text-slate-400">Peça uma compra, aprove conforme o valor, gere a cotação e conclua. Cada passo fica registrado.</p></div>
+  <div class="grid md:grid-cols-2 gap-4"><div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2"><h4 class="text-xs font-bold text-white">Nova solicitação</h4>
+    <input id="sol-title" class="${f}" placeholder="Título (ex: Reposição de cabos e disjuntores)"><textarea id="sol-items" rows="4" class="${f}" placeholder="Um item por linha: descrição;un;qtd;preço estimado"></textarea>${b('bg-blue-600', '+ Criar solicitação', 'solNew()')}</div>
+  <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2"><h4 class="text-xs font-bold text-white">Alçadas de aprovação</h4><p class="text-[11px] text-slate-400">Até o 1º valor: aprovação automática. Até o 2º: gerente. Acima: dono/master.</p>
+    <div class="flex gap-2"><input id="sol-l-auto" class="${f}" value="${l.auto}" ${solIsBoss() ? '' : 'disabled'}><input id="sol-l-ger" class="${f}" value="${l.gerente}" ${solIsBoss() ? '' : 'disabled'}></div>${solIsBoss() ? b('bg-slate-600', 'Salvar alçadas', 'solSaveLim()') : '<p class="text-[11px] text-slate-500">Só o dono/master altera.</p>'}</div></div>
+  ${det}<div class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 text-left"><tr><th class="p-3">Nº</th><th class="p-3">Título</th><th class="p-3">Solicitante</th><th class="p-3 text-right">Total</th><th class="p-3">Alçada</th><th class="p-3">Status</th></tr></thead><tbody>${L.map(x => `<tr class="border-t border-slate-800 cursor-pointer hover:bg-slate-800/40" onclick="solSel='${x.id}';solRender()"><td class="p-3 text-white">${cotE(x.number)}</td><td class="p-3">${cotE(x.title)}</td><td class="p-3">${cotE(x.by)}</td><td class="p-3 text-right">${formatBRL(x.total)}</td><td class="p-3">${solLvlTxt[x.level]}</td><td class="p-3">${tag(x.status)}</td></tr>`).join('') || '<tr><td class="p-4 text-slate-500" colspan="6">Nenhuma solicitação ainda.</td></tr>'}</tbody></table></div>`;
+}
+
+/* ===== COTAÇÃO ONLINE (fornecedores) & PORTAL DO CLIENTE (módulo novo, oculto por padrão) =====
+   Exige o SQL portal_setup.sql no Supabase e o arquivo portal.html publicado ao lado do index.html. */
+const cpLinks = () => Array.isArray(appState.portalLinks) ? appState.portalLinks : (appState.portalLinks = []);
+let cpTab = 'cot';
+const cpCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint8Array(14); crypto.getRandomValues(b); return Array.from(b, x => a[x % a.length]).join(''); };
+const cpUrl = c => { const u = new URL('portal.html', location.href); u.search = '?loja=' + encodeURIComponent(getActiveStoreId()) + '&c=' + c; return u.toString(); };
+async function cpRpc(name, args) {
+  if (!sbToken()) { showToast('Entre no sistema para usar esta função.', true); return null; }
+  const r = await sbRpc(name, Object.assign({ p_token: sbToken(), p_store_id: getActiveStoreId() }, args));
+  if (r.error) { showToast('Falha: ' + r.error.message + ' (o SQL do portal já foi executado no Supabase?)', true); return null; }
+  return { data: r.data };
+}
+function cpCustPayload(e) {
+  const sales = (appState.sales || []).filter(s => s.customer === e.name).slice(0, 40).map(s => ({ id: s.id, date: s.date, total: s.total, pay: s.payment, n: (s.items || []).length }));
+  return { store: (appState.store && appState.store.name) || 'Loja', name: e.name, sales, at: new Date().toISOString() };
+}
+async function cpPubCot() {
+  const q = cotList().find(x => x.id === document.getElementById('cp-pick')?.value);
+  if (!q || !q.items.length) return showToast('Escolha uma cotação com itens.', true);
+  const code = cpCode(), payload = { store: (appState.store && appState.store.name) || 'Loja', number: q.number, deadline: q.deadline || '', items: q.items.map(i => ({ id: i.id, desc: i.desc, unit: i.unit, qty: i.qty })) };
+  if (!await cpRpc('portal_publish', { p_kind: 'cotacao', p_code: code, p_payload: payload })) return;
+  cpLinks().unshift({ code, kind: 'cotacao', ref: q.id, label: q.number, at: new Date().toISOString(), imported: [] }); saveState(true); cpRender(); showToast('Link criado. Copie e envie aos fornecedores.');
+}
+async function cpPubCust() {
+  const e = (appState.entities || []).find(x => x.id === document.getElementById('cp-pick')?.value); if (!e) return showToast('Escolha um cliente.', true);
+  const code = cpCode();
+  if (!await cpRpc('portal_publish', { p_kind: 'cliente', p_code: code, p_payload: cpCustPayload(e) })) return;
+  cpLinks().unshift({ code, kind: 'cliente', ref: e.id, label: e.name, at: new Date().toISOString() }); saveState(true); cpRender(); showToast('Acesso criado. Copie o link e envie ao cliente.');
+}
+async function cpRefresh(code) {
+  const k = cpLinks().find(x => x.code === code), e = k && (appState.entities || []).find(x => x.id === k.ref); if (!e) return;
+  if (await cpRpc('portal_publish', { p_kind: 'cliente', p_code: code, p_payload: cpCustPayload(e) })) showToast('Dados do portal atualizados.');
+}
+async function cpFetch(code) {
+  const k = cpLinks().find(x => x.code === code), q = k && cotList().find(x => x.id === k.ref); if (!q) return showToast('A cotação original não existe mais.', true);
+  const r = await cpRpc('portal_replies', { p_code: code }); if (!r) return;
+  k.imported = k.imported || []; let n = 0;
+  (r.data || []).forEach(row => {
+    if (k.imported.includes(row.id)) return; const rp = row.reply || {}, nm = String(rp.supplier || '').trim().slice(0, 80); if (!nm) return;
+    let s = q.suppliers.find(x => x.name.toLowerCase() === nm.toLowerCase());
+    if (!s) { if (q.suppliers.length >= 6) return; s = { id: cotUid(), name: nm, pay: '', delivery: '' }; q.suppliers.push(s); }
+    s.pay = String(rp.pay || s.pay || '').slice(0, 120); s.delivery = String(rp.delivery || s.delivery || '').slice(0, 120);
+    q.items.forEach(it => { const p = cotNum((rp.prices || {})[it.id]); if (p > 0 && p < 1e7) it.prices[s.id] = p; });
+    k.imported.push(row.id); n++;
+  });
+  saveState(true); cpRender(); showToast(n ? n + ' resposta(s) importada(s) para a cotação ' + q.number + '.' : 'Nenhuma resposta nova (máx. 6 fornecedores por cotação).');
+}
+async function cpRevoke(code) {
+  if (!confirm('Revogar este link? Quem tiver o link perde o acesso.')) return;
+  if (!await cpRpc('portal_revoke', { p_code: code })) return;
+  appState.portalLinks = cpLinks().filter(x => x.code !== code); saveState(true); cpRender();
+}
+function cpCopy(code) { const u = cpUrl(code); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => showToast('Link copiado!'), () => prompt('Copie o link:', u)); }
+function cpRender() {
+  const el = document.getElementById('cp-root'); if (!el) return;
+  const T = (k, t) => `<button onclick="cpTab='${k}';cpRender()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${cpTab === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">${t}</button>`;
+  const kind = cpTab === 'cot' ? 'cotacao' : 'cliente', bt = (c, t, a) => `<button onclick="${a}" class="px-2.5 py-1 rounded-lg ${c} text-[11px] font-bold text-white">${t}</button>`;
+  const opts = cpTab === 'cot' ? cotList().map(q => `<option value="${q.id}">${cotE(q.number)}${q.obra ? ' - ' + cotE(q.obra) : ''} (${q.items.length} itens)</option>`).join('')
+    : (appState.entities || []).filter(e => e.type === 'Cliente' && e.name !== 'Consumidor Final').map(e => `<option value="${cotE(e.id)}">${cotE(e.name)}</option>`).join('');
+  const rows = cpLinks().filter(x => x.kind === kind).map(x => `<tr class="border-t border-slate-800"><td class="p-2 text-white">${cotE(x.label)}</td><td class="p-2">${new Date(x.at).toLocaleDateString('pt-BR')}</td><td class="p-2 flex flex-wrap gap-1">${bt('bg-blue-600', 'Copiar link', `cpCopy('${x.code}')`)}${kind === 'cotacao' ? bt('bg-emerald-600', 'Buscar respostas', `cpFetch('${x.code}')`) : bt('bg-emerald-600', 'Atualizar dados', `cpRefresh('${x.code}')`)}${bt('bg-red-700', 'Revogar', `cpRevoke('${x.code}')`)}</td></tr>`).join('');
+  el.innerHTML = `<div><h2 class="text-xl font-extrabold tracking-tight text-white">Cotação Online & Portal do Cliente</h2><p class="text-xs text-slate-400">Fornecedores respondem a cotação por um link; clientes consultam suas compras por um link privado. Nada é publicado sem você clicar.</p></div>
+  <div class="flex gap-2">${T('cot', 'Cotação online')}${T('cli', 'Portal do cliente')}</div>
+  <div class="flex flex-wrap gap-2"><select id="cp-pick" class="erp-input px-3 py-2 text-xs">${opts || '<option value="">(nada disponível)</option>'}</select>${bt('bg-violet-600', cpTab === 'cot' ? 'Gerar link para fornecedores' : 'Gerar acesso do cliente', cpTab === 'cot' ? 'cpPubCot()' : 'cpPubCust()')}</div>
+  <div class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 text-left"><tr><th class="p-2">${cpTab === 'cot' ? 'Cotação' : 'Cliente'}</th><th class="p-2">Criado em</th><th class="p-2">Ações</th></tr></thead><tbody>${rows || '<tr><td class="p-4 text-slate-500" colspan="3">Nada publicado ainda.</td></tr>'}</tbody></table></div>`;
+}
+
+/* ===== LER COTAÇÃO POR FOTO/PDF (IA) + TELA DE CONFERÊNCIA ===== */
       let cotRv = null;
       const COT_STOP = new Set(['de', 'da', 'do', 'das', 'dos', 'para', 'com', 'em', 'e', 'a', 'o', 'um', 'uma']);
       const COT_NAME_STOP = new Set(['ltda', 'sa', 's', 'me', 'epp', 'eireli', 'comercio', 'servicos', 'materiais', 'cia', 'industria']);
@@ -4799,7 +5086,7 @@ NOTIFY pgrst, 'reload schema';`;
         ed.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between"><h3 class="font-bold text-white text-sm">${cotE(q.number)}</h3>${btn('border-slate-600 text-slate-300', '← Voltar à lista', 'cotClose()')}</div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <label class="text-[11px] text-slate-400">Obra / cliente<input class="${f}" value="${cotE(q.obra)}" onchange="cotField('obra',this.value)"></label>
+            <label class="text-[11px] text-slate-400">Obra / cliente${obrCotField(q, f)}</label>
             <label class="text-[11px] text-slate-400">Responsável<input class="${f}" value="${cotE(q.responsavel)}" onchange="cotField('responsavel',this.value)"></label>
             <label class="text-[11px] text-slate-400">Prazo de resposta<input type="date" class="${f}" value="${cotE(q.deadline)}" onchange="cotField('deadline',this.value)"></label>
             <label class="text-[11px] text-slate-400">Status<select class="${f}" onchange="cotField('status',this.value)">${['Rascunho', 'Enviada', 'Respondida parcialmente', 'Respondida', 'Fechada'].map(s => `<option ${s === q.status ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
@@ -6068,6 +6355,11 @@ NOTIFY pgrst, 'reload schema';`;
         { key: 'assistente', label: 'Assistente IA Balcão', group: 'Operacional' },
         { key: 'banho_tosa', label: 'Banho e Tosa', group: 'Operacional', newModule: true },
         { key: 'cotacoes', label: 'Cotação de Compras', group: 'Operacional', newModule: true },
+        { key: 'solicitacoes', label: 'Solicitação de Compra & Alçada', group: 'Operacional', newModule: true },
+        { key: 'cotacao_portal', label: 'Cotação Online & Portal do Cliente', group: 'Operacional', newModule: true },
+        { key: 'obras', label: 'Obras & Centros de Custo', group: 'Operacional', newModule: true },
+        { key: 'contas', label: 'Contas a Pagar/Receber & Fluxo de Caixa', group: 'Operacional', newModule: true },
+        { key: 'nfe', label: 'Importar NF-e (XML) no Estoque', group: 'Operacional', newModule: true },
         { key: 'agendamentos', label: 'Agendamento de Serviços', group: 'Operacional', newModule: true },
         { key: 'entregas', label: 'Delivery / Entrega', group: 'Operacional', newModule: true },
         { key: 'rotas_pet', label: 'Rotas Pet (buscar e devolver pets)', group: 'Operacional', newModule: true },
@@ -7402,6 +7694,633 @@ NOTIFY pgrst, 'reload schema';`;
         document.title = `ARC Tech ERP v4.4 • ${storeName}`;
       }
 
+      /* ==================== OBRAS & CENTROS DE CUSTO ====================
+         Dados em appState.works (sincroniza com a nuvem junto com o resto da loja).
+         Despesas (appState.costs) e cotações (appState.purchaseQuotes) guardam obraId. */
+      const OBR_STATUS = ['Planejada', 'Em andamento', 'Pausada', 'Concluída'];
+      const OBR_STATUS_CLS = { 'Planejada': 'bg-slate-500/20 text-slate-300', 'Em andamento': 'bg-emerald-500/15 text-emerald-300', 'Pausada': 'bg-amber-500/15 text-amber-300', 'Concluída': 'bg-blue-500/15 text-blue-300' };
+      let obrEditingId = null;
+      const obrE = v => escapeHtmlStr(v == null ? '' : String(v));
+      function obrList() { if (!Array.isArray(appState.works)) appState.works = []; return appState.works; }
+      function obrFind(id) { return obrList().find(w => w.id === id) || null; }
+      function obrTotals(id) {
+        const cs = (appState.costs || []).filter(c => c.obraId === id);
+        const paid = cs.filter(c => c.status === 'Pago').reduce((a, c) => a + Number(c.actual || 0), 0);
+        const pending = cs.filter(c => c.status !== 'Pago').reduce((a, c) => a + Number(c.actual || 0), 0);
+        const qs = (appState.purchaseQuotes || []).filter(q => q.obraId === id);
+        const orders = qs.reduce((a, q) => a + (q.orders || []).reduce((b, o) => b + Number(o.total || 0), 0), 0);
+        return { paid, pending, spent: paid + pending, orders, costs: cs, quotes: qs };
+      }
+      function obrNew() { obrEditingId = 'new'; obrRenderEditor(); document.getElementById('obr-editor')?.scrollIntoView({ behavior: 'smooth' }); }
+      function obrOpen(id) { obrEditingId = id; obrRenderEditor(); document.getElementById('obr-editor')?.scrollIntoView({ behavior: 'smooth' }); }
+      function obrCancel() { obrEditingId = null; obrRenderEditor(); }
+      function obrRender() { obrRenderKpis(); obrRenderList(); obrRenderEditor(); }
+
+      function obrRenderKpis() {
+        const L = obrList();
+        const budget = L.reduce((a, w) => a + Number(w.budget || 0), 0);
+        const spent = L.reduce((a, w) => a + obrTotals(w.id).spent, 0);
+        const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        set('obr-kpi-active', String(L.filter(w => w.status === 'Em andamento').length));
+        set('obr-kpi-budget', formatBRL(budget));
+        set('obr-kpi-spent', formatBRL(spent));
+        set('obr-kpi-balance', formatBRL(budget - spent));
+      }
+
+      function obrRenderList() {
+        const el = document.getElementById('obr-list'); if (!el) return;
+        const f = document.getElementById('obr-filter')?.value || 'all';
+        const L = obrList().filter(w => f === 'all' || w.status === f);
+        if (!L.length) { el.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">' + (obrList().length ? 'Nenhuma obra com esse status.' : 'Nenhuma obra cadastrada ainda. Clique em "+ Nova obra" para começar.') + '</p>'; return; }
+        el.innerHTML = `<table class="w-full text-xs text-left"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800"><th class="py-3 px-3">Código</th><th class="py-3 px-3">Obra</th><th class="py-3 px-3">Status</th><th class="py-3 px-3 text-right">Orçado</th><th class="py-3 px-3 text-right">Gasto</th><th class="py-3 px-3 min-w-[130px]">Consumo</th><th class="py-3 px-3 text-right">Ações</th></tr></thead><tbody class="divide-y divide-slate-800/80">` +
+          L.map(w => {
+            const t = obrTotals(w.id), b = Number(w.budget || 0), pct = b > 0 ? t.spent / b * 100 : 0;
+            const bar = pct > 100 ? 'bg-red-500' : pct > 85 ? 'bg-amber-400' : 'bg-emerald-500';
+            return `<tr class="hover:bg-slate-800/40"><td class="py-3 px-3 font-bold text-slate-300">${obrE(w.code)}</td>
+              <td class="py-3 px-3"><div class="font-semibold text-white">${obrE(w.name)}</div><div class="text-[11px] text-slate-400">${obrE(w.type === 'Centro de custo' ? 'Centro de custo' : (w.client || 'Sem cliente informado'))}</div></td>
+              <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${OBR_STATUS_CLS[w.status] || OBR_STATUS_CLS['Planejada']}">${obrE(w.status)}</span></td>
+              <td class="py-3 px-3 text-right text-slate-300">${b > 0 ? formatBRL(b) : '—'}</td>
+              <td class="py-3 px-3 text-right font-semibold text-white">${formatBRL(t.spent)}</td>
+              <td class="py-3 px-3">${b > 0 ? `<div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full ${bar}" style="width:${Math.min(100, pct).toFixed(0)}%"></div></div><div class="text-[10px] text-slate-400 mt-1">${pct.toFixed(0)}% do orçado</div>` : '<span class="text-[11px] text-slate-500">sem orçamento</span>'}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap"><button onclick="obrOpen('${w.id}')" class="px-2 py-1 rounded-lg border border-blue-500/40 text-blue-300 text-[11px] font-bold">Abrir</button> <button onclick="obrDelete('${w.id}')" class="px-2 py-1 rounded-lg border border-rose-500/40 text-rose-300 text-[11px] font-bold">Excluir</button></td></tr>`;
+          }).join('') + '</tbody></table>';
+      }
+
+      function obrRenderEditor() {
+        const el = document.getElementById('obr-editor'); if (!el) return;
+        if (!obrEditingId) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+        const isNew = obrEditingId === 'new';
+        const w = isNew ? { type: 'Obra', status: 'Planejada' } : obrFind(obrEditingId);
+        if (!w) { obrEditingId = null; el.classList.add('hidden'); el.innerHTML = ''; return; }
+        el.classList.remove('hidden');
+        const lab = 'block text-[11px] text-slate-400 mb-1', inp = 'erp-input w-full px-3 py-2.5 text-xs';
+        let linked = '';
+        if (!isNew) {
+          const t = obrTotals(w.id);
+          const costRows = t.costs.slice(0, 15).map(c => `<tr><td class="py-1.5 pr-3 text-slate-400">${obrE(String(c.date || '').split(',')[0])}</td><td class="py-1.5 pr-3 text-slate-200">${obrE(c.desc)}</td><td class="py-1.5 pr-3 text-slate-400">${c.status === 'Pago' ? 'Pago' : 'Pendente'}</td><td class="py-1.5 text-right text-white font-semibold">${formatBRL(Number(c.actual || 0))}</td></tr>`).join('');
+          const quoteRows = t.quotes.map(q => { const tot = (q.orders || []).reduce((a, o) => a + Number(o.total || 0), 0); return `<tr><td class="py-1.5 pr-3 text-slate-200 font-semibold">${obrE(q.number)}</td><td class="py-1.5 pr-3 text-slate-400">${obrE(q.status)}</td><td class="py-1.5 text-right text-white font-semibold">${tot > 0 ? formatBRL(tot) : '—'}</td></tr>`; }).join('');
+          linked = `<div class="grid md:grid-cols-3 gap-3">
+              <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3"><p class="text-[11px] text-slate-400">Despesas pagas</p><p class="text-lg font-extrabold text-white">${formatBRL(t.paid)}</p></div>
+              <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3"><p class="text-[11px] text-slate-400">Despesas pendentes</p><p class="text-lg font-extrabold text-amber-300">${formatBRL(t.pending)}</p></div>
+              <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3"><p class="text-[11px] text-slate-400">Ordens de compra emitidas</p><p class="text-lg font-extrabold text-violet-300">${formatBRL(t.orders)}</p><p class="text-[10px] text-slate-500">Informativo: não entra no gasto, para não contar duas vezes.</p></div>
+            </div>
+            <div class="grid md:grid-cols-2 gap-4">
+              <div><h4 class="text-xs font-bold text-white mb-2">Despesas vinculadas (${t.costs.length})</h4>${costRows ? `<table class="w-full text-[11px]"><tbody>${costRows}</tbody></table>${t.costs.length > 15 ? '<p class="text-[10px] text-slate-500 mt-1">Mostrando as 15 mais recentes.</p>' : ''}` : '<p class="text-[11px] text-slate-500">Nenhuma ainda. Em "Custos & Despesas", escolha esta obra ao lançar o gasto.</p>'}</div>
+              <div><h4 class="text-xs font-bold text-white mb-2">Cotações vinculadas (${t.quotes.length})</h4>${quoteRows ? `<table class="w-full text-[11px]"><tbody>${quoteRows}</tbody></table>` : '<p class="text-[11px] text-slate-500">Nenhuma ainda. Na "Cotação de Compras", escolha esta obra no campo Obra / cliente.</p>'}</div>
+            </div>`;
+        }
+        el.innerHTML = `<form onsubmit="obrSave(event)" class="space-y-4">
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">${isNew ? 'Nova obra / centro de custo' : 'Editar ' + obrE(w.code) + ' — ' + obrE(w.name)}</h3><button type="button" onclick="obrCancel()" class="text-xs font-semibold text-slate-400 hover:text-white">Fechar</button></div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-2"><label class="${lab}">Tipo</label><select id="obr-f-type" class="${inp}"><option ${w.type !== 'Centro de custo' ? 'selected' : ''}>Obra</option><option ${w.type === 'Centro de custo' ? 'selected' : ''}>Centro de custo</option></select></div>
+              <div class="md:col-span-5"><label class="${lab}">Nome *</label><input id="obr-f-name" required class="${inp}" placeholder="Ex: Residencial Aurora, Administrativo, Frota" value="${obrE(w.name)}"></div>
+              <div class="md:col-span-3"><label class="${lab}">Cliente</label><input id="obr-f-client" class="${inp}" value="${obrE(w.client)}"></div>
+              <div class="md:col-span-2"><label class="${lab}">Status</label><select id="obr-f-status" class="${inp}">${OBR_STATUS.map(x => `<option ${x === w.status ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+              <div class="md:col-span-3"><label class="${lab}">Responsável</label><input id="obr-f-manager" class="${inp}" value="${obrE(w.manager)}"></div>
+              <div class="md:col-span-2"><label class="${lab}">Início</label><input type="date" id="obr-f-start" class="${inp}" value="${obrE(w.start)}"></div>
+              <div class="md:col-span-2"><label class="${lab}">Previsão de término</label><input type="date" id="obr-f-end" class="${inp}" value="${obrE(w.end)}"></div>
+              <div class="md:col-span-2"><label class="${lab}">Orçamento previsto (R$)</label><input type="number" step="0.01" min="0" id="obr-f-budget" class="${inp}" value="${w.budget != null && w.budget !== '' ? obrE(w.budget) : ''}"></div>
+              <div class="md:col-span-3"><label class="${lab}">Endereço</label><input id="obr-f-address" class="${inp}" value="${obrE(w.address)}"></div>
+              <div class="md:col-span-12"><label class="${lab}">Observações</label><textarea id="obr-f-notes" rows="2" class="${inp}">${obrE(w.notes)}</textarea></div>
+            </div>
+            <div class="flex gap-2"><button type="submit" class="btn-accent px-4 py-2.5 text-xs font-bold">Salvar</button><button type="button" onclick="obrCancel()" class="px-4 py-2.5 rounded-xl border border-slate-600 text-xs font-bold text-slate-300">Cancelar</button></div>
+          </form>${linked}`;
+      }
+
+      function obrSave(e) {
+        e.preventDefault();
+        const v = id => (document.getElementById(id)?.value || '').trim();
+        const name = v('obr-f-name');
+        if (!name) return showToast('Informe o nome da obra.', true);
+        const L = obrList();
+        if (L.some(x => x.id !== obrEditingId && x.name.toLowerCase() === name.toLowerCase())) return showToast('Já existe uma obra com esse nome.', true);
+        const data = { type: v('obr-f-type') || 'Obra', name, client: v('obr-f-client'), status: v('obr-f-status') || 'Planejada', manager: v('obr-f-manager'), start: v('obr-f-start'), end: v('obr-f-end'), budget: parseFloat(v('obr-f-budget')) || 0, address: v('obr-f-address'), notes: v('obr-f-notes') };
+        if (obrEditingId === 'new') {
+          const w = { id: 'OBR-' + Date.now().toString(36).toUpperCase(), code: 'OBR-' + String(L.length + 1).padStart(3, '0'), createdAt: new Date().toISOString(), ...data };
+          L.unshift(w);
+          logAudit('Obra cadastrada', `${w.code} • ${w.name}`);
+          showToast('Obra cadastrada!');
+        } else {
+          const w = obrFind(obrEditingId); if (!w) return;
+          const renamed = w.name !== name;
+          Object.assign(w, data);
+          if (renamed) (appState.purchaseQuotes || []).forEach(q => { if (q.obraId === w.id) q.obra = w.name; });
+          logAudit('Obra editada', `${w.code} • ${w.name}`);
+          showToast('Obra atualizada!');
+        }
+        obrEditingId = null;
+        saveState();
+        obrRender();
+      }
+
+      function obrDelete(id) {
+        const w = obrFind(id); if (!w) return;
+        const t = obrTotals(id);
+        if (t.costs.length || t.quotes.length) return showToast(`Esta obra tem ${t.costs.length} despesa(s) e ${t.quotes.length} cotação(ões) vinculadas. Marque como "Concluída" em vez de excluir.`, true);
+        if (!confirm(`Excluir "${w.name}"? Não dá para desfazer.`)) return;
+        appState.works = obrList().filter(x => x.id !== id);
+        if (obrEditingId === id) obrEditingId = null;
+        logAudit('Obra excluída', `${w.code} • ${w.name}`);
+        saveState();
+        obrRender();
+        showToast('Obra excluída.');
+      }
+
+      /* ---- Integração com Custos & Despesas ---- */
+      function obrFillCostSelect(selectedId) {
+        const wrap = document.getElementById('cost-obra-wrap'), sel = document.getElementById('cost-obra');
+        if (!wrap || !sel) return;
+        const usable = isModuleEnabledForActiveStore('obras') && obrList().length > 0;
+        wrap.classList.toggle('hidden', !usable);
+        if (!usable) { sel.innerHTML = ''; return; }
+        const opts = obrList().filter(w => w.status !== 'Concluída' || w.id === selectedId);
+        sel.innerHTML = '<option value="">Sem obra (despesa geral da loja)</option>' + opts.map(w => `<option value="${obrE(w.id)}" ${w.id === selectedId ? 'selected' : ''}>${obrE(w.code)} — ${obrE(w.name)}</option>`).join('');
+      }
+      function obrCostSel(prevId) {
+        const wrap = document.getElementById('cost-obra-wrap');
+        if (!wrap || wrap.classList.contains('hidden')) return prevId || '';
+        return document.getElementById('cost-obra')?.value || '';
+      }
+      function obrCostTag(c) {
+        if (!c || !c.obraId) return '';
+        const w = obrFind(c.obraId); if (!w) return '';
+        return `<div class="text-[10px] text-amber-300 font-normal mt-0.5">Obra: ${obrE(w.name)}</div>`;
+      }
+
+      /* ---- Integração com Cotação de Compras ---- */
+      function obrCotField(q, f) {
+        if (!isModuleEnabledForActiveStore('obras') || !obrList().length) {
+          return `<input class="${f}" value="${cotE(q.obra)}" onchange="cotField('obra',this.value)">`;
+        }
+        const legacy = q.obra && !q.obraId ? `<option value="__txt" selected>${cotE(q.obra)} (texto antigo)</option>` : '';
+        const opts = obrList().filter(w => w.status !== 'Concluída' || w.id === q.obraId).map(w => `<option value="${obrE(w.id)}" ${w.id === q.obraId ? 'selected' : ''}>${obrE(w.code)} — ${obrE(w.name)}</option>`).join('');
+        return `<select class="${f}" onchange="obrCotSet(this.value)">${legacy}<option value="">— sem obra —</option>${opts}</select>`;
+      }
+      function obrCotSet(val) {
+        const q = cotCur(); if (!q || val === '__txt') return;
+        const w = val ? obrFind(val) : null;
+        q.obraId = w ? w.id : ''; q.obra = w ? w.name : '';
+        cotSave(); cotRenderList();
+      }
+
+      /* ==================== CONTAS A PAGAR / A RECEBER / FLUXO DE CAIXA ====================
+         A pagar  = appState.costs (os mesmos lançamentos de Custos & Despesas; ganharam dueDate/supplier).
+         A receber = appState.receivables (novo). Dar baixa lança no Livro Caixa (appState.transactions). */
+      let ctrTab = 'pagar', ctrChart = null, ctrHorizon = 60, ctrFormOpen = false;
+      const ctrE = v => escapeHtmlStr(v == null ? '' : String(v));
+      const ctrMoney = n => formatBRL(Number(n || 0));
+      const CTR_METHODS = ['Pix', 'Dinheiro', 'Cartão de Débito', 'Cartão de Crédito', 'Boleto / Transferência'];
+      function ctrToday() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+      function ctrParse(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+      function ctrIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+      function ctrDays(iso) { const d = ctrParse(iso); return d ? Math.round((d - ctrToday()) / 86400000) : null; }
+      function ctrBr(iso) { const d = ctrParse(iso); return d ? d.toLocaleDateString('pt-BR') : '—'; }
+      function ctrAddMonths(iso, n) {
+        const d = ctrParse(iso); if (!d) return '';
+        const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+        const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+        t.setDate(Math.min(d.getDate(), last)); return ctrIso(t);
+      }
+      function ctrRecList() { if (!Array.isArray(appState.receivables)) appState.receivables = []; return appState.receivables; }
+      function ctrCosts() { return Array.isArray(appState.costs) ? appState.costs : []; }
+      function ctrSplit(total, n) {
+        const base = Math.floor(total / n * 100) / 100, arr = Array(n).fill(base);
+        arr[n - 1] = Math.round((total - base * (n - 1)) * 100) / 100; return arr;
+      }
+      function ctrObraTag(id) { const w = id ? obrFind(id) : null; return w ? `<div class="text-[10px] text-amber-300">Obra: ${ctrE(w.name)}</div>` : ''; }
+      function ctrObraSelect(elId) {
+        if (!isModuleEnabledForActiveStore('obras') || !obrList().length) return '';
+        const opts = obrList().filter(w => w.status !== 'Concluída').map(w => `<option value="${ctrE(w.id)}">${ctrE(w.code)} — ${ctrE(w.name)}</option>`).join('');
+        return `<div class="md:col-span-3"><label class="block text-[11px] text-slate-400 mb-1">Obra / centro de custo</label><select id="${elId}" class="erp-input w-full px-3 py-2.5 text-xs"><option value="">Sem obra</option>${opts}</select></div>`;
+      }
+      function ctrBadge(due, done, doneLabel) {
+        const b = (c, t) => `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${c}">${t}</span>`;
+        if (done) return b('bg-emerald-500/15 text-emerald-400', doneLabel);
+        const d = ctrDays(due);
+        if (d === null) return b('bg-slate-500/20 text-slate-300', 'Sem vencimento');
+        if (d < 0) return b('bg-red-500/15 text-red-400', `Vencida há ${-d} dia${d === -1 ? '' : 's'}`);
+        if (d === 0) return b('bg-amber-500/20 text-amber-300', 'Vence hoje');
+        if (d <= 7) return b('bg-amber-500/15 text-amber-300', `Vence em ${d} dia${d === 1 ? '' : 's'}`);
+        return b('bg-slate-500/20 text-slate-300', `Em ${d} dias`);
+      }
+      function ctrDueTag(c) {
+        if (!c || c.status === 'Pago' || !c.dueDate) return '';
+        const d = ctrDays(c.dueDate), col = d < 0 ? 'text-red-400' : d <= 7 ? 'text-amber-300' : 'text-slate-400';
+        return `<div class="text-[10px] ${col} font-normal mt-0.5">Vencimento: ${ctrBr(c.dueDate)}</div>`;
+      }
+      function ctrSwitch(t) { ctrTab = t; ctrFormOpen = false; ctrRender(); }
+      function ctrToggleForm() { ctrFormOpen = !ctrFormOpen; document.getElementById('ctr-form')?.classList.toggle('hidden', !ctrFormOpen); }
+      function ctrRender() {
+        const tabs = document.getElementById('ctr-tabs'); if (!tabs) return;
+        const T = [['pagar', 'A pagar'], ['receber', 'A receber'], ['fluxo', 'Fluxo de caixa']];
+        tabs.innerHTML = T.map(([k, l]) => `<button onclick="ctrSwitch('${k}')" class="px-4 py-2 rounded-xl text-xs font-bold border ${ctrTab === k ? 'bg-blue-600 border-blue-500 text-white' : 'border-slate-600 text-slate-300 hover:bg-slate-800/60'}">${l}</button>`).join('');
+        if (ctrTab === 'pagar') ctrRenderTitles('pagar'); else if (ctrTab === 'receber') ctrRenderTitles('receber'); else ctrRenderFluxo();
+      }
+      function ctrKpiCard(label, val, cls) { return `<div class="erp-card p-4"><p class="text-[11px] text-slate-400">${label}</p><p class="text-xl font-extrabold mt-1 ${cls}">${val}</p></div>`; }
+
+      /* ---------- Telas A pagar / A receber (mesma estrutura) ---------- */
+      function ctrRenderTitles(kind) {
+        const body = document.getElementById('ctr-body'); if (!body) return;
+        const pay = kind === 'pagar', P = pay ? 'p' : 'r';
+        const f = 'erp-input w-full px-3 py-2.5 text-xs', lab = 'block text-[11px] text-slate-400 mb-1';
+        const clients = (appState.entities || []).filter(e => e.type === 'Cliente').map(e => `<option value="${ctrE(e.name)}"></option>`).join('');
+        const parties = (appState.entities || []).filter(e => e.type === (pay ? 'Fornecedor' : 'Cliente')).map(e => `<option value="${ctrE(e.name)}"></option>`).join('');
+        body.innerHTML = `<div id="ctr-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-2">
+              <select id="ctr-f-status" onchange="ctrRenderList('${kind}')" class="erp-input px-3 py-2 text-xs"><option value="aberto">Em aberto</option><option value="vencidas">Vencidas</option><option value="${pay ? 'pagas' : 'recebidas'}">${pay ? 'Pagas' : 'Recebidas'}</option><option value="todas">Todas</option></select>
+              <input id="ctr-f-q" oninput="ctrRenderList('${kind}')" placeholder="Buscar descrição ou ${pay ? 'fornecedor' : 'cliente'}" class="erp-input px-3 py-2 text-xs w-56">
+            </div>
+            <button onclick="ctrToggleForm()" class="btn-accent px-4 py-2 text-xs font-bold">+ Nova conta a ${pay ? 'pagar' : 'receber'}</button>
+          </div>
+          <div id="ctr-form" class="${ctrFormOpen ? '' : 'hidden'} erp-card p-5">
+            <form onsubmit="ctrAdd(event,'${kind}')" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-4"><label class="${lab}">Descrição *</label><input id="ctr-${P}-desc" required class="${f}" placeholder="${pay ? 'Ex: Compra de cimento, aluguel' : 'Ex: Medição 01, venda a prazo'}"></div>
+              <div class="md:col-span-3"><label class="${lab}">${pay ? 'Fornecedor' : 'Cliente'}</label><input id="ctr-${P}-party" list="ctr-${P}-parties" class="${f}"><datalist id="ctr-${P}-parties">${parties}</datalist></div>
+              <div class="md:col-span-2"><label class="${lab}">Valor total (R$) *</label><input id="ctr-${P}-amount" type="number" step="0.01" min="0.01" required class="${f}"></div>
+              <div class="md:col-span-2"><label class="${lab}">1º vencimento *</label><input id="ctr-${P}-due" type="date" required class="${f}" value="${ctrIso(ctrToday())}"></div>
+              <div class="md:col-span-1"><label class="${lab}">Parcelas</label><input id="ctr-${P}-n" type="number" min="1" max="48" value="1" class="${f}"></div>
+              <div class="md:col-span-3"><label class="${lab}">${pay ? 'Forma de pagamento' : 'Forma de recebimento'}</label><select id="ctr-${P}-method" class="${f}">${CTR_METHODS.map((m, i) => `<option ${(pay ? i === 4 : i === 0) ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+              ${pay ? `<div class="md:col-span-3"><label class="${lab}">Categoria</label><select id="ctr-p-cat" class="${f}"><option>Fornecedores & Estoque</option><option>Despesa Fixa</option><option>Despesa Variável</option><option>Impostos & Taxas</option><option>Folha & Pró-labore</option></select></div>` : ''}
+              ${ctrObraSelect('ctr-' + P + '-obra')}
+              <div class="md:col-span-2"><button type="submit" class="btn-accent w-full px-4 py-2.5 text-xs font-bold">Salvar</button></div>
+              <p class="md:col-span-12 text-[11px] text-slate-500">Com mais de 1 parcela, o valor é dividido igualmente e os vencimentos seguem mês a mês.</p>
+            </form>
+          </div>
+          <div class="erp-card p-5"><div id="ctr-list" class="overflow-x-auto"></div></div>`;
+        ctrRenderList(kind);
+      }
+
+      function ctrRenderList(kind) {
+        const pay = kind === 'pagar';
+        const src = pay ? ctrCosts() : ctrRecList();
+        const doneOf = x => pay ? x.status === 'Pago' : x.status === 'Recebido';
+        const amtOf = x => Number(pay ? x.actual : x.amount) || 0;
+        const open = src.filter(x => !doneOf(x));
+        const sumWhere = fn => open.filter(fn).reduce((a, x) => a + amtOf(x), 0);
+        const dd = x => ctrDays(x.dueDate);
+        const k = document.getElementById('ctr-kpis');
+        if (k) k.innerHTML = ctrKpiCard('Vencido', ctrMoney(sumWhere(x => dd(x) !== null && dd(x) < 0)), 'text-red-400') + ctrKpiCard('Vence hoje', ctrMoney(sumWhere(x => dd(x) === 0)), 'text-amber-300') + ctrKpiCard('Próximos 7 dias', ctrMoney(sumWhere(x => dd(x) !== null && dd(x) >= 1 && dd(x) <= 7)), 'text-white') + ctrKpiCard('Total em aberto', ctrMoney(sumWhere(() => true)), pay ? 'text-white' : 'text-emerald-300');
+        const el = document.getElementById('ctr-list'); if (!el) return;
+        const st = document.getElementById('ctr-f-status')?.value || 'aberto';
+        const q = (document.getElementById('ctr-f-q')?.value || '').trim().toLowerCase();
+        let L = src.filter(x => {
+          const done = doneOf(x), d = dd(x);
+          if (st === 'aberto' && done) return false;
+          if (st === 'vencidas' && (done || d === null || d >= 0)) return false;
+          if ((st === 'pagas' || st === 'recebidas') && !done) return false;
+          if (q && !(`${x.desc} ${pay ? (x.supplier || '') : (x.customer || '')}`.toLowerCase().includes(q))) return false;
+          return true;
+        });
+        L = L.slice().sort((a, b) => {
+          const da = doneOf(a) ? 1 : 0, db = doneOf(b) ? 1 : 0; if (da !== db) return da - db;
+          return String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999'));
+        });
+        if (!L.length) { el.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">Nada por aqui com esse filtro.</p>'; return; }
+        const shown = L.slice(0, 200);
+        el.innerHTML = `<table class="w-full text-xs text-left"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800"><th class="py-3 px-3">Vencimento</th><th class="py-3 px-3">Descrição</th><th class="py-3 px-3 text-right">Valor</th><th class="py-3 px-3">Situação</th><th class="py-3 px-3 text-right">Ações</th></tr></thead><tbody class="divide-y divide-slate-800/80">` +
+          shown.map(x => {
+            const done = doneOf(x), party = pay ? x.supplier : x.customer;
+            const dueCell = done ? `<span class="text-slate-400">${ctrBr(x.dueDate)}</span>` : `<input type="date" value="${ctrE(x.dueDate || '')}" onchange="ctrSetDue('${kind}','${ctrE(x.id)}',this.value)" class="erp-input px-2 py-1 text-[11px]">`;
+            const btn = (c, t, fn) => `<button onclick="${fn}" class="px-2 py-1 rounded-lg border text-[11px] font-bold ${c}">${t}</button>`;
+            const act = pay
+              ? (done ? '' : btn('border-emerald-500/40 text-emerald-300', 'Pagar', `ctrPay('${ctrE(x.id)}')`)) + ' ' + btn('border-rose-500/40 text-rose-300', 'Excluir', `ctrDelPay('${ctrE(x.id)}')`)
+              : (done ? btn('border-amber-500/40 text-amber-300', 'Estornar', `ctrUndoReceive('${ctrE(x.id)}')`) : btn('border-emerald-500/40 text-emerald-300', 'Receber', `ctrReceive('${ctrE(x.id)}')`)) + ' ' + (done ? '' : btn('border-rose-500/40 text-rose-300', 'Excluir', `ctrDelRec('${ctrE(x.id)}')`));
+            return `<tr class="hover:bg-slate-800/40"><td class="py-3 px-3 whitespace-nowrap">${dueCell}</td>
+              <td class="py-3 px-3"><div class="font-semibold text-white">${ctrE(x.desc)}</div><div class="text-[11px] text-slate-400">${ctrE(party || '')}${x.installment ? (party ? ' • ' : '') + 'parcela ' + ctrE(x.installment) : ''}</div>${ctrObraTag(x.obraId)}</td>
+              <td class="py-3 px-3 text-right font-bold tabular-nums text-white">${ctrMoney(amtOf(x))}</td>
+              <td class="py-3 px-3">${ctrBadge(x.dueDate, done, pay ? 'Paga' : 'Recebida')}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">${act}</td></tr>`;
+          }).join('') + `</tbody></table>${L.length > 200 ? `<p class="text-[11px] text-slate-500 mt-2">Mostrando 200 de ${L.length}. Use a busca ou o filtro para ver as demais.</p>` : ''}`;
+      }
+
+      function ctrAdd(e, kind) {
+        e.preventDefault();
+        const pay = kind === 'pagar', P = pay ? 'p' : 'r';
+        const v = id => (document.getElementById(id)?.value || '').trim();
+        const desc = v(`ctr-${P}-desc`), party = v(`ctr-${P}-party`), amount = parseFloat(v(`ctr-${P}-amount`)), due = v(`ctr-${P}-due`);
+        const n = Math.max(1, Math.min(48, parseInt(v(`ctr-${P}-n`), 10) || 1)), method = v(`ctr-${P}-method`) || (pay ? 'Boleto / Transferência' : 'Pix');
+        const obraId = v(`ctr-${P}-obra`);
+        if (!desc || !(amount > 0) || !ctrParse(due)) return showToast('Informe descrição, valor e vencimento.', true);
+        const parts = ctrSplit(amount, n), groupId = 'GRP-' + Date.now().toString(36), nowStr = new Date().toLocaleString('pt-BR');
+        const stamp = Date.now();
+        parts.forEach((val, i) => {
+          const common = { desc: n > 1 ? `${desc} (${i + 1}/${n})` : desc, method, dueDate: ctrAddMonths(due, i), obraId, groupId, installment: n > 1 ? `${i + 1}/${n}` : '', date: nowStr };
+          if (pay) {
+            ctrCosts().unshift({ id: 'CST-' + String(stamp + i).slice(-6), category: v('ctr-p-cat') || 'Fornecedores & Estoque', status: 'Pendente', budget: val, actual: val, linkedTxId: '', supplier: party, ...common });
+          } else {
+            ctrRecList().unshift({ id: 'REC-' + String(stamp + i).slice(-6), customer: party, amount: val, status: 'Pendente', linkedTxId: '', ...common });
+          }
+        });
+        logAudit(pay ? 'Conta a pagar lançada' : 'Conta a receber lançada', `${desc} • ${ctrMoney(amount)} • ${n}x`);
+        saveState(); ctrFormOpen = false; ctrRender(); updateDashboardKPIs();
+        showToast(`${n > 1 ? n + ' parcelas lançadas' : 'Conta lançada'}!`);
+      }
+      function ctrSetDue(kind, id, val) {
+        const x = (kind === 'pagar' ? ctrCosts() : ctrRecList()).find(i => i.id === id); if (!x) return;
+        x.dueDate = val; saveState(); ctrRenderList(kind);
+      }
+      function ctrPay(id) { markStoreCostAsPaid(id); ctrRenderList('pagar'); }
+      function ctrDelPay(id) {
+        const c = ctrCosts().find(i => i.id === id); if (!c) return;
+        if (!confirm(`Excluir "${c.desc}"?${c.status === 'Pago' ? ' O lançamento no Caixa também será estornado.' : ''}`)) return;
+        deleteStoreCost(id); ctrRenderList('pagar');
+      }
+      function ctrReceive(id) {
+        const r = ctrRecList().find(i => i.id === id); if (!r || r.status === 'Recebido') return;
+        const txId = 'TX-' + Date.now().toString().slice(-6);
+        appState.transactions.unshift({ id: txId, date: new Date().toLocaleString('pt-BR'), type: 'entrada', desc: `Recebimento: ${r.desc}${r.customer ? ' - ' + r.customer : ''}`, method: r.method || 'Pix', amount: Number(r.amount || 0) });
+        r.status = 'Recebido'; r.linkedTxId = txId; r.receivedAt = ctrIso(ctrToday());
+        logAudit('Conta recebida', `${r.desc} • ${ctrMoney(r.amount)}`);
+        saveState(); updateDashboardKPIs(); ctrRenderList('receber');
+        showToast(`Recebimento de ${ctrMoney(r.amount)} lançado no Caixa!`);
+      }
+      function ctrUndoReceive(id) {
+        const r = ctrRecList().find(i => i.id === id); if (!r || r.status !== 'Recebido') return;
+        if (!confirm('Estornar este recebimento? A entrada no Caixa será removida.')) return;
+        if (r.linkedTxId) appState.transactions = appState.transactions.filter(t => t.id !== r.linkedTxId);
+        r.status = 'Pendente'; r.linkedTxId = ''; delete r.receivedAt;
+        logAudit('Recebimento estornado', `${r.desc} • ${ctrMoney(r.amount)}`);
+        saveState(); updateDashboardKPIs(); ctrRenderList('receber');
+        showToast('Recebimento estornado.');
+      }
+      function ctrDelRec(id) {
+        const r = ctrRecList().find(i => i.id === id); if (!r) return;
+        if (!confirm(`Excluir "${r.desc}"?`)) return;
+        appState.receivables = ctrRecList().filter(i => i.id !== id);
+        logAudit('Conta a receber excluída', `${r.desc} • ${ctrMoney(r.amount)}`);
+        saveState(); ctrRenderList('receber');
+      }
+
+      /* ---------- Fluxo de caixa projetado ---------- */
+      function ctrSetHorizon(v) { ctrHorizon = parseInt(v, 10) || 60; ctrRenderFluxo(); }
+      function ctrRenderFluxo() {
+        const body = document.getElementById('ctr-body'); if (!body) return;
+        const start = computeFinancialSummary().balance;
+        const pays = ctrCosts().filter(c => c.status !== 'Pago'), recs = ctrRecList().filter(r => r.status !== 'Recebido');
+        const noDue = pays.filter(c => !ctrParse(c.dueDate));
+        const W = Math.ceil(ctrHorizon / 7), today = ctrToday();
+        const B = [{ label: 'Atrasados', from: -1e9, to: -1, in: 0, out: 0 }];
+        for (let i = 0; i < W; i++) {
+          const a = new Date(today.getTime() + i * 7 * 86400000), b = new Date(today.getTime() + (i * 7 + 6) * 86400000);
+          const s = d => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+          B.push({ label: `${s(a)} a ${s(b)}`, from: i * 7, to: i * 7 + 6, in: 0, out: 0 });
+        }
+        let beyondIn = 0, beyondOut = 0;
+        const put = (iso, amt, key) => {
+          const d = ctrDays(iso); if (d === null) return;
+          const bk = B.find(x => d >= x.from && d <= x.to);
+          if (bk) bk[key] += amt; else if (d > 0) { if (key === 'in') beyondIn += amt; else beyondOut += amt; }
+        };
+        recs.forEach(r => put(r.dueDate, Number(r.amount || 0), 'in'));
+        pays.forEach(c => put(c.dueDate, Number(c.actual || 0), 'out'));
+        let run = start; B.forEach(x => { x.net = x.in - x.out; run += x.net; x.bal = run; });
+        const tIn = B.reduce((a, x) => a + x.in, 0), tOut = B.reduce((a, x) => a + x.out, 0), neg = B.find(x => x.bal < 0);
+        const sel = [30, 60, 90].map(h => `<option value="${h}" ${h === ctrHorizon ? 'selected' : ''}>Próximos ${h} dias</option>`).join('');
+        body.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><select onchange="ctrSetHorizon(this.value)" class="erp-input px-3 py-2 text-xs">${sel}</select><p class="text-[11px] text-slate-500">Parte do saldo consolidado da tela Caixa & Financeiro e soma só o que está em aberto, com vencimento.</p></div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${ctrKpiCard('Saldo atual no Caixa', ctrMoney(start), 'text-white')}${ctrKpiCard('A receber no período', ctrMoney(tIn), 'text-emerald-300')}${ctrKpiCard('A pagar no período', ctrMoney(tOut), 'text-red-400')}${ctrKpiCard('Saldo projetado no fim', ctrMoney(run), run < 0 ? 'text-red-400' : 'text-white')}</div>
+          ${neg ? `<div class="p-3 rounded-xl bg-red-500/10 border border-red-500/40 text-xs text-red-200">Atenção: o saldo projetado fica negativo (${ctrMoney(neg.bal)}) em <b>${ctrE(neg.label)}</b>. Antecipe recebimentos ou renegocie vencimentos.</div>` : ''}
+          <div class="erp-card p-5"><div style="position:relative;height:280px"><canvas id="ctr-chart"></canvas></div></div>
+          <div class="erp-card p-5 overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800"><th class="py-3 px-3">Período</th><th class="py-3 px-3 text-right">Entradas previstas</th><th class="py-3 px-3 text-right">Saídas previstas</th><th class="py-3 px-3 text-right">Resultado</th><th class="py-3 px-3 text-right">Saldo projetado</th></tr></thead><tbody class="divide-y divide-slate-800/80">${B.map(x => `<tr><td class="py-2.5 px-3 font-semibold ${x.label === 'Atrasados' ? 'text-red-300' : 'text-white'}">${ctrE(x.label)}</td><td class="py-2.5 px-3 text-right text-emerald-300 tabular-nums">${x.in ? ctrMoney(x.in) : '—'}</td><td class="py-2.5 px-3 text-right text-red-300 tabular-nums">${x.out ? ctrMoney(x.out) : '—'}</td><td class="py-2.5 px-3 text-right tabular-nums text-slate-200">${ctrMoney(x.net)}</td><td class="py-2.5 px-3 text-right font-bold tabular-nums ${x.bal < 0 ? 'text-red-400' : 'text-white'}">${ctrMoney(x.bal)}</td></tr>`).join('')}</tbody></table>
+          <p class="text-[11px] text-slate-500 mt-3">"Atrasados" entram como se fossem pagos/recebidos hoje.${beyondIn || beyondOut ? ` Fora do período: ${ctrMoney(beyondIn)} a receber e ${ctrMoney(beyondOut)} a pagar.` : ''}${noDue.length ? ` ${noDue.length} conta(s) a pagar sem vencimento (${ctrMoney(noDue.reduce((a, c) => a + Number(c.actual || 0), 0))}) ficaram de fora: defina o vencimento na aba "A pagar".` : ''}</p></div>`;
+        if (ctrChart) { try { ctrChart.destroy(); } catch (e) {} ctrChart = null; }
+        const cv = document.getElementById('ctr-chart');
+        if (cv && typeof Chart !== 'undefined') {
+          const tick = (getComputedStyle(document.body).getPropertyValue('--text-muted') || '#94a3b8').trim() || '#94a3b8';
+          ctrChart = new Chart(cv, { type: 'bar', data: { labels: B.map(x => x.label), datasets: [
+            { type: 'line', label: 'Saldo projetado', data: B.map(x => Math.round(x.bal * 100) / 100), borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.25, yAxisID: 'y' },
+            { label: 'Entradas', data: B.map(x => x.in), backgroundColor: 'rgba(16,185,129,.7)' },
+            { label: 'Saídas', data: B.map(x => -x.out), backgroundColor: 'rgba(239,68,68,.7)' }
+          ] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tick } } }, scales: { x: { ticks: { color: tick, maxRotation: 60 }, grid: { display: false } }, y: { ticks: { color: tick }, grid: { color: 'rgba(148,163,184,.15)' } } } } });
+        }
+      }
+
+      /* ==================== IMPORTAR NF-e (XML) NO ESTOQUE ====================
+         Lê o XML da nota de compra, dá entrada no estoque, atualiza o custo e gera as contas a pagar.
+         Guarda appState.nfeImports (notas já importadas) e appState.nfeMap (código do fornecedor -> produto). */
+      let nfeData = null;
+      const nfeNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+      const nfeNum = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+      const nfeDigits = s => String(s || '').replace(/\D/g, '');
+      const nfeR2 = n => Math.round(n * 100) / 100;
+      function nfeFmtDoc(d) {
+        d = nfeDigits(d);
+        if (d.length === 14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+        if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+        return d;
+      }
+      function nfeSetStatus(msg, isErr) {
+        const el = document.getElementById('nfe-status'); if (!el) return;
+        el.textContent = msg; el.className = 'text-xs ' + (isErr ? 'text-red-400 font-semibold' : 'text-slate-400');
+      }
+      function nfeOpen() {
+        nfeData = null;
+        document.getElementById('nfe-step2')?.classList.add('hidden');
+        const fi = document.getElementById('nfe-file'); if (fi) fi.value = '';
+        nfeSetStatus('');
+        const pl = document.getElementById('nfe-prod-list');
+        if (pl) pl.innerHTML = (appState.products || []).map(p => `<option value="${escapeHtmlStr(nfeProdLabel(p))}"></option>`).join('');
+        const gl = document.getElementById('nfe-group-list');
+        if (gl) gl.innerHTML = (appState.productGroups || []).map(g => `<option value="${escapeHtmlStr(g)}"></option>`).join('');
+        openModal('modal-nfe');
+      }
+      function nfeClose() { closeModal('modal-nfe'); nfeData = null; }
+      const nfeProdLabel = p => `${p.sku || ''} — ${p.name}`;
+
+      async function nfeOnFile(input) {
+        const file = input.files && input.files[0]; if (!file) return;
+        nfeSetStatus('Lendo ' + file.name + '…');
+        document.getElementById('nfe-step2')?.classList.add('hidden');
+        try {
+          const text = await file.text();
+          nfeData = nfeParse(text);
+          nfeBuildPreview();
+          nfeSetStatus(`NF-e ${nfeData.number} lida: ${nfeData.items.length} item(ns). Confira abaixo.`);
+        } catch (err) {
+          nfeData = null;
+          nfeSetStatus(err && err.message ? err.message : 'Não consegui ler este arquivo.', true);
+        }
+      }
+
+      function nfeParse(xml) {
+        const doc = new DOMParser().parseFromString(xml, 'application/xml');
+        if (doc.getElementsByTagName('parsererror').length) throw new Error('Arquivo inválido: não é um XML legível.');
+        const all = (el, name) => el ? Array.from(el.getElementsByTagNameNS('*', name)) : [];
+        const g = (el, name) => { const n = el ? el.getElementsByTagNameNS('*', name)[0] : null; return n ? (n.textContent || '').trim() : ''; };
+        const inf = all(doc, 'infNFe')[0];
+        if (!inf) throw new Error('Este XML não é uma NF-e de compra (modelo 55). Não encontrei os dados da nota.');
+        const key = (inf.getAttribute('Id') || '').replace(/^NFe/i, '');
+        const ide = all(inf, 'ide')[0], emit = all(inf, 'emit')[0], tot = all(inf, 'ICMSTot')[0];
+        const cnpj = nfeDigits(g(emit, 'CNPJ') || g(emit, 'CPF'));
+        const items = all(inf, 'det').map(det => {
+          const p = all(det, 'prod')[0];
+          const qty = nfeNum(g(p, 'qCom'));
+          const total = nfeNum(g(p, 'vProd')) + nfeNum(g(p, 'vFrete')) + nfeNum(g(p, 'vSeg')) + nfeNum(g(p, 'vOutro')) - nfeNum(g(p, 'vDesc')) + nfeNum(g(det, 'vIPI')) + nfeNum(g(det, 'vICMSST'));
+          const eans = [g(p, 'cEAN'), g(p, 'cEANTrib')].filter(x => /^\d{8,14}$/.test(x));
+          return { n: det.getAttribute('nItem') || '', cProd: g(p, 'cProd'), ean: eans[0] || '', name: g(p, 'xProd'), unit: (g(p, 'uCom') || 'UN').toUpperCase(), qty, total: nfeR2(total), cost: qty > 0 ? nfeR2(total / qty * 10000) / 10000 : 0, productId: '', action: 'new', price: 0, manualPrice: false };
+        });
+        if (!items.length) throw new Error('A nota não tem itens.');
+        const dups = all(inf, 'dup').map(d => ({ n: g(d, 'nDup'), due: g(d, 'dVenc'), val: nfeNum(g(d, 'vDup')) })).filter(d => d.val > 0);
+        const emi = (g(ide, 'dhEmi') || g(ide, 'dEmi')).slice(0, 10);
+        const data = { key, number: g(ide, 'nNF'), serie: g(ide, 'serie'), emission: emi, supplier: g(emit, 'xNome'), cnpj, vNF: nfeNum(g(tot, 'vNF')), items, dups };
+        items.forEach(it => { it.productId = nfeMatch(it, cnpj); it.action = it.productId ? 'match' : 'new'; });
+        return data;
+      }
+
+      function nfeMatch(it, cnpj) {
+        const P = appState.products || [];
+        const mapped = appState.nfeMap && appState.nfeMap[cnpj + '|' + it.cProd];
+        if (mapped && P.find(p => p.id === mapped)) return mapped;
+        if (it.ean) { const p = P.find(x => String(x.sku || '').trim() === it.ean); if (p) return p.id; }
+        if (it.cProd) { const p = P.find(x => String(x.sku || '').trim() === it.cProd); if (p) return p.id; }
+        const n = nfeNorm(it.name); const p3 = P.find(x => nfeNorm(x.name) === n);
+        return p3 ? p3.id : '';
+      }
+
+      function nfeBuildPreview() {
+        const d = nfeData; if (!d) return;
+        document.getElementById('nfe-step2').classList.remove('hidden');
+        const box = (l, v) => `<div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3"><p class="text-[11px] text-slate-400">${l}</p><p class="font-bold text-white mt-0.5 break-words">${v}</p></div>`;
+        document.getElementById('nfe-head').innerHTML = box('Fornecedor', escapeHtmlStr(d.supplier) + `<span class="block text-[11px] font-normal text-slate-400">${escapeHtmlStr(nfeFmtDoc(d.cnpj))}</span>`) + box('Nota / série', escapeHtmlStr(d.number) + (d.serie ? ' / ' + escapeHtmlStr(d.serie) : '')) + box('Emissão', d.emission ? ctrBr(d.emission) : '—') + box('Valor da nota', formatBRL(d.vNF));
+        const warn = document.getElementById('nfe-warn'), w = [];
+        const prev = d.key && (appState.nfeImports || []).find(x => x.key === d.key);
+        if (prev) w.push(`Esta nota já foi importada em ${escapeHtmlStr(new Date(prev.date).toLocaleDateString('pt-BR'))}. Importar de novo vai somar o estoque outra vez.`);
+        if (!d.key) w.push('Não encontrei a chave de acesso no XML, então não dá para evitar importação duplicada desta nota.');
+        warn.innerHTML = w.join('<br>'); warn.classList.toggle('hidden', !w.length);
+        document.getElementById('nfe-due').value = ctrIso(new Date(ctrToday().getTime() + 30 * 86400000));
+        const ob = document.getElementById('nfe-obra'), obw = document.getElementById('nfe-obra-wrap');
+        const useObra = isModuleEnabledForActiveStore('obras') && obrList().length > 0;
+        obw.classList.toggle('hidden', !useObra);
+        if (useObra) ob.innerHTML = '<option value="">Sem obra</option>' + obrList().filter(x => x.status !== 'Concluída').map(x => `<option value="${escapeHtmlStr(x.id)}">${escapeHtmlStr(x.code)} — ${escapeHtmlStr(x.name)}</option>`).join('');
+        nfeApplyMarkup(true); nfeTogglePay();
+      }
+      function nfeTogglePay() {
+        const mode = document.getElementById('nfe-pay-mode')?.value;
+        const hasDup = nfeData && nfeData.dups.length > 0;
+        document.getElementById('nfe-due-wrap')?.classList.toggle('hidden', mode !== 'titulos' || hasDup);
+      }
+      function nfeApplyMarkup(keepManual) {
+        if (!nfeData) return;
+        const m = nfeNum(document.getElementById('nfe-markup')?.value);
+        nfeData.items.forEach(it => { if (!(keepManual === true && it.manualPrice) && !(it.manualPrice)) it.price = nfeR2(it.cost * (1 + m / 100)); });
+        nfeRenderItems();
+      }
+      function nfeRenderItems() {
+        const d = nfeData, tb = document.getElementById('nfe-items-body'); if (!d || !tb) return;
+        const P = appState.products || [], inp = 'erp-input px-2 py-1.5 text-xs w-full';
+        tb.innerHTML = d.items.map((it, i) => {
+          const m = it.productId ? P.find(p => p.id === it.productId) : null;
+          const opts = [];
+          if (m) opts.push(`<option value="match" ${it.action === 'match' ? 'selected' : ''}>Entrada em: ${escapeHtmlStr(m.name)}</option>`);
+          opts.push(`<option value="new" ${it.action === 'new' ? 'selected' : ''}>Criar produto novo</option>`, `<option value="other" ${it.action === 'other' ? 'selected' : ''}>Vincular a outro produto…</option>`, `<option value="skip" ${it.action === 'skip' ? 'selected' : ''}>Ignorar este item</option>`);
+          const unitWarn = m && normalizeUnit(m.unit) !== normalizeUnit(it.unit) ? `<div class="text-[10px] text-amber-300">Nota em ${escapeHtmlStr(it.unit)}, cadastro em ${escapeHtmlStr(normalizeUnit(m.unit))}: confira a quantidade.</div>` : '';
+          const other = it.action === 'other' ? `<input list="nfe-prod-list" placeholder="Digite o código ou nome" value="${it.productId ? escapeHtmlStr(nfeProdLabel(P.find(p => p.id === it.productId) || { sku: '', name: '' })) : ''}" onchange="nfeSetOther(${i},this.value)" class="${inp} mt-1">` : '';
+          const priceCell = it.action === 'new' ? `<input type="number" step="0.01" min="0" value="${it.price}" onchange="nfeSetField(${i},'price',this.value)" class="${inp}">` : (it.action === 'skip' ? '' : '<span class="text-[11px] text-slate-500">mantém o atual</span>');
+          return `<tr class="${it.action === 'skip' ? 'opacity-50' : ''}"><td class="py-2 px-2"><div class="font-semibold text-white">${escapeHtmlStr(it.name)}</div><div class="text-[10px] text-slate-400">Cód. ${escapeHtmlStr(it.cProd)}${it.ean ? ' • EAN ' + escapeHtmlStr(it.ean) : ''} • ${escapeHtmlStr(it.unit)}</div>${unitWarn}</td>
+            <td class="py-2 px-2"><input type="number" step="0.001" min="0" value="${it.qty}" onchange="nfeSetField(${i},'qty',this.value)" class="${inp}"></td>
+            <td class="py-2 px-2"><input type="number" step="0.0001" min="0" value="${it.cost}" onchange="nfeSetField(${i},'cost',this.value)" class="${inp}"></td>
+            <td class="py-2 px-2"><select onchange="nfeSetAction(${i},this.value)" class="${inp}">${opts.join('')}</select>${other}</td>
+            <td class="py-2 px-2">${priceCell}</td></tr>`;
+        }).join('');
+        nfeUpdateTotals();
+      }
+      function nfeUpdateTotals() {
+        const d = nfeData, el = document.getElementById('nfe-total-note'); if (!d || !el) return;
+        const sum = d.items.filter(x => x.action !== 'skip').reduce((a, x) => a + x.qty * x.cost, 0);
+        const all = d.items.reduce((a, x) => a + x.qty * x.cost, 0);
+        const diff = Math.abs(all - d.vNF);
+        el.innerHTML = `Itens que entram: <b class="text-white">${formatBRL(sum)}</b> • Valor da nota: <b class="text-white">${formatBRL(d.vNF)}</b>${diff > 0.05 ? ` <span class="text-amber-300">(o total dos itens difere da nota em ${formatBRL(diff)}; confira impostos e frete)</span>` : ''}. O custo já inclui frete, seguro, outras despesas, IPI e ICMS-ST rateados por item, menos descontos.`;
+      }
+      function nfeSetField(i, f, v) {
+        const it = nfeData && nfeData.items[i]; if (!it) return;
+        it[f] = nfeNum(v);
+        if (f === 'price') it.manualPrice = true;
+        if (f === 'cost' && !it.manualPrice) { it.price = nfeR2(it.cost * (1 + nfeNum(document.getElementById('nfe-markup')?.value) / 100)); nfeRenderItems(); return; }
+        nfeUpdateTotals();
+      }
+      function nfeSetAction(i, v) {
+        const it = nfeData && nfeData.items[i]; if (!it) return;
+        it.action = v;
+        if (v === 'new') it.productId = '';
+        nfeRenderItems();
+      }
+      function nfeSetOther(i, label) {
+        const it = nfeData && nfeData.items[i]; if (!it) return;
+        const p = (appState.products || []).find(x => nfeProdLabel(x) === label);
+        if (!p) return showToast('Escolha um produto da lista que aparece ao digitar.', true);
+        it.productId = p.id; nfeRenderItems();
+      }
+
+      function nfeConfirm() {
+        const d = nfeData; if (!d) return;
+        const todo = d.items.filter(it => it.action !== 'skip');
+        if (!todo.length) return showToast('Todos os itens estão marcados para ignorar.', true);
+        for (const it of todo) {
+          if ((it.action === 'match' || it.action === 'other') && !it.productId) return showToast(`Escolha o produto do item "${it.name}".`, true);
+          if (!(it.qty > 0)) return showToast(`Informe a quantidade do item "${it.name}".`, true);
+        }
+        const prev = d.key && (appState.nfeImports || []).find(x => x.key === d.key);
+        if (prev && !confirm('Esta nota já foi importada antes. Importar de novo duplica o estoque. Continuar mesmo assim?')) return;
+        const mode = document.getElementById('nfe-pay-mode').value;
+        const singleDue = document.getElementById('nfe-due').value;
+        if (mode === 'titulos' && !d.dups.length && !ctrParse(singleDue)) return showToast('Informe o vencimento da conta a pagar.', true);
+        const updCost = document.getElementById('nfe-upd-cost').checked;
+        const group = (document.getElementById('nfe-group').value || 'Geral').trim() || 'Geral';
+        const obraId = document.getElementById('nfe-obra-wrap').classList.contains('hidden') ? '' : (document.getElementById('nfe-obra').value || '');
+        if (!Array.isArray(appState.products)) appState.products = [];
+        if (!Array.isArray(appState.productGroups)) appState.productGroups = [...DEFAULT_PRODUCT_GROUPS];
+        if (!appState.nfeMap || typeof appState.nfeMap !== 'object') appState.nfeMap = {};
+        const stamp = Date.now(); let created = 0, updated = 0;
+        todo.forEach((it, idx) => {
+          let p = it.action === 'new' ? null : appState.products.find(x => x.id === it.productId);
+          if (!p) {
+            const unit = ['UN', 'CX', 'PC', 'KG', 'MT', 'LT', 'G'].includes(it.unit) ? it.unit : 'UN';
+            if (group && !appState.productGroups.includes(group)) appState.productGroups.unshift(group);
+            p = { id: 'PRD-' + String(stamp + idx).slice(-5), sku: it.ean || it.cProd || ('SKU-' + String(stamp + idx).slice(-4)), name: it.name, group, unit, stock: 0, cost: it.cost, price: it.price };
+            appState.products.unshift(p); created++;
+          } else updated++;
+          p.stock = roundQty(parseFloat(p.stock || 0) + it.qty);
+          if (updCost && it.cost > 0) p.cost = it.cost;
+          if (d.cnpj && it.cProd) appState.nfeMap[d.cnpj + '|' + it.cProd] = p.id;
+        });
+        /* Fornecedor */
+        let supName = d.supplier;
+        const doc = nfeFmtDoc(d.cnpj);
+        if (!Array.isArray(appState.entities)) appState.entities = [];
+        const found = appState.entities.find(e => e.type === 'Fornecedor' && ((d.cnpj && nfeDigits(e.doc) === d.cnpj) || nfeNorm(e.name) === nfeNorm(d.supplier)));
+        if (found) supName = found.name;
+        else if (document.getElementById('nfe-new-supplier').checked && d.supplier) {
+          appState.entities.push({ id: 'ENT-' + String(stamp).slice(-5), type: 'Fornecedor', name: d.supplier, doc, phone: '', address: '', addr: null, addrRef: '' });
+        }
+        /* Financeiro */
+        let titles = 0;
+        if (mode !== 'nenhum') {
+          const parts = d.dups.length ? d.dups.map((x, i) => ({ due: x.due, val: x.val, tag: d.dups.length > 1 ? ` (${i + 1}/${d.dups.length})` : '', inst: d.dups.length > 1 ? `${i + 1}/${d.dups.length}` : '' })) : [{ due: singleDue, val: d.vNF, tag: '', inst: '' }];
+          const nowStr = new Date().toLocaleString('pt-BR');
+          parts.forEach((x, i) => {
+            const paid = mode === 'pago'; let txId = '';
+            const desc = `NF-e ${d.number} - ${supName}${x.tag}`;
+            if (paid) {
+              txId = 'TX-' + String(stamp + i).slice(-6);
+              appState.transactions.unshift({ id: txId, date: nowStr, type: 'saida', desc: `Despesa (Fornecedores & Estoque): ${desc}`, method: 'Boleto / Transferência', amount: x.val });
+            }
+            appState.costs.unshift({ id: 'CST-' + String(stamp + 100 + i).slice(-6), date: nowStr, desc, category: 'Fornecedores & Estoque', method: 'Boleto / Transferência', status: paid ? 'Pago' : 'Pendente', budget: x.val, actual: x.val, linkedTxId: txId, dueDate: x.due || '', supplier: supName, installment: x.inst, nfeKey: d.key, obraId });
+            titles++;
+          });
+        }
+        if (!Array.isArray(appState.nfeImports)) appState.nfeImports = [];
+        appState.nfeImports.unshift({ key: d.key, date: new Date().toISOString(), supplier: supName, number: d.number, total: d.vNF });
+        appState.nfeImports = appState.nfeImports.slice(0, 500);
+        logAudit('NF-e importada', `NF ${d.number} • ${supName} • ${formatBRL(d.vNF)} • ${updated} atualizado(s), ${created} novo(s)${titles ? ' • ' + titles + ' conta(s) a pagar' : ''}`);
+        saveState();
+        try { renderProductsTable(); } catch (e) {}
+        try { populateEntitySelects(); renderEntitiesTable(); } catch (e) {}
+        try { renderCostsTable(); } catch (e) {}
+        updateDashboardKPIs();
+        nfeClose();
+        showToast(`NF-e ${d.number} importada: ${updated} produto(s) atualizado(s), ${created} novo(s)${titles ? ', ' + titles + ' conta(s) lançada(s)' : ''}.`);
+      }
+
       /* ==================== NAVEGAÇÃO ==================== */
       function navigateTo(viewId) {
         if ((viewId === 'equipe' || viewId === 'saas_lojas' || viewId === 'historico') && !isMasterAdmin()) {
@@ -7443,9 +8362,13 @@ NOTIFY pgrst, 'reload schema';`;
         if (viewId === 'relatorios') renderSalesReport();
         if (viewId === 'catalogo') { renderCatalogAdminSection(); }
         if (viewId === 'orcamentos') { populateQuoteFormOptions(); renderQuoteDraftItems(); renderQuotesTable(); }
-        if (viewId === 'custos') renderCostsTable();
+        if (viewId === 'custos') { renderCostsTable(); obrFillCostSelect(''); }
+        if (viewId === 'obras') obrRender();
+        if (viewId === 'contas') ctrRender();
         if (viewId === 'entidades') renderEntitiesTable();
         if (viewId === 'cotacoes') cotRender();
+        if (viewId === 'solicitacoes') solRender();
+        if (viewId === 'cotacao_portal') cpRender();
         if (viewId === 'saas_lojas') supLoad(true);
         botSync();
         if (viewId === 'banho_tosa') { ensureGroomingDefaults(); renderGroomingServicesTable(); renderGroomingPetOptions(); renderGroomingQueueTable(); gpkRender(); gpkHint(); }
@@ -10522,7 +11445,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
             return `
               <tr class="hover:bg-slate-800/40">
                 <td class="py-3 px-3 text-slate-400">${escapeHtmlStr(c.date)}</td>
-                <td class="py-3 px-3 font-semibold text-white">${escapeHtmlStr(c.desc)}</td>
+                <td class="py-3 px-3 font-semibold text-white">${escapeHtmlStr(c.desc)}${obrCostTag(c)}${ctrDueTag(c)}</td>
                 <td class="py-3 px-3 text-slate-300">${escapeHtmlStr(c.category)}</td>
                 <td class="py-3 px-3 text-slate-300">${escapeHtmlStr(c.method || 'Pix')}</td>
                 <td class="py-3 px-3 text-center">
@@ -10550,6 +11473,8 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         document.getElementById('cost-budget').value = '';
         document.getElementById('cost-actual').value = '';
         document.getElementById('cost-status').value = 'Pago';
+        const _cd = document.getElementById('cost-due'); if (_cd) _cd.value = '';
+        obrFillCostSelect('');
       }
 
       function saveStoreCost(e) {
@@ -10600,7 +11525,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
               linkedTxId = '';
             }
 
-            appState.costs[idx] = { ...old, desc, category, method, status, budget, actual, linkedTxId };
+            appState.costs[idx] = { ...old, desc, category, method, status, budget, actual, linkedTxId, obraId: obrCostSel(old.obraId), dueDate: document.getElementById('cost-due')?.value || '' };
           }
           showToast('Despesa atualizada e sincronizada com o Caixa!');
         } else {
@@ -10628,7 +11553,9 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
             status,
             budget,
             actual,
-            linkedTxId
+            linkedTxId,
+            obraId: obrCostSel(''),
+            dueDate: document.getElementById('cost-due')?.value || ''
           });
           showToast(status === 'Pago'
             ? 'Despesa lançada e abatida automaticamente do Livro Caixa!'
@@ -10653,6 +11580,8 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         document.getElementById('cost-status').value = c.status || 'Pago';
         document.getElementById('cost-budget').value = c.budget || 0;
         document.getElementById('cost-actual').value = c.actual || 0;
+        const _cd2 = document.getElementById('cost-due'); if (_cd2) _cd2.value = c.dueDate || '';
+        obrFillCostSelect(c.obraId || '');
       }
 
       function markStoreCostAsPaid(id) {
