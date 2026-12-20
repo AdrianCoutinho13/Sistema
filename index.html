@@ -660,13 +660,13 @@
         <div class="erp-card p-4 space-y-3">
           <div class="flex flex-col sm:flex-row gap-2.5">
             <div class="flex-1 flex gap-2">
-              <input type="text" id="pub-cat-search" autocomplete="off" oninput="renderPublicCatalogGrid()" placeholder="Buscar produto por nome, código de barras EAN ou categoria..." class="erp-input flex-1 px-3.5 py-2.5 text-xs sm:text-sm" />
+              <input type="text" id="pub-cat-search" autocomplete="off" oninput="pubCatSearchChanged()" placeholder="Buscar produto por nome, código de barras EAN ou categoria..." class="erp-input flex-1 px-3.5 py-2.5 text-xs sm:text-sm" />
               <button type="button" onclick="togglePublicCatalogScanner()" class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-400 text-xs font-bold flex items-center gap-1.5 shrink-0 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h2v16H3V4zm4 0h1v16H7V4zm3 0h2v16h-2V4zm4 0h1v16h-1V4zm3 0h2v16h-2V4z"/></svg>
                 <span>Ler Código</span>
               </button>
             </div>
-            <select id="pub-cat-group-filter" autocomplete="off" onchange="renderPublicCatalogGrid()" class="erp-input px-3 py-2.5 text-xs font-semibold sm:w-52">
+            <select id="pub-cat-group-filter" autocomplete="off" onchange="pubCatSearchChanged()" class="erp-input px-3 py-2.5 text-xs font-semibold sm:w-52">
               <option value="all">Todas as Categorias</option>
             </select>
           </div>
@@ -689,6 +689,7 @@
         </div>
 
         <div id="pub-cat-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5"></div>
+        <div id="pub-cat-pagination" class="flex flex-col items-center gap-2 pt-1 pb-2"></div>
       </div>
 
       <div id="pub-cat-cart-card" class="lg:col-span-4 erp-card p-5 space-y-4 lg:sticky lg:top-20 border border-sky-500/25">
@@ -2919,7 +2920,7 @@
       <section id="view-validade" class="view-section hidden space-y-6">
         <div>
           <h2 class="text-xl font-extrabold tracking-tight text-white">Controle de Validade de Produtos</h2>
-          <p class="text-xs text-slate-400">Defina a validade dos produtos do seu estoque, acompanhe os que estão prestes a vencer e registre perdas por vencimento.</p>
+          <p class="text-xs text-slate-400">Defina a validade dos produtos do seu estoque (cada produto pode ter vários lotes com datas diferentes), acompanhe os que estão prestes a vencer e registre perdas por vencimento.</p>
         </div>
 
         <div class="erp-card overflow-hidden">
@@ -2933,7 +2934,7 @@
                 <tr class="border-b border-slate-800 text-slate-400 uppercase text-[11px]">
                   <th class="py-2 px-3">Produto</th>
                   <th class="py-2 px-3 text-right">Estoque</th>
-                  <th class="py-2 px-3">Validade</th>
+                  <th class="py-2 px-3">Lotes e validades</th>
                   <th class="py-2 px-3 text-center">Situação</th>
                   <th class="py-2 px-3 text-right">Ações</th>
                 </tr>
@@ -2946,10 +2947,11 @@
         <div class="erp-card p-5 space-y-3 border border-red-500/30">
           <h3 class="text-sm font-extrabold text-white">Registrar Perda por Vencimento</h3>
           <form onsubmit="addExpiryLoss(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-            <select id="exp-loss-product" required class="erp-input sm:col-span-5 px-3 py-2 text-xs"></select>
-            <input type="number" min="1" id="exp-loss-qty" required placeholder="Quantidade *" class="erp-input sm:col-span-2 px-3 py-2 text-xs" />
-            <input type="text" id="exp-loss-reason" placeholder="Motivo (opcional)" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
-            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 sm:col-span-2">Registrar Perda</button>
+            <select id="exp-loss-product" required onchange="renderExpiryLossLotOptions()" class="erp-input sm:col-span-6 px-3 py-2 text-xs"></select>
+            <select id="exp-loss-lot" class="erp-input sm:col-span-6 px-3 py-2 text-xs"><option value="">Lote (opcional): qual validade está sendo perdida?</option></select>
+            <input type="number" min="1" id="exp-loss-qty" required placeholder="Quantidade *" class="erp-input sm:col-span-3 px-3 py-2 text-xs" />
+            <input type="text" id="exp-loss-reason" placeholder="Motivo (opcional)" class="erp-input sm:col-span-6 px-3 py-2 text-xs" />
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 sm:col-span-3">Registrar Perda</button>
             <p class="sm:col-span-12 text-[11px] text-slate-500 -mt-1">Isso dá baixa automática na quantidade do estoque do produto.</p>
           </form>
         </div>
@@ -5527,6 +5529,7 @@ function cpRender() {
       }
 
       function saveState(silentCloud = false) {
+        try { if (typeof reconcileProductLots === 'function') reconcileProductLots(); } catch (eLots) {}
         try {
           localStorage.setItem(getScopedStorageKey(), JSON.stringify(appState));
           if (appState.store) {
@@ -14548,68 +14551,186 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (!Array.isArray(appState.expiryLosses)) appState.expiryLosses = [];
       }
 
+      /* ===== VALIDADE POR LOTES: o mesmo produto pode ter várias datas de validade (cada lote com sua quantidade) ===== */
+      function expUid() { return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+      function expBR(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; }
+      function isValidExpiryValue(v) {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+        return !!m && Number(m[1]) >= 2000 && Number(m[1]) <= 2100;
+      }
+      /* Produtos antigos (com uma única validade) viram automaticamente 1 lote com todo o estoque. */
+      function expGetLots(p) {
+        if (!Array.isArray(p.lots)) {
+          p.lots = (p.expiryDate && isValidExpiryValue(p.expiryDate))
+            ? [{ id: expUid(), qty: Math.max(0, Number(p.stock || 0)), expiry: p.expiryDate }] : [];
+        }
+        return p.lots;
+      }
+      function expSortedLots(p) {
+        return [...expGetLots(p)].sort((x, y) => (x.expiry || '9999').localeCompare(y.expiry || '9999'));
+      }
+      /* Mantém p.expiryDate = validade mais próxima entre os lotes com saldo (compatibilidade com o resto do sistema). */
+      function expSyncLegacy(p) {
+        const act = expSortedLots(p).filter(l => isValidExpiryValue(l.expiry) && Number(l.qty) > 0);
+        if (act.length) p.expiryDate = act[0].expiry; else delete p.expiryDate;
+      }
+      function expLotsSum(p) { return expGetLots(p).reduce((t, l) => t + (Number(l.qty) || 0), 0); }
+      /* Quando o estoque diminui (vendas, baixas…), os lotes que vencem primeiro saem primeiro (PEPS/FEFO). */
+      function reconcileProductLots() {
+        (appState.products || []).forEach(p => {
+          if (!Array.isArray(p.lots) || !p.lots.length) return;
+          let deficit = expLotsSum(p) - Math.max(0, Number(p.stock || 0));
+          if (deficit <= 0) return;
+          for (const l of expSortedLots(p)) {
+            if (deficit <= 0) break;
+            const q = Number(l.qty) || 0, take = Math.min(q, deficit);
+            if (take <= 0) continue;
+            l.qty = q - take; deficit -= take;
+            if (l.qty <= 0) l._rm = true;
+          }
+          p.lots = p.lots.filter(l => !l._rm);
+          expSyncLegacy(p);
+        });
+      }
+      function expBadge(iso, today) {
+        if (!isValidExpiryValue(iso)) return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-700/60 text-slate-400">SEM VALIDADE</span>';
+        const diff = Math.round((new Date(iso + 'T00:00:00') - today) / 86400000);
+        if (diff < 0) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500/20 text-red-400">VENCIDO HÁ ${Math.abs(diff)}D</span>`;
+        if (diff <= 30) return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">VENCE EM ${diff}D</span>`;
+        return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400">OK</span>';
+      }
+
       function renderExpiryProductsTable() {
         const tbody = document.getElementById('expiry-products-table-body');
         if (!tbody) return;
         const q = (document.getElementById('exp-search-input')?.value || '').toLowerCase();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         let list = (appState.products || []).filter(p => (p.name || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q));
+        const firstExp = p => { const l = expSortedLots(p).find(x => isValidExpiryValue(x.expiry) && Number(x.qty) > 0); return l ? l.expiry : ''; };
         list = [...list].sort((a, b) => {
-          if (a.expiryDate && b.expiryDate) return a.expiryDate.localeCompare(b.expiryDate);
-          if (a.expiryDate) return -1;
-          if (b.expiryDate) return 1;
+          const ea = firstExp(a), eb = firstExp(b);
+          if (ea && eb) return ea.localeCompare(eb);
+          if (ea) return -1;
+          if (eb) return 1;
           return (a.name || '').localeCompare(b.name || '');
         });
+        const inp = 'erp-input px-2 py-1 text-[11px]';
         tbody.innerHTML = list.length === 0
           ? '<tr><td colspan="5" class="py-6 text-center text-slate-500">Nenhum produto encontrado.</td></tr>'
           : list.map(p => {
-            let badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-700/60 text-slate-400">SEM VALIDADE</span>';
-            if (p.expiryDate) {
-              const exp = new Date(p.expiryDate + 'T00:00:00');
-              const diffDays = Math.round((exp - today) / 86400000);
-              if (diffDays < 0) badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500/20 text-red-400">VENCIDO HÁ ${Math.abs(diffDays)}D</span>`;
-              else if (diffDays <= 30) badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300">VENCE EM ${diffDays}D</span>`;
-              else badge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-400">OK</span>`;
+            const pid = escapeHtmlStr(p.id);
+            const lots = expSortedLots(p);
+            const stock = Number(p.stock || 0);
+            const free = Math.max(0, stock - expLotsSum(p));
+            let lotsHtml;
+            if (!lots.length) {
+              lotsHtml = `<input type="date" min="2000-01-01" max="2100-12-31" value="" onchange="addFirstProductLot('${pid}', this)" class="${inp}" title="Informe a validade (todo o estoque atual entra neste lote)" />`;
+            } else {
+              lotsHtml = lots.map(l => {
+                const lid = escapeHtmlStr(l.id);
+                return `<div class="flex items-center gap-1.5 flex-wrap">
+                  <input type="date" min="2000-01-01" max="2100-12-31" value="${escapeHtmlStr(l.expiry || '')}" onchange="setLotExpiry('${pid}','${lid}', this.value)" onblur="onLotExpiryBlur('${pid}','${lid}', this)" class="${inp}" />
+                  <input type="number" min="0" step="1" value="${Number(l.qty) || 0}" onchange="setLotQty('${pid}','${lid}', this.value)" class="${inp} w-16 text-right" title="Quantidade deste lote" />
+                  <span class="text-[10px] text-slate-500">un.</span>
+                  ${expBadge(l.expiry, today)}
+                  <button onclick="removeProductLot('${pid}','${lid}')" class="text-slate-500 hover:text-red-400 text-[12px] font-bold px-1" title="Remover este lote">✕</button>
+                </div>`;
+              }).join('');
+              lotsHtml += `<div class="flex items-center gap-3 flex-wrap pt-0.5">
+                <button onclick="addProductLot('${pid}')" class="text-sky-400 hover:underline text-[11px] font-semibold">+ Adicionar outra validade (lote)</button>
+                ${free > 0 ? `<span class="text-[10px] text-amber-300">${free} un. sem validade informada</span>` : ''}
+              </div>`;
             }
+            const first = lots.find(l => isValidExpiryValue(l.expiry) && Number(l.qty) > 0);
+            const badge = first ? expBadge(first.expiry, today) : expBadge('', today);
+            const extra = lots.length > 1 ? `<div class="text-[10px] text-slate-500 mt-1">${lots.length} lotes</div>` : '';
             return `
-          <tr class="hover:bg-slate-800/40">
+          <tr class="hover:bg-slate-800/40 align-top">
             <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(p.name)}</td>
-            <td class="py-2 px-3 text-right text-slate-300 tabular-nums">${Number(p.stock || 0)}</td>
-            <td class="py-2 px-3"><input type="date" min="2000-01-01" max="2100-12-31" value="${escapeHtmlStr(p.expiryDate || '')}" onchange="onProductExpiryInput('${escapeHtmlStr(p.id)}', this)" onblur="onProductExpiryBlur('${escapeHtmlStr(p.id)}', this)" class="erp-input px-2 py-1 text-[11px]" /></td>
-            <td class="py-2 px-3 text-center">${badge}</td>
-            <td class="py-2 px-3 text-right">${p.expiryDate ? `<button onclick="setProductExpiry('${escapeHtmlStr(p.id)}', '')" class="text-slate-400 hover:underline text-[11px] font-semibold">Limpar</button>` : ''}</td>
+            <td class="py-2 px-3 text-right text-slate-300 tabular-nums">${stock}</td>
+            <td class="py-2 px-3"><div class="space-y-1.5">${lotsHtml}</div></td>
+            <td class="py-2 px-3 text-center">${badge}${extra}</td>
+            <td class="py-2 px-3 text-right">${lots.length ? `<button onclick="clearProductLots('${pid}')" class="text-slate-400 hover:underline text-[11px] font-semibold">Limpar tudo</button>` : ''}</td>
           </tr>`;
           }).join('');
       }
 
-      /* Campo de validade: enquanto o ano está sendo digitado (0002, 0020, 0202...) nada é salvo nem redesenhado.
-         Só salva quando a data é completa e o ano está entre 2000 e 2100. */
-      function isValidExpiryValue(v) {
-        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
-        return !!m && Number(m[1]) >= 2000 && Number(m[1]) <= 2100;
-      }
-      function onProductExpiryInput(id, el) {
-        if (!isValidExpiryValue(el.value)) return;
-        setProductExpiry(id, el.value);
-      }
-      function onProductExpiryBlur(id, el) {
-        const p = (appState.products || []).find(x => x.id === id);
-        if (!p) return;
-        const v = el.value;
-        if (!v) { if (p.expiryDate) setProductExpiry(id, ''); return; }
-        if (!isValidExpiryValue(v)) {
-          showToast('Data incompleta: digite o ano com 4 dígitos (ex.: 2026).', true);
-          el.value = p.expiryDate || '';
-        }
-      }
-
-      function setProductExpiry(id, value) {
-        const p = (appState.products || []).find(x => x.id === id);
-        if (!p) return;
-        if (value) p.expiryDate = value; else delete p.expiryDate;
+      function expFind(pid) { return (appState.products || []).find(x => x.id === pid); }
+      function expCommit(p, msg) {
+        expSyncLegacy(p);
         saveState();
         renderExpiryProductsTable();
-        showToast(value ? 'Validade salva!' : 'Validade removida.');
+        renderExpiryLossLotOptions();
+        if (msg) showToast(msg);
+      }
+      function addFirstProductLot(pid, el) {
+        const p = expFind(pid); if (!p) return;
+        if (!isValidExpiryValue(el.value)) { if (el.value) { showToast('Data incompleta: digite o ano com 4 dígitos (ex.: 2026).', true); el.value = ''; } return; }
+        p.lots = [{ id: expUid(), qty: Math.max(0, Number(p.stock || 0)), expiry: el.value }];
+        expCommit(p, 'Validade salva!');
+      }
+      function addProductLot(pid) {
+        const p = expFind(pid); if (!p) return;
+        const free = Math.max(0, Number(p.stock || 0) - expLotsSum(p));
+        expGetLots(p).push({ id: expUid(), qty: free, expiry: '' });
+        renderExpiryProductsTable();
+        showToast(free > 0 ? `Novo lote criado com ${free} un. (sem validade informada). Escolha a data.` : 'Novo lote criado. Escolha a data e a quantidade (reduza outro lote antes, se precisar).');
+      }
+      function setLotExpiry(pid, lid, v) {
+        const p = expFind(pid); if (!p) return;
+        const l = expGetLots(p).find(x => x.id === lid); if (!l) return;
+        if (!v) l.expiry = '';
+        else if (!isValidExpiryValue(v)) return;
+        else l.expiry = v;
+        expCommit(p, v ? 'Validade salva!' : 'Validade removida.');
+      }
+      function onLotExpiryBlur(pid, lid, el) {
+        const p = expFind(pid); if (!p) return;
+        const l = expGetLots(p).find(x => x.id === lid); if (!l) return;
+        if (el.value && !isValidExpiryValue(el.value)) {
+          showToast('Data incompleta: digite o ano com 4 dígitos (ex.: 2026).', true);
+          el.value = l.expiry || '';
+        }
+      }
+      function setLotQty(pid, lid, val) {
+        const p = expFind(pid); if (!p) return;
+        const l = expGetLots(p).find(x => x.id === lid); if (!l) return;
+        let n = Math.max(0, Math.floor(Number(val) || 0));
+        const others = expGetLots(p).filter(x => x.id !== lid).reduce((t, x) => t + (Number(x.qty) || 0), 0);
+        const max = Math.max(0, Number(p.stock || 0) - others);
+        if (n > max) { n = max; showToast(`O estoque do produto é ${Number(p.stock || 0)} un. Reduza outro lote antes (máximo aqui: ${max}).`, true); }
+        l.qty = n;
+        expCommit(p, 'Quantidade do lote salva!');
+      }
+      function removeProductLot(pid, lid) {
+        const p = expFind(pid); if (!p) return;
+        p.lots = expGetLots(p).filter(x => x.id !== lid);
+        expCommit(p, 'Lote removido.');
+      }
+      function clearProductLots(pid) {
+        const p = expFind(pid); if (!p) return;
+        p.lots = [];
+        expCommit(p, 'Validades removidas.');
+      }
+      /* compatibilidade: mantém a função antiga (usada por outros trechos, se houver) */
+      function setProductExpiry(id, value) {
+        const p = expFind(id); if (!p) return;
+        if (value) p.lots = [{ id: expUid(), qty: Math.max(0, Number(p.stock || 0)), expiry: value }]; else p.lots = [];
+        expCommit(p, value ? 'Validade salva!' : 'Validade removida.');
+      }
+
+      function renderExpiryLossLotOptions() {
+        const sel = document.getElementById('exp-loss-lot');
+        if (!sel) return;
+        const pid = document.getElementById('exp-loss-product')?.value;
+        const p = pid ? expFind(pid) : null;
+        const prev = sel.value;
+        let html = '<option value="">Lote (opcional): qual validade está sendo perdida?</option>';
+        if (p) expSortedLots(p).filter(l => Number(l.qty) > 0).forEach(l => {
+          html += `<option value="${escapeHtmlStr(l.id)}">${l.expiry ? 'Vence em ' + expBR(l.expiry) : 'Lote sem data'} • ${Number(l.qty)} un.</option>`;
+        });
+        sel.innerHTML = html;
+        if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
       }
 
       function renderExpiryLossProductOptions() {
@@ -14618,6 +14739,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const list = [...(appState.products || [])].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
         sel.innerHTML = '<option value="">-- Selecione o produto * --</option>' +
           list.map(p => `<option value="${escapeHtmlStr(p.id)}">${escapeHtmlStr(p.name)} (estoque: ${Number(p.stock || 0)})</option>`).join('');
+        try { renderExpiryLossLotOptions(); } catch (eL) {}
       }
 
       function addExpiryLoss(e) {
@@ -14631,6 +14753,19 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         if (qty > Number(p.stock || 0)) qty = Number(p.stock || 0);
         if (qty <= 0) return showToast('Este produto não tem estoque disponível para dar baixa.', true);
         const reason = document.getElementById('exp-loss-reason').value.trim() || 'Vencimento';
+        const lotId = document.getElementById('exp-loss-lot')?.value || '';
+        let lotExpiry = '';
+        if (lotId) {
+          const lot = expGetLots(p).find(x => x.id === lotId);
+          if (lot) {
+            qty = Math.min(qty, Number(lot.qty) || 0);
+            if (qty <= 0) return showToast('Este lote não tem saldo disponível.', true);
+            lotExpiry = lot.expiry || '';
+            lot.qty = (Number(lot.qty) || 0) - qty;
+            if (lot.qty <= 0) p.lots = p.lots.filter(x => x.id !== lotId);
+            expSyncLegacy(p);
+          }
+        }
 
         p.stock = Math.max(0, Number(p.stock || 0) - qty);
         appState.expiryLosses.unshift({
@@ -14640,7 +14775,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           productName: p.name,
           qty,
           unitCost: Number(p.cost || p.price || 0),
-          reason
+          reason,
+          lotExpiry
         });
         logAudit('Perda por vencimento registrada', `${p.name} • ${qty} un.`);
         saveState();
@@ -14650,6 +14786,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         try { renderProductsTable(); } catch (eErr) {}
         document.getElementById('exp-loss-qty').value = '';
         document.getElementById('exp-loss-reason').value = '';
+        try { renderExpiryLossLotOptions(); } catch (eL) {}
         showToast(`Baixa de ${qty} un. de "${p.name}" registrada.`);
       }
 
@@ -14671,7 +14808,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
             <td class="py-2 px-3 font-semibold text-white">${escapeHtmlStr(l.productName)}</td>
             <td class="py-2 px-3 text-right text-slate-300 tabular-nums">${Number(l.qty || 0)}</td>
             <td class="py-2 px-3 text-right text-red-400 font-semibold">${formatBRL(val)}</td>
-            <td class="py-2 px-3 text-slate-400">${escapeHtmlStr(l.reason || '-')}</td>
+            <td class="py-2 px-3 text-slate-400">${escapeHtmlStr(l.reason || '-')}${l.lotExpiry ? ' • Lote ' + escapeHtmlStr(expBR(l.lotExpiry)) : ''}</td>
             <td class="py-2 px-3 text-right"><button onclick="removeExpiryLoss('${escapeHtmlStr(l.id)}')" class="text-red-400 hover:underline text-[11px] font-semibold">Remover</button></td>
           </tr>`;
           }).join('');
@@ -15729,6 +15866,59 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         applyFoodCheckoutUI();
       }
 
+      /* ===== PAGINAÇÃO DO CATÁLOGO ONLINE: mostra só uma parte dos produtos por página ===== */
+      const PUB_CAT_PAGE_SIZE = 24;   /* produtos por página (24 fecha certo nas colunas de 2 e de 3) */
+      let pubCatPage = 1;
+      function pubCatSearchChanged() { pubCatPage = 1; renderPublicCatalogGrid(); }
+      function pubCatSlice(list) {
+        const totalPages = Math.max(1, Math.ceil(list.length / PUB_CAT_PAGE_SIZE));
+        if (pubCatPage > totalPages) pubCatPage = totalPages;
+        if (pubCatPage < 1) pubCatPage = 1;
+        const start = (pubCatPage - 1) * PUB_CAT_PAGE_SIZE;
+        return list.slice(start, start + PUB_CAT_PAGE_SIZE);
+      }
+      function pubCatPageList(cur, total) {
+        if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+        const set = new Set([1, total, cur - 1, cur, cur + 1]);
+        if (cur <= 3) { set.add(2); set.add(3); set.add(4); }
+        if (cur >= total - 2) { set.add(total - 1); set.add(total - 2); set.add(total - 3); }
+        const arr = [...set].filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
+        const out = [];
+        arr.forEach((n, i) => { if (i && n - arr[i - 1] > 1) out.push('…'); out.push(n); });
+        return out;
+      }
+      function renderPubCatPagination(totalItems) {
+        const box = document.getElementById('pub-cat-pagination');
+        if (!box) return;
+        const totalPages = Math.max(1, Math.ceil(totalItems / PUB_CAT_PAGE_SIZE));
+        if (totalPages <= 1) { box.innerHTML = ''; return; }
+        const from = (pubCatPage - 1) * PUB_CAT_PAGE_SIZE + 1;
+        const to = Math.min(totalItems, pubCatPage * PUB_CAT_PAGE_SIZE);
+        const base = 'min-w-[2.25rem] px-3 py-2 rounded-xl text-xs font-bold border transition';
+        const idle = 'bg-slate-800/70 hover:bg-slate-700 border-slate-700 text-slate-200';
+        const nav = (label, target, disabled) => `<button type="button" ${disabled ? 'disabled' : `onclick="pubCatGoPage(${target})"`} class="${base} ${idle} ${disabled ? 'opacity-40 cursor-not-allowed' : ''}">${label}</button>`;
+        const nums = pubCatPageList(pubCatPage, totalPages).map(n => n === '…'
+          ? '<span class="px-1 text-slate-500 text-xs">…</span>'
+          : `<button type="button" onclick="pubCatGoPage(${n})" ${n === pubCatPage ? 'aria-current="page"' : ''} class="${base} ${n === pubCatPage ? 'btn-accent border-transparent' : idle}">${n}</button>`).join('');
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            ${nav('‹ Anterior', pubCatPage - 1, pubCatPage <= 1)}
+            ${nums}
+            ${nav('Próxima ›', pubCatPage + 1, pubCatPage >= totalPages)}
+          </div>
+          <div class="text-[11px] text-slate-400">Mostrando ${from}–${to} de ${totalItems} produtos • Página ${pubCatPage} de ${totalPages}</div>`;
+      }
+      function pubCatGoPage(n) {
+        n = Math.floor(Number(n) || 1);
+        if (n === pubCatPage) return;
+        pubCatPage = n;
+        renderPublicCatalogGrid();
+        try {
+          const g = document.getElementById('pub-cat-products-grid');
+          if (g) window.scrollTo({ top: Math.max(0, g.getBoundingClientRect().top + window.scrollY - 90), behavior: 'smooth' });
+        } catch (e) {}
+      }
+
       function renderPublicCatalogGrid() {
         const grid = document.getElementById('pub-cat-products-grid');
         if (!grid) return;
@@ -15755,8 +15945,9 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         }
         renderPublicScheduleSlots();
 
+        const pageItems = pubCatSlice(filtered);
         grid.innerHTML = filtered.length
-          ? filtered.map(p => {
+          ? pageItems.map(p => {
             const inCart = publicCatalogCart.find(c => c.productId === p.id);
             if (isPhotoCatalogActive()) return renderFoodCatalogCard(p, inCart);
             return `
@@ -15780,6 +15971,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
               </div>`;
           }).join('')
           : '<div class="col-span-full erp-card p-10 text-center text-xs text-slate-400">Nenhum produto disponível encontrado com este filtro.</div>';
+        renderPubCatPagination(filtered.length);
       }
 
       async function togglePublicCatalogScanner() {
@@ -15797,6 +15989,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
           stopPublicCatalogScanner();
           const searchInp = document.getElementById('pub-cat-search');
           if (searchInp) searchInp.value = clean;
+          pubCatPage = 1;
           renderPublicCatalogGrid();
 
           const exact = (appState.products || []).find(p =>
@@ -17405,7 +17598,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         editEntity,
         gpkRender, gpkAdd, gpkFillModel, gpkUseModal, gpkUndo, gpkPrint, gpkWhats, gpkRenew, gpkCancel, gpkRemove, gpkHint,
         lblRender, lblToggle, lblSetQty, lblSetPreview, lblToggleAllFiltered, lblClear, lblQtyFromStock, lblRefreshPreview, lblPrint, lblOpenFor,
-        onProductExpiryInput, onProductExpiryBlur,
+        addFirstProductLot, addProductLot, setLotExpiry, onLotExpiryBlur, setLotQty, removeProductLot, clearProductLots, renderExpiryLossLotOptions,
         prtAdd, prtOwnerChange, prtPetChange, prtAddressEdited, prtLocate, prtAdvance, prtRemove, prtSetDriver, prtPrint, prtRender, prtRenderDriver,
         onPdvCustomerChange,
         onDlvCustomerPick,
@@ -17472,6 +17665,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         exitPublicCatalogPreview,
         scrollToPublicCatalogCart,
         renderPublicCatalogGrid,
+        pubCatSearchChanged, pubCatGoPage,
         togglePublicCatalogScanner,
         stopPublicCatalogScanner,
         addToPublicCatalogCart,
