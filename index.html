@@ -10533,7 +10533,9 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
       }
       function getVisibleNotices() {
         const manager = isManagerOrMaster();
-        return [].concat(platformNotices, RELEASE_NOTES)
+        let expN = [];
+        try { expN = expiryNotices(); } catch (eE) {}
+        return [].concat(expN, platformNotices, RELEASE_NOTES)
           .filter(n => n.audience === 'todos' || (n.audience === 'gestao' && manager))
           .sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
       }
@@ -14635,7 +14637,40 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         return { expired, soon, hasAny, days };
       }
       function expWhenLabel(diff) { return diff < 0 ? `venceu há ${Math.abs(diff)}d` : (diff === 0 ? 'vence hoje' : `vence em ${diff}d`); }
+      /* Aviso de validade que aparece no sininho (muda sozinho quando a lista muda ou todo dia) */
+      function expiryNotices() {
+        if (!currentUser) return [];
+        const s = expiryAlertSummary();
+        const all = [...s.expired, ...s.soon];
+        if (!all.length) return [];
+        const t = new Date();
+        const iso = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+        const sig = all.map(x => `${x.p.id}:${x.lot.id}:${x.qty}`).join('|');
+        let h = 0; for (let i = 0; i < sig.length; i++) h = (h * 31 + sig.charCodeAt(i)) | 0;
+        const lines = all.slice(0, 8).map(x => `• ${x.p.name} — ${expWhenLabel(x.diff)} (${expBR(x.lot.expiry)} • ${x.qty} un.)`);
+        if (all.length > 8) lines.push(`+ ${all.length - 8} outro(s) lote(s). Veja em Controle de Validade.`);
+        return [{
+          id: `exp-${iso}-${(h >>> 0).toString(36)}`,
+          ts: new Date().toISOString(),
+          level: s.expired.length ? 'importante' : 'aviso',
+          audience: 'todos',
+          title: `Validade: ${s.expired.length} vencido(s) e ${s.soon.length} vencendo em até ${s.days} dias`,
+          body: lines.join('\n')
+        }];
+      }
+      let _expNoticeShownSig = '';
+      function checkExpiryNotices() {
+        try {
+          if (!currentUser) return;
+          const n = expiryNotices()[0];
+          updateNoticeBadge();
+          if (!n || n.id === _expNoticeShownSig) return;
+          _expNoticeShownSig = n.id;
+          if (!getReadNoticeIds().has(n.id)) showNoticePopup();
+        } catch (e) {}
+      }
       function updateExpiryBadge() {
+        try { setTimeout(checkExpiryNotices, 0); } catch (eN) {}
         const b = document.getElementById('sidebar-expiry-badge');
         if (!b) return;
         const s = expiryAlertSummary();
@@ -14690,7 +14725,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
         const q = (document.getElementById('exp-search-input')?.value || '').toLowerCase();
         const today = new Date(); today.setHours(0, 0, 0, 0);
         let list = (appState.products || []).filter(p => (p.name || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q));
-        const firstExp = p => { const l = expSortedLots(p).find(x => isValidExpiryValue(x.expiry) && Number(x.qty) > 0); return l ? l.expiry : ''; };
+        const firstExp = p => { const ls = expSortedLots(p); const l = ls.find(x => isValidExpiryValue(x.expiry) && Number(x.qty) > 0) || ls.find(x => isValidExpiryValue(x.expiry)); return l ? l.expiry : ''; };
         list = [...list].sort((a, b) => {
           const ea = firstExp(a), eb = firstExp(b);
           if (ea && eb) return ea.localeCompare(eb);
@@ -14725,7 +14760,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
                 ${free > 0 ? `<span class="text-[10px] text-amber-300">${free} un. sem validade informada</span>` : ''}
               </div>`;
             }
-            const first = lots.find(l => isValidExpiryValue(l.expiry) && Number(l.qty) > 0);
+            const first = lots.find(l => isValidExpiryValue(l.expiry) && Number(l.qty) > 0) || lots.find(l => isValidExpiryValue(l.expiry));
             const badge = first ? expBadge(first.expiry, today) : expBadge('', today);
             const extra = lots.length > 1 ? `<div class="text-[10px] text-slate-500 mt-1">${lots.length} lotes</div>` : '';
             return `
@@ -14786,12 +14821,20 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       function setLotQty(pid, lid, val) {
         const p = expFind(pid); if (!p) return;
         const l = expGetLots(p).find(x => x.id === lid); if (!l) return;
-        let n = Math.max(0, Math.floor(Number(val) || 0));
-        const others = expGetLots(p).filter(x => x.id !== lid).reduce((t, x) => t + (Number(x.qty) || 0), 0);
-        const max = Math.max(0, Number(p.stock || 0) - others);
-        if (n > max) { n = max; showToast(`O estoque do produto é ${Number(p.stock || 0)} un. Reduza outro lote antes (máximo aqui: ${max}).`, true); }
+        const n = Math.max(0, Math.floor(Number(val) || 0));
         l.qty = n;
-        expCommit(p, 'Quantidade do lote salva!');
+        const total = expLotsSum(p);
+        let msg = 'Quantidade do lote salva!';
+        if (total > Number(p.stock || 0)) {
+          /* a soma dos lotes passou do estoque: o estoque do produto sobe para acompanhar (senão o sistema zeraria o lote) */
+          const old = Number(p.stock || 0);
+          p.stock = total;
+          try { logAudit('Estoque ajustado pela validade', `${p.name} • ${old} → ${total} un.`); } catch (eA) {}
+          msg = `Quantidade salva! Estoque de "${p.name}" atualizado de ${old} para ${total} un.`;
+          try { renderProductsTable(); } catch (eP) {}
+          try { renderExpiryLossProductOptions(); } catch (eO) {}
+        }
+        expCommit(p, msg);
       }
       function removeProductLot(pid, lid) {
         const p = expFind(pid); if (!p) return;
