@@ -4827,6 +4827,7 @@ const solLvlTxt = { auto: 'Automática', gerente: 'Gerente', dono: 'Dono/Master'
 const solWho = () => (currentUser && currentUser.name) || 'Usuário';
 let solSel = null;
 function solHist(r, a, n) { (r.hist = r.hist || []).push({ at: new Date().toISOString(), by: solWho(), a, n: n || '' }); }
+const solPick = id => { solSel = id; solRender(); };
 const solFind = id => solList().find(r => r.id === id);
 const solIsBoss = () => !!currentUser && (isSuperAdmin() || isStoreOwnerOrMaster());
 function solCanDecide(r) {
@@ -4889,7 +4890,7 @@ function solRender() {
   const tag = s => `<span class="px-2 py-0.5 rounded bg-${col[s] || 'slate'}-500/20 text-${col[s] || 'slate'}-300 text-[10px] font-bold">${s}</span>`;
   const r = solFind(solSel);
   const det = r ? `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-bold text-white">${cotE(r.number)} — ${cotE(r.title)} ${tag(r.status)}</h4><button onclick="solSel=null;solRender()" class="text-xs text-slate-400">fechar</button></div>
+    <div class="flex flex-wrap items-center justify-between gap-2"><h4 class="text-sm font-bold text-white">${cotE(r.number)} — ${cotE(r.title)} ${tag(r.status)}</h4><button onclick="solPick(null)" class="text-xs text-slate-400">fechar</button></div>
     <p class="text-[11px] text-slate-400">Solicitante: ${cotE(r.by)} • Total estimado: <b class="text-white">${formatBRL(r.total)}</b> • Aprovação: ${solLvlTxt[r.level]}${r.total <= 0 ? ' (sem preço estimado: exige gerente)' : ''}</p>
     <table class="w-full text-xs"><tbody>${r.items.map(i => `<tr class="border-t border-slate-800"><td class="p-1 text-white">${cotE(i.desc)}</td><td class="p-1">${cotE(i.unit)}</td><td class="p-1 text-right">${i.qty}</td><td class="p-1 text-right">${i.est ? formatBRL(i.est) : '—'}</td></tr>`).join('')}</tbody></table>
     <div class="flex flex-wrap gap-2">${r.status === 'Rascunho' ? b('bg-blue-600', 'Enviar para aprovação', `solSend('${r.id}')`) : ''}${solCanDecide(r) ? b('bg-emerald-600', 'Aprovar', `solDecide('${r.id}',true)`) + b('bg-red-600', 'Rejeitar', `solDecide('${r.id}',false)`) : ''}${r.status === 'Aprovada' ? b('bg-violet-600', 'Gerar cotação', `solToCot('${r.id}')`) : ''}${['Aprovada', 'Em cotação'].includes(r.status) ? b('bg-slate-600', 'Marcar como comprada', `solDone('${r.id}')`) : ''}${!['Comprada', 'Cancelada'].includes(r.status) ? b('bg-slate-700', 'Cancelar', `solCancel('${r.id}')`) : ''}</div>
@@ -4899,13 +4900,14 @@ function solRender() {
     <input id="sol-title" class="${f}" placeholder="Título (ex: Reposição de cabos e disjuntores)"><textarea id="sol-items" rows="4" class="${f}" placeholder="Um item por linha: descrição;un;qtd;preço estimado"></textarea>${b('bg-blue-600', '+ Criar solicitação', 'solNew()')}</div>
   <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2"><h4 class="text-xs font-bold text-white">Alçadas de aprovação</h4><p class="text-[11px] text-slate-400">Até o 1º valor: aprovação automática. Até o 2º: gerente. Acima: dono/master.</p>
     <div class="flex gap-2"><input id="sol-l-auto" class="${f}" value="${l.auto}" ${solIsBoss() ? '' : 'disabled'}><input id="sol-l-ger" class="${f}" value="${l.gerente}" ${solIsBoss() ? '' : 'disabled'}></div>${solIsBoss() ? b('bg-slate-600', 'Salvar alçadas', 'solSaveLim()') : '<p class="text-[11px] text-slate-500">Só o dono/master altera.</p>'}</div></div>
-  ${det}<div class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 text-left"><tr><th class="p-3">Nº</th><th class="p-3">Título</th><th class="p-3">Solicitante</th><th class="p-3 text-right">Total</th><th class="p-3">Alçada</th><th class="p-3">Status</th></tr></thead><tbody>${L.map(x => `<tr class="border-t border-slate-800 cursor-pointer hover:bg-slate-800/40" onclick="solSel='${x.id}';solRender()"><td class="p-3 text-white">${cotE(x.number)}</td><td class="p-3">${cotE(x.title)}</td><td class="p-3">${cotE(x.by)}</td><td class="p-3 text-right">${formatBRL(x.total)}</td><td class="p-3">${solLvlTxt[x.level]}</td><td class="p-3">${tag(x.status)}</td></tr>`).join('') || '<tr><td class="p-4 text-slate-500" colspan="6">Nenhuma solicitação ainda.</td></tr>'}</tbody></table></div>`;
+  ${det}<div class="bg-slate-900/60 border border-slate-800 rounded-2xl overflow-x-auto"><table class="w-full text-xs"><thead class="text-slate-400 text-left"><tr><th class="p-3">Nº</th><th class="p-3">Título</th><th class="p-3">Solicitante</th><th class="p-3 text-right">Total</th><th class="p-3">Alçada</th><th class="p-3">Status</th></tr></thead><tbody>${L.map(x => `<tr class="border-t border-slate-800 cursor-pointer hover:bg-slate-800/40" onclick="solPick('${x.id}')"><td class="p-3 text-white">${cotE(x.number)}</td><td class="p-3">${cotE(x.title)}</td><td class="p-3">${cotE(x.by)}</td><td class="p-3 text-right">${formatBRL(x.total)}</td><td class="p-3">${solLvlTxt[x.level]}</td><td class="p-3">${tag(x.status)}</td></tr>`).join('') || '<tr><td class="p-4 text-slate-500" colspan="6">Nenhuma solicitação ainda.</td></tr>'}</tbody></table></div>`;
 }
 
 /* ===== COTAÇÃO ONLINE (fornecedores) & PORTAL DO CLIENTE (módulo novo, oculto por padrão) =====
    Exige o SQL portal_setup.sql no Supabase e o arquivo portal.html publicado ao lado do index.html. */
 const cpLinks = () => Array.isArray(appState.portalLinks) ? appState.portalLinks : (appState.portalLinks = []);
 let cpTab = 'cot';
+const cpSetTab = k => { cpTab = k; cpRender(); };
 const cpCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint8Array(14); crypto.getRandomValues(b); return Array.from(b, x => a[x % a.length]).join(''); };
 const cpUrl = c => { const u = new URL('portal.html', location.href); u.search = '?loja=' + encodeURIComponent(getActiveStoreId()) + '&c=' + c; return u.toString(); };
 async function cpRpc(name, args) {
@@ -4957,7 +4959,7 @@ async function cpRevoke(code) {
 function cpCopy(code) { const u = cpUrl(code); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => showToast('Link copiado!'), () => prompt('Copie o link:', u)); }
 function cpRender() {
   const el = document.getElementById('cp-root'); if (!el) return;
-  const T = (k, t) => `<button onclick="cpTab='${k}';cpRender()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${cpTab === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">${t}</button>`;
+  const T = (k, t) => `<button onclick="cpSetTab('${k}')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${cpTab === k ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-300'}">${t}</button>`;
   const kind = cpTab === 'cot' ? 'cotacao' : 'cliente', bt = (c, t, a) => `<button onclick="${a}" class="px-2.5 py-1 rounded-lg ${c} text-[11px] font-bold text-white">${t}</button>`;
   const opts = cpTab === 'cot' ? cotList().map(q => `<option value="${q.id}">${cotE(q.number)}${q.obra ? ' - ' + cotE(q.obra) : ''} (${q.items.length} itens)</option>`).join('')
     : (appState.entities || []).filter(e => e.type === 'Cliente' && e.name !== 'Consumidor Final').map(e => `<option value="${cotE(e.id)}">${cotE(e.name)}</option>`).join('');
@@ -17237,6 +17239,7 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
       setInterval(botSync, 1500);
       Object.assign(window, {
+        solNew, solSend, solDecide, solCancel, solToCot, solDone, solSaveLim, solPick, solRender, cpSetTab, cpPubCot, cpPubCust, cpRefresh, cpFetch, cpRevoke, cpCopy, cpRender,
         addScheduleService, editScheduleService, cancelScheduleServiceEdit, toggleScheduleServiceActive, deleteScheduleService,
         addScheduleSlotProduct, deleteScheduleSlotProduct, chooseScheduleSlot,
         addAppointment, renderAppointmentsTable, advanceAppointment, removeAppointment,
