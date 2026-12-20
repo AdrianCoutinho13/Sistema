@@ -4907,6 +4907,7 @@ function solRender() {
    Exige o SQL portal_setup.sql no Supabase e o arquivo portal.html publicado ao lado do index.html. */
 const cpLinks = () => Array.isArray(appState.portalLinks) ? appState.portalLinks : (appState.portalLinks = []);
 let cpTab = 'cot';
+const cpStat = {};
 const cpSetTab = k => { cpTab = k; cpRender(); };
 const cpCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789', b = new Uint8Array(14); crypto.getRandomValues(b); return Array.from(b, x => a[x % a.length]).join(''); };
 const cpUrl = c => { const u = new URL('portal.html', location.href); u.search = '?loja=' + encodeURIComponent(getActiveStoreId()) + '&c=' + c; return u.toString(); };
@@ -4939,7 +4940,8 @@ async function cpRefresh(code) {
 }
 async function cpFetch(code) {
   const k = cpLinks().find(x => x.code === code), q = k && cotList().find(x => x.id === k.ref); if (!q) return showToast('A cotação original não existe mais.', true);
-  const r = await cpRpc('portal_replies', { p_code: code }); if (!r) return;
+  const r = await cpRpc('portal_replies', { p_code: code }); if (!r) { cpStat[code] = 'Não consegui buscar. Confira se o SQL do portal foi executado no Supabase.'; cpRender(); return; }
+  const total = (r.data || []).length, names = [];
   k.imported = k.imported || []; let n = 0;
   (r.data || []).forEach(row => {
     if (k.imported.includes(row.id)) return; const rp = row.reply || {}, nm = String(rp.supplier || '').trim().slice(0, 80); if (!nm) return;
@@ -4947,9 +4949,14 @@ async function cpFetch(code) {
     if (!s) { if (q.suppliers.length >= 6) return; s = { id: cotUid(), name: nm, pay: '', delivery: '' }; q.suppliers.push(s); }
     s.pay = String(rp.pay || s.pay || '').slice(0, 120); s.delivery = String(rp.delivery || s.delivery || '').slice(0, 120);
     q.items.forEach(it => { const p = cotNum((rp.prices || {})[it.id]); if (p > 0 && p < 1e7) it.prices[s.id] = p; });
-    k.imported.push(row.id); n++;
+    k.imported.push(row.id); n++; names.push(nm);
   });
-  saveState(true); cpRender(); showToast(n ? n + ' resposta(s) importada(s) para a cotação ' + q.number + '.' : 'Nenhuma resposta nova (máx. 6 fornecedores por cotação).');
+  cpStat[code] = new Date().toLocaleTimeString('pt-BR') + ' — ' + total + ' resposta(s) recebida(s), ' + n + ' nova(s) importada(s)' + (names.length ? ': ' + names.join(', ') : '') + (total ? '. Veja os preços em "Abrir cotação".' : '. Nenhum fornecedor respondeu ainda.');
+  saveState(true); cpRender(); showToast(cpStat[code]);
+}
+function cpOpen(code) {
+  const k = cpLinks().find(x => x.code === code); if (!k) return;
+  navigateTo('cotacoes'); cotOpen(k.ref);
 }
 async function cpRevoke(code) {
   if (!confirm('Revogar este link? Quem tiver o link perde o acesso.')) return;
@@ -4963,7 +4970,7 @@ function cpRender() {
   const kind = cpTab === 'cot' ? 'cotacao' : 'cliente', bt = (c, t, a) => `<button onclick="${a}" class="px-2.5 py-1 rounded-lg ${c} text-[11px] font-bold text-white">${t}</button>`;
   const opts = cpTab === 'cot' ? cotList().map(q => `<option value="${q.id}">${cotE(q.number)}${q.obra ? ' - ' + cotE(q.obra) : ''} (${q.items.length} itens)</option>`).join('')
     : (appState.entities || []).filter(e => e.type === 'Cliente' && e.name !== 'Consumidor Final').map(e => `<option value="${cotE(e.id)}">${cotE(e.name)}</option>`).join('');
-  const rows = cpLinks().filter(x => x.kind === kind).map(x => `<tr class="border-t border-slate-800"><td class="p-2 text-white">${cotE(x.label)}</td><td class="p-2">${new Date(x.at).toLocaleDateString('pt-BR')}</td><td class="p-2 flex flex-wrap gap-1">${bt('bg-blue-600', 'Copiar link', `cpCopy('${x.code}')`)}${kind === 'cotacao' ? bt('bg-emerald-600', 'Buscar respostas', `cpFetch('${x.code}')`) : bt('bg-emerald-600', 'Atualizar dados', `cpRefresh('${x.code}')`)}${bt('bg-red-700', 'Revogar', `cpRevoke('${x.code}')`)}</td></tr>`).join('');
+  const rows = cpLinks().filter(x => x.kind === kind).map(x => `<tr class="border-t border-slate-800"><td class="p-2 text-white">${cotE(x.label)}<div class="text-[11px] font-normal text-slate-400">${cotE(cpStat[x.code] || '')}</div></td><td class="p-2">${new Date(x.at).toLocaleDateString('pt-BR')}</td><td class="p-2 flex flex-wrap gap-1">${bt('bg-blue-600', 'Copiar link', `cpCopy('${x.code}')`)}${kind === 'cotacao' ? bt('bg-emerald-600', 'Ver respostas', `cpFetch('${x.code}')`) + bt('bg-violet-600', 'Abrir cotação', `cpOpen('${x.code}')`) : bt('bg-emerald-600', 'Atualizar dados', `cpRefresh('${x.code}')`)}${bt('bg-red-700', 'Revogar', `cpRevoke('${x.code}')`)}</td></tr>`).join('');
   el.innerHTML = `<div><h2 class="text-xl font-extrabold tracking-tight text-white">Cotação Online & Portal do Cliente</h2><p class="text-xs text-slate-400">Fornecedores respondem a cotação por um link; clientes consultam suas compras por um link privado. Nada é publicado sem você clicar.</p></div>
   <div class="flex gap-2">${T('cot', 'Cotação online')}${T('cli', 'Portal do cliente')}</div>
   <div class="flex flex-wrap gap-2"><select id="cp-pick" class="erp-input px-3 py-2 text-xs">${opts || '<option value="">(nada disponível)</option>'}</select>${bt('bg-violet-600', cpTab === 'cot' ? 'Gerar link para fornecedores' : 'Gerar acesso do cliente', cpTab === 'cot' ? 'cpPubCot()' : 'cpPubCust()')}</div>
@@ -17239,7 +17246,8 @@ ${can('deleteSale') ? `<button type="button" onclick="deleteSaleRecord('${escape
       /* ==================== EXPOSIÇÃO GLOBAL CONTROLADA PARA HANDLERS HTML ==================== */
       setInterval(botSync, 1500);
       Object.assign(window, {
-        solNew, solSend, solDecide, solCancel, solToCot, solDone, solSaveLim, solPick, solRender, cpSetTab, cpPubCot, cpPubCust, cpRefresh, cpFetch, cpRevoke, cpCopy, cpRender,
+        solNew, solSend, solDecide, solCancel, solToCot, solDone, solSaveLim, solPick, solRender, cpSetTab, cpPubCot, cpPubCust, cpRefresh, cpFetch, cpRevoke, cpCopy, cpRender, cpOpen,
+        ctrAdd, ctrRenderList, ctrSetDue, ctrSetHorizon, ctrSwitch, ctrToggleForm, nfeApplyMarkup, nfeClose, nfeConfirm, nfeOnFile, nfeOpen, nfeSetAction, nfeSetField, nfeSetOther, nfeTogglePay, obrCancel, obrCotSet, obrDelete, obrNew, obrOpen, obrRenderList, obrSave, onSlotImageSelected, removeSlotImage, renderEditSaleItemsTable,
         addScheduleService, editScheduleService, cancelScheduleServiceEdit, toggleScheduleServiceActive, deleteScheduleService,
         addScheduleSlotProduct, deleteScheduleSlotProduct, chooseScheduleSlot,
         addAppointment, renderAppointmentsTable, advanceAppointment, removeAppointment,
