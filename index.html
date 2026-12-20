@@ -6381,6 +6381,22 @@ function cpRender() {
       ];
 
       /* Monta o mapa {chave: true/false} de uma loja, já aplicando os padrões acima. */
+      /* Grupos só para ORGANIZAR a lista do Super Admin (não muda o que cada módulo faz). Módulo fora da lista cai em 'Outros'. */
+      const MODULE_UI_GROUPS = [
+        { t: '🛒 Vendas & Atendimento', k: ['vendas', 'relatorios', 'orcamentos', 'catalogo', 'catalog_photos', 'food_catalog', 'assistente', 'entregas'] },
+        { t: '📦 Estoque & Compras', k: ['estoque', 'validade', 'nfe', 'cotacoes', 'solicitacoes', 'cotacao_portal'] },
+        { t: '💰 Financeiro & Custos', k: ['financeiro', 'contas', 'custos', 'obras'] },
+        { t: '🐾 Serviços & Agenda', k: ['banho_tosa', 'agendamentos', 'rotas_pet'] },
+        { t: '👥 Cadastros', k: ['entidades'] }
+      ];
+      function modGroupedHtml(row) {
+        const used = new Set(), sel = 'input[data-module-key]';
+        const sec = (t, mods) => !mods.length ? '' : `<div data-grp class="space-y-1.5"><div class="flex items-center justify-between px-1 pt-3"><span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">${t} <span class="text-slate-500 normal-case font-semibold">(${mods.length})</span></span><span class="text-[10px] text-slate-400"><button type="button" class="hover:text-white" onclick="this.closest('[data-grp]').querySelectorAll('${sel}').forEach(i=>i.checked=true)">Marcar todas</button> · <button type="button" class="hover:text-white" onclick="this.closest('[data-grp]').querySelectorAll('${sel}').forEach(i=>i.checked=false)">Desmarcar</button></span></div>${mods.map(row).join('')}</div>`;
+        let html = MODULE_UI_GROUPS.map(g => sec(g.t, g.k.map(k => OPTIONAL_MODULES.find(m => m.key === k)).filter(Boolean).map(m => (used.add(m.key), m)))).join('');
+        html += sec('Outros', OPTIONAL_MODULES.filter(m => !used.has(m.key)));
+        return html;
+      }
+
       function getEnabledModulesMap(storeId) {
         const map = {};
         OPTIONAL_MODULES.forEach(m => { map[m.key] = !m.newModule; });
@@ -6639,14 +6655,15 @@ NOTIFY pgrst, 'reload schema';`;
         document.getElementById('saas-modules-store-id').textContent = storeId;
         const map = getEnabledModulesMap(storeId);
         const listEl = document.getElementById('saas-modules-list');
-        listEl.innerHTML = OPTIONAL_MODULES.map(m => `
+        const _row = m => `
           <label class="flex items-center justify-between gap-3 p-2.5 rounded-lg bg-slate-900/70 border border-slate-800 cursor-pointer hover:border-slate-600 transition">
             <span class="flex items-center gap-2">
               <span class="text-xs font-semibold text-slate-200">${escapeHtmlStr(m.label)}</span>
               ${m.newModule ? '<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">Nova função</span>' : ''}
             </span>
             <input type="checkbox" data-module-key="${m.key}" ${map[m.key] ? 'checked' : ''} class="w-4 h-4 accent-emerald-500 shrink-0" />
-          </label>`).join('');
+          </label>`;
+        listEl.innerHTML = modGroupedHtml(_row);
         document.getElementById('saas-modules-modal').classList.remove('hidden');
       }
 
