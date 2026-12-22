@@ -1366,6 +1366,14 @@
               <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Novo</span>
             </button>
 
+            <button onclick="navigateTo('locacoes')" data-nav="locacoes" data-module="locacoes" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span>Locações de Obras</span>
+              </span>
+              <span id="sidebar-loc-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300"></span>
+            </button>
+
             <button onclick="navigateTo('contas')" data-nav="contas" data-module="contas" class="nav-item w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800/60 hover:text-white">
               <span class="flex items-center gap-3">
                 <svg class="w-4 h-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
@@ -3255,6 +3263,17 @@
           </div>
           <div id="obr-list" class="overflow-x-auto"></div>
         </div>
+      </section>
+
+      <section id="view-locacoes" class="view-section hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold tracking-tight text-white">Locações de Obras & Equipamentos</h2>
+            <p class="text-xs text-slate-400">Controle o que está alugado em cada obra, acompanhe os prazos de devolução e registre devoluções e renovações.</p>
+          </div>
+        </div>
+        <div id="loc-tabs" class="flex flex-wrap gap-2"></div>
+        <div id="loc-body" class="space-y-4"></div>
       </section>
 
       <section id="view-contas" class="view-section hidden space-y-6">
@@ -6375,6 +6394,7 @@ function cpRender() {
         { key: 'solicitacoes', label: 'Solicitação de Compra & Alçada', group: 'Operacional', newModule: true },
         { key: 'cotacao_portal', label: 'Cotação Online & Portal do Cliente', group: 'Operacional', newModule: true },
         { key: 'obras', label: 'Obras & Centros de Custo', group: 'Operacional', newModule: true },
+        { key: 'locacoes', label: 'Locações de Obras / Equipamentos (devoluções e alertas)', group: 'Operacional', newModule: true },
         { key: 'contas', label: 'Contas a Pagar/Receber & Fluxo de Caixa', group: 'Operacional', newModule: true },
         { key: 'nfe', label: 'Importar NF-e (XML) no Estoque', group: 'Operacional', newModule: true },
         { key: 'agendamentos', label: 'Agendamento de Serviços', group: 'Operacional', newModule: true },
@@ -6392,7 +6412,7 @@ function cpRender() {
       /* Grupos só para ORGANIZAR a lista do Super Admin (não muda o que cada módulo faz). Módulo fora da lista cai em 'Outros'. */
       const MODULE_UI_GROUPS = [
         { t: '🛒 Vendas & Atendimento', k: ['vendas', 'relatorios', 'orcamentos', 'catalogo', 'catalog_photos', 'food_catalog', 'assistente', 'entregas'] },
-        { t: '📦 Estoque & Compras', k: ['estoque', 'validade', 'nfe', 'cotacoes', 'solicitacoes', 'cotacao_portal'] },
+        { t: '📦 Estoque & Compras', k: ['estoque', 'validade', 'nfe', 'cotacoes', 'solicitacoes', 'cotacao_portal', 'locacoes'] },
         { t: '💰 Financeiro & Custos', k: ['financeiro', 'contas', 'custos', 'obras'] },
         { t: '🐾 Serviços & Agenda', k: ['banho_tosa', 'agendamentos', 'rotas_pet'] },
         { t: '👥 Cadastros', k: ['entidades'] }
@@ -7897,6 +7917,629 @@ NOTIFY pgrst, 'reload schema';`;
         cotSave(); cotRenderList();
       }
 
+      /* ==================== LOCAÇÕES DE OBRAS / EQUIPAMENTOS ====================
+         Módulo "locacoes" (ativado loja a loja pelo Super Admin, igual aos demais módulos novos).
+         Dados em appState.rentals (locações) e appState.rentalVendors (locadoras): sincronizam com a nuvem
+         junto com o resto da loja, sem criar tabela nova. Usa as Obras (appState.works) quando o módulo
+         "Obras & Centros de Custo" estiver ativo; caso contrário, a obra é digitada como texto. */
+      const LOC_PERIODS = { 'Diária': 1, 'Quinzenal': 15, 'Mensal': 30 };
+      const LOC_STATUS_CLS = {
+        'Em andamento': 'bg-emerald-500/15 text-emerald-300',
+        'Próximo do vencimento': 'bg-amber-500/20 text-amber-300',
+        'Atrasado': 'bg-red-500/20 text-red-300',
+        'Devolvido': 'bg-slate-500/25 text-slate-300',
+        'Renovado': 'bg-sky-500/20 text-sky-300'
+      };
+      let locTab = 'locacoes', locFilter = 'all', locSearch = '';
+      let locEditingId = null, locVendorEditingId = null, locTotalManual = false, locExtManual = false, locActionId = null;
+      const locE = v => escapeHtmlStr(v == null ? '' : String(v));
+
+      function locList() { if (!Array.isArray(appState.rentals)) appState.rentals = []; return appState.rentals; }
+      function locVendors() { if (!Array.isArray(appState.rentalVendors)) appState.rentalVendors = []; return appState.rentalVendors; }
+      function locFind(id) { return locList().find(r => r.id === id) || null; }
+      function locFindVendor(id) { return locVendors().find(v => v.id === id) || null; }
+      function locAlertDays() { const n = Number(appState.rentalAlertDays); return (n >= 1 && n <= 30) ? Math.floor(n) : 3; }
+      function locEnabled() { try { return isModuleEnabledForActiveStore('locacoes'); } catch (e) { return false; } }
+
+      /* ---------- datas e valores ---------- */
+      function locTodayIso() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
+      function locIsDate(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return !!m && Number(m[1]) >= 2000 && Number(m[1]) <= 2100; }
+      function locBR(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '')); return m ? `${m[3]}/${m[2]}/${m[1]}` : '—'; }
+      function locDiff(iso) {
+        if (!locIsDate(iso)) return null;
+        const t = new Date(); t.setHours(0, 0, 0, 0);
+        return Math.round((new Date(iso + 'T00:00:00') - t) / 86400000);
+      }
+      function locDaysBetween(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000); }
+      function locAddDays(iso, n) {
+        const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function locNum(v) { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; }
+      /* Valor do período: dias entre as datas (mínimo 1) dividido pelo ciclo da tarifa (arredonda para cima) x valor x quantidade. */
+      function locCalcTotal(start, end, rate, unit, qty) {
+        if (!locIsDate(start) || !locIsDate(end) || end < start) return 0;
+        const days = Math.max(1, locDaysBetween(start, end));
+        const periods = Math.ceil(days / (LOC_PERIODS[rate] || 1));
+        return Math.round(Number(qty || 0) * Number(unit || 0) * periods * 100) / 100;
+      }
+      function locPeriodsText(start, end, rate) {
+        if (!locIsDate(start) || !locIsDate(end) || end < start) return '';
+        const days = Math.max(1, locDaysBetween(start, end));
+        const periods = Math.ceil(days / (LOC_PERIODS[rate] || 1));
+        return `${days} dia(s) • ${periods} período(s) ${String(rate || '').toLowerCase()}(is)`;
+      }
+      function locFmtDoc(raw) {
+        const d = String(raw || '').replace(/\D/g, '');
+        if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+        if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+        return String(raw || '');
+      }
+      function locWaLink(phone) {
+        let d = String(phone || '').replace(/\D/g, '');
+        if (d.length < 10) return '';
+        if (d.length <= 11) d = '55' + d;
+        return 'https://wa.me/' + d;
+      }
+
+      /* ---------- situação de cada locação ---------- */
+      function locRenewCount(r) { return (r.history || []).filter(h => h.type === 'renew').length; }
+      function locState(r) {
+        if (r.status === 'Devolvido') return { status: 'Devolvido', diff: null, level: 'done' };
+        const diff = locDiff(r.end), N = locAlertDays();
+        if (diff !== null && diff < 0) return { status: 'Atrasado', diff, level: 'late' };
+        if (diff !== null && diff <= N) return { status: 'Próximo do vencimento', diff, level: 'near' };
+        return { status: locRenewCount(r) > 0 ? 'Renovado' : 'Em andamento', diff, level: 'ok' };
+      }
+      function locDueLabel(s) {
+        if (s.level === 'done') return 'Devolvido';
+        if (s.diff === null) return 'Sem data';
+        if (s.diff < 0) return `Atrasada há ${Math.abs(s.diff)}d`;
+        if (s.diff === 0) return 'Vence hoje';
+        if (s.diff === 1) return 'Vence amanhã';
+        return `Vence em ${s.diff}d`;
+      }
+      function locDueBadge(s) {
+        const cls = s.level === 'late' ? 'bg-red-500/20 text-red-300' : (s.level === 'near' ? 'bg-amber-500/20 text-amber-300' : (s.level === 'done' ? 'bg-slate-500/25 text-slate-300' : 'bg-emerald-500/15 text-emerald-300'));
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap ${cls}">${locE(locDueLabel(s))}</span>`;
+      }
+      function locObraName(r) { const w = r.obraId ? obrFind(r.obraId) : null; return w ? w.name : (r.obra || ''); }
+      function locVendorName(r) { const v = locFindVendor(r.vendorId); return v ? v.name : (r.vendorName || ''); }
+      function locCounts() {
+        const c = { late: 0, near: 0, ok: 0, today: 0, done: 0, open: 0, openValue: 0 };
+        locList().forEach(r => {
+          const s = locState(r);
+          if (s.level === 'done') { c.done++; return; }
+          c.open++; c.openValue += Number(r.total || 0);
+          if (s.level === 'late') c.late++; else if (s.level === 'near') c.near++; else c.ok++;
+          if (s.diff === 0) c.today++;
+        });
+        return c;
+      }
+      function locUrgent() {
+        return locList().map(r => ({ r, s: locState(r) })).filter(x => x.s.level === 'late' || x.s.level === 'near').sort((a, b) => a.s.diff - b.s.diff);
+      }
+
+      /* ---------- tela principal ---------- */
+      function locRender() {
+        const tabs = document.getElementById('loc-tabs'); if (!tabs) return;
+        const T = [['locacoes', 'Locações'], ['locadoras', 'Locadoras / Fornecedores']];
+        tabs.innerHTML = T.map(([k, l]) => `<button onclick="locSwitch('${k}')" class="px-4 py-2 rounded-xl text-xs font-bold border ${locTab === k ? 'bg-blue-600 border-blue-500 text-white' : 'border-slate-600 text-slate-300 hover:bg-slate-800/60'}">${l}</button>`).join('');
+        if (locTab === 'locadoras') locRenderVendors(); else locRenderRentals();
+        locUpdateBadge();
+      }
+      function locSwitch(k) { locTab = k; locEditingId = null; locVendorEditingId = null; locRender(); }
+
+      function locRenderRentals() {
+        const body = document.getElementById('loc-body'); if (!body) return;
+        body.innerHTML = `
+          <div id="loc-dash" class="space-y-3"></div>
+          <div id="loc-attn"></div>
+          <div id="loc-editor" class="hidden erp-card p-5 space-y-4"></div>
+          <div class="erp-card p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-white">Locações registradas</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="loc-search" type="text" placeholder="Buscar item, contrato, locadora, obra..." value="${locE(locSearch)}" oninput="locSetSearch(this.value)" class="erp-input px-3 py-2 text-xs w-56" />
+                <button onclick="locNew()" class="btn-accent px-4 py-2 text-xs font-bold">+ Nova locação</button>
+              </div>
+            </div>
+            <div id="loc-chips" class="flex flex-wrap gap-2"></div>
+            <div id="loc-list" class="overflow-x-auto"></div>
+          </div>`;
+        locRenderDash(); locRenderAttn(); locRenderEditor(); locRenderChips(); locRenderList();
+      }
+
+      function locRenderDash() {
+        const el = document.getElementById('loc-dash'); if (!el) return;
+        const c = locCounts(), N = locAlertDays();
+        const card = (label, val, sub, cls, border, filter) => `<button type="button" onclick="locSetFilter('${filter}')" class="erp-card p-4 text-left border ${border} hover:brightness-110 transition"><p class="text-[11px] text-slate-400">${label}</p><p class="text-3xl font-extrabold mt-1 ${cls}">${val}</p><p class="text-[11px] text-slate-500 mt-0.5">${sub}</p></button>`;
+        const opts = [1, 2, 3, 5, 7, 10, 15].map(d => `<option value="${d}" ${d === N ? 'selected' : ''}>${d} dia${d > 1 ? 's' : ''}</option>`).join('');
+        el.innerHTML = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            ${card('Atrasadas', c.late, 'devolução vencida', 'text-red-400', 'border-red-500/50', 'late')}
+            ${card(`Vencem em até ${N} dia${N > 1 ? 's' : ''}`, c.near, c.today ? `${c.today} vence(m) hoje` : 'próximas devoluções', 'text-amber-300', 'border-amber-500/50', 'soon')}
+            ${card('Dentro do prazo', c.ok, 'sem urgência', 'text-emerald-400', 'border-emerald-500/50', 'ok')}
+            <div class="erp-card p-4"><p class="text-[11px] text-slate-400">Valor previsto em aberto</p><p class="text-xl font-extrabold text-white mt-2">${formatBRL(c.openValue)}</p><p class="text-[11px] text-slate-500 mt-0.5">${c.open} locação(ões) em aberto</p></div>
+          </div>
+          <div class="flex justify-end"><label class="text-[11px] text-slate-400 flex items-center gap-2">Avisar com <select onchange="locSetAlertDays(this.value)" class="erp-input px-2 py-1 text-[11px]">${opts}</select> de antecedência</label></div>`;
+      }
+      function locSetSearch(v) { locSearch = v; locRenderList(); }
+      function locMarkTotalManual() { locTotalManual = true; locRecalcHint(); }
+      function locMarkExtManual() { locExtManual = true; locRenewTotal(); }
+      function locSetAlertDays(v) {
+        const n = Math.floor(Number(v) || 3);
+        appState.rentalAlertDays = (n >= 1 && n <= 30) ? n : 3;
+        saveState();
+        locRender();
+        showToast(`Aviso configurado: ${appState.rentalAlertDays} dia(s) antes da devolução.`);
+      }
+
+      function locRenderAttn() {
+        const el = document.getElementById('loc-attn'); if (!el) return;
+        const items = locUrgent(), c = locCounts();
+        if (!items.length) {
+          el.innerHTML = c.open ? '<div class="erp-card p-4 border border-emerald-500/30"><div class="text-xs font-bold text-emerald-300">✅ Nenhuma devolução atrasada ou próxima do vencimento.</div></div>' : '';
+          return;
+        }
+        const rows = items.slice(0, 8).map(({ r, s }) => `
+          <div class="flex flex-wrap items-center justify-between gap-2 py-2">
+            <div class="min-w-0">
+              <div class="font-semibold text-white truncate">${locE(r.item)} <span class="text-slate-400 font-normal">× ${locE(r.qty)}</span></div>
+              <div class="text-[11px] text-slate-400">${locE(locVendorName(r))}${locObraName(r) ? ' • Obra: ' + locE(locObraName(r)) : ''} • devolução ${locBR(r.end)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">${locDueBadge(s)}
+              <button onclick="locReturn('${locE(r.id)}')" class="px-2 py-1 rounded-lg border border-emerald-500/40 text-emerald-300 text-[11px] font-bold">Devolver</button>
+              <button onclick="locRenew('${locE(r.id)}')" class="px-2 py-1 rounded-lg border border-sky-500/40 text-sky-300 text-[11px] font-bold">Renovar</button>
+            </div>
+          </div>`).join('');
+        const more = items.length > 8 ? `<div class="text-[11px] text-slate-500 pt-1.5">+ ${items.length - 8} outra(s) na lista abaixo.</div>` : '';
+        const late = c.late > 0;
+        el.innerHTML = `<div class="erp-card p-4 space-y-2 border ${late ? 'border-red-500/50' : 'border-amber-500/50'}">
+            <h3 class="text-sm font-extrabold ${late ? 'text-red-300' : 'text-amber-300'}">${late ? '🚨' : '⚠️'} Atenção: ${c.late} atrasada(s) e ${c.near} para devolver em até ${locAlertDays()} dia(s)</h3>
+            <div class="divide-y divide-slate-800/70 text-xs">${rows}</div>${more}
+          </div>`;
+      }
+
+      function locFilterList() { return [['all', 'Todos'], ['today', 'Vence hoje'], ['soon', `Vence em até ${locAlertDays()} dia${locAlertDays() > 1 ? 's' : ''}`], ['late', 'Atrasados'], ['ok', 'No prazo'], ['done', 'Devolvidos']]; }
+      function locMatchFilter(s) {
+        switch (locFilter) {
+          case 'today': return s.level !== 'done' && s.diff === 0;
+          case 'soon': return s.level === 'near';
+          case 'late': return s.level === 'late';
+          case 'ok': return s.level === 'ok';
+          case 'done': return s.level === 'done';
+          default: return true;
+        }
+      }
+      function locSetFilter(f) { locFilter = f; if (locTab !== 'locacoes') return; locRenderChips(); locRenderList(); document.getElementById('loc-list')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      function locRenderChips() {
+        const el = document.getElementById('loc-chips'); if (!el) return;
+        const all = locList().map(r => locState(r));
+        const cnt = f => { const keep = locFilter; locFilter = f; const n = all.filter(locMatchFilter).length; locFilter = keep; return n; };
+        el.innerHTML = locFilterList().map(([k, l]) => `<button onclick="locSetFilter('${k}')" class="px-3 py-1.5 rounded-full text-[11px] font-bold border ${locFilter === k ? 'bg-blue-600 border-blue-500 text-white' : 'border-slate-600 text-slate-300 hover:bg-slate-800/60'}">${l} <span class="opacity-70">(${cnt(k)})</span></button>`).join('');
+      }
+
+      function locRenderList() {
+        const el = document.getElementById('loc-list'); if (!el) return;
+        const q = (locSearch || '').toLowerCase().trim();
+        let rows = locList().map(r => ({ r, s: locState(r) })).filter(x => locMatchFilter(x.s));
+        if (q) rows = rows.filter(({ r }) => [r.code, r.item, r.contract, locVendorName(r), locObraName(r), r.receiver, r.notes].join(' ').toLowerCase().includes(q));
+        rows.sort((a, b) => {
+          const da = a.s.level === 'done', db = b.s.level === 'done';
+          if (da !== db) return da ? 1 : -1;
+          if (da) return String(b.r.returnedAt || '').localeCompare(String(a.r.returnedAt || ''));
+          return String(a.r.end || '9999').localeCompare(String(b.r.end || '9999'));
+        });
+        if (!rows.length) { el.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">${locList().length ? 'Nenhuma locação nesse filtro.' : 'Nenhuma locação registrada ainda. Clique em "+ Nova locação" para começar.'}</p>`; return; }
+        el.innerHTML = `<table class="w-full text-xs text-left"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800"><th class="py-3 px-3">Locação</th><th class="py-3 px-3">Item</th><th class="py-3 px-3">Locadora / Obra</th><th class="py-3 px-3">Retirada</th><th class="py-3 px-3">Devolução</th><th class="py-3 px-3 text-right">Valor</th><th class="py-3 px-3">Status</th><th class="py-3 px-3 text-right">Ações</th></tr></thead><tbody class="divide-y divide-slate-800/80">` +
+          rows.map(({ r, s }) => {
+            const tint = s.level === 'late' ? 'bg-red-500/5' : (s.level === 'near' ? 'bg-amber-500/5' : '');
+            const id = locE(r.id), renewed = locRenewCount(r);
+            const btn = (cls, fn, label) => `<button onclick="${fn}('${id}')" class="px-2 py-1 rounded-lg border ${cls} text-[11px] font-bold">${label}</button>`;
+            const actions = s.level === 'done'
+              ? btn('border-sky-500/40 text-sky-300', 'locReopen', 'Reabrir') + ' ' + btn('border-blue-500/40 text-blue-300', 'locOpen', 'Abrir') + ' ' + btn('border-rose-500/40 text-rose-300', 'locDelete', 'Excluir')
+              : btn('border-emerald-500/40 text-emerald-300', 'locReturn', 'Devolver') + ' ' + btn('border-sky-500/40 text-sky-300', 'locRenew', 'Renovar') + ' ' + btn('border-blue-500/40 text-blue-300', 'locOpen', 'Abrir') + ' ' + btn('border-rose-500/40 text-rose-300', 'locDelete', 'Excluir');
+            const value = s.level === 'done' && r.finalValue != null ? r.finalValue : r.total;
+            return `<tr class="hover:bg-slate-800/40 ${tint} ${s.level === 'done' ? 'opacity-70' : ''}">
+              <td class="py-3 px-3"><div class="font-bold text-slate-200">${locE(r.code)}</div><div class="text-[11px] text-slate-400">${r.contract ? 'Contrato/NF: ' + locE(r.contract) : 'sem contrato/NF'}</div></td>
+              <td class="py-3 px-3"><div class="font-semibold text-white">${locE(r.item)}</div><div class="text-[11px] text-slate-400">Qtd: ${locE(r.qty)}</div></td>
+              <td class="py-3 px-3"><div class="text-slate-200">${locE(locVendorName(r)) || '—'}</div><div class="text-[11px] text-slate-400">${locObraName(r) ? 'Obra: ' + locE(locObraName(r)) : 'sem obra'}</div></td>
+              <td class="py-3 px-3 text-slate-300 whitespace-nowrap">${locBR(r.start)}</td>
+              <td class="py-3 px-3 whitespace-nowrap"><div class="text-slate-200 font-semibold">${s.level === 'done' ? locBR(r.returnedAt) : locBR(r.end)}</div><div class="mt-0.5">${locDueBadge(s)}</div></td>
+              <td class="py-3 px-3 text-right whitespace-nowrap"><div class="font-semibold text-white">${formatBRL(value)}</div><div class="text-[10px] text-slate-500">${formatBRL(r.unit)} / ${locE(String(r.rate || '').toLowerCase())}</div></td>
+              <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${LOC_STATUS_CLS[s.status]}">${locE(s.status)}</span>${renewed ? `<div class="text-[10px] text-sky-300 mt-1">renovada ${renewed}x</div>` : ''}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">${actions}</td></tr>`;
+          }).join('') + '</tbody></table>';
+      }
+
+      /* ---------- cadastro / edição de locação ---------- */
+      function locNew() {
+        if (!locVendors().length) { showToast('Cadastre primeiro a locadora / fornecedor.', true); locSwitch('locadoras'); return; }
+        locEditingId = 'new'; locTotalManual = false; locRenderEditor();
+        document.getElementById('loc-editor')?.scrollIntoView({ behavior: 'smooth' });
+      }
+      function locOpen(id) {
+        const r = locFind(id); if (!r) return;
+        locEditingId = id;
+        locTotalManual = Math.abs(locCalcTotal(r.start, r.end, r.rate, r.unit, r.qty) - Number(r.total || 0)) > 0.009;
+        locRenderEditor();
+        document.getElementById('loc-editor')?.scrollIntoView({ behavior: 'smooth' });
+      }
+      function locCancel() { locEditingId = null; locRenderEditor(); }
+
+      function locObraField(r, inp) {
+        const usable = locEnabledObras();
+        if (!usable) return `<input id="loc-f-obra-txt" class="${inp}" placeholder="Ex: Residencial Aurora" value="${locE(r.obra)}">`;
+        const legacy = r.obra && !r.obraId ? `<option value="__txt" selected>${locE(r.obra)} (texto antigo)</option>` : '';
+        const opts = obrList().filter(w => w.status !== 'Concluída' || w.id === r.obraId).map(w => `<option value="${locE(w.id)}" ${w.id === r.obraId ? 'selected' : ''}>${locE(w.code)} — ${locE(w.name)}</option>`).join('');
+        return `<select id="loc-f-obra" class="${inp}">${legacy}<option value="">— sem obra —</option>${opts}</select>`;
+      }
+      function locEnabledObras() { try { return isModuleEnabledForActiveStore('obras') && obrList().length > 0; } catch (e) { return false; } }
+
+      function locRenderEditor() {
+        const el = document.getElementById('loc-editor'); if (!el) return;
+        if (!locEditingId) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+        const isNew = locEditingId === 'new';
+        const r = isNew ? { rate: 'Diária', start: locTodayIso(), qty: 1 } : locFind(locEditingId);
+        if (!r) { locEditingId = null; el.classList.add('hidden'); el.innerHTML = ''; return; }
+        el.classList.remove('hidden');
+        const lab = 'block text-[11px] text-slate-400 mb-1', inp = 'erp-input w-full px-3 py-2.5 text-xs';
+        const vendorOpts = locVendors().map(v => `<option value="${locE(v.id)}" ${v.id === r.vendorId ? 'selected' : ''}>${locE(v.name)}</option>`).join('');
+        const rateOpts = Object.keys(LOC_PERIODS).map(k => `<option ${k === r.rate ? 'selected' : ''}>${k}</option>`).join('');
+        const hist = isNew ? '' : locHistoryHtml(r);
+        el.innerHTML = `<form onsubmit="locSave(event)" class="space-y-4">
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">${isNew ? 'Nova locação' : 'Editar ' + locE(r.code) + ' — ' + locE(r.item)}</h3><button type="button" onclick="locCancel()" class="text-xs font-semibold text-slate-400 hover:text-white">Fechar</button></div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-4"><label class="${lab}">Locadora / Fornecedor *</label><select id="loc-f-vendor" required class="${inp}"><option value="">— selecione —</option>${vendorOpts}</select></div>
+              <div class="md:col-span-4"><label class="${lab}">Obra / Centro de custo</label>${locObraField(r, inp)}</div>
+              <div class="md:col-span-4"><label class="${lab}">Nº do contrato / pedido / NF</label><input id="loc-f-contract" class="${inp}" value="${locE(r.contract)}"></div>
+              <div class="md:col-span-5"><label class="${lab}">Item / Equipamento *</label><input id="loc-f-item" required class="${inp}" placeholder="Ex: Andaime fachadeiro, betoneira 400L, escora metálica" value="${locE(r.item)}"></div>
+              <div class="md:col-span-2"><label class="${lab}">Quantidade *</label><input type="number" step="any" min="0.001" id="loc-f-qty" required oninput="locRecalc()" class="${inp}" value="${locE(r.qty)}"></div>
+              <div class="md:col-span-2"><label class="${lab}">Retirada (início) *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-f-start" required oninput="locRecalc()" class="${inp}" value="${locE(r.start)}"></div>
+              <div class="md:col-span-3"><label class="${lab}">Devolução prevista *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-f-end" required oninput="locRecalc()" class="${inp}" value="${locE(r.end)}"></div>
+              <div class="md:col-span-2"><label class="${lab}">Tipo de tarifa</label><select id="loc-f-rate" onchange="locRecalc()" class="${inp}">${rateOpts}</select></div>
+              <div class="md:col-span-2"><label class="${lab}">Valor por período (R$)</label><input type="number" step="0.01" min="0" id="loc-f-unit" oninput="locRecalc()" class="${inp}" value="${r.unit != null && r.unit !== '' ? locE(r.unit) : ''}"></div>
+              <div class="md:col-span-3"><label class="${lab}">Valor total previsto (R$)</label><input type="number" step="0.01" min="0" id="loc-f-total" oninput="locMarkTotalManual()" class="${inp}" value="${r.total != null && r.total !== '' ? locE(r.total) : ''}"></div>
+              <div class="md:col-span-5 flex items-end"><p id="loc-f-hint" class="text-[11px] text-slate-500 pb-2"></p></div>
+              <div class="md:col-span-4"><label class="${lab}">Responsável pelo recebimento na obra</label><input id="loc-f-receiver" class="${inp}" value="${locE(r.receiver)}"></div>
+              <div class="md:col-span-8"><label class="${lab}">Observações (condições do equipamento, etc.)</label><textarea id="loc-f-notes" rows="2" class="${inp}">${locE(r.notes)}</textarea></div>
+            </div>
+            <div class="flex gap-2"><button type="submit" class="btn-accent px-4 py-2.5 text-xs font-bold">Salvar</button><button type="button" onclick="locCancel()" class="px-4 py-2.5 rounded-xl border border-slate-600 text-xs font-bold text-slate-300">Cancelar</button></div>
+          </form>${hist}`;
+        locRecalcHint();
+      }
+
+      function locHistoryHtml(r) {
+        const H = (r.history || []).slice().reverse();
+        if (!H.length) return '';
+        const line = h => {
+          const when = h.ts ? new Date(h.ts).toLocaleString('pt-BR') : '';
+          let txt = '';
+          if (h.type === 'create') txt = 'Locação registrada.';
+          else if (h.type === 'renew') txt = `Renovada: ${locBR(h.from)} → ${locBR(h.to)} • acréscimo ${formatBRL(h.ext)} (total ${formatBRL(h.prevTotal)} → ${formatBRL(h.newTotal)})${h.note ? ' • ' + h.note : ''}`;
+          else if (h.type === 'return') txt = `Devolvida em ${locBR(h.date)}${h.lateDays > 0 ? ` (${h.lateDays}d de atraso)` : ''}${h.finalValue != null ? ' • valor final ' + formatBRL(h.finalValue) : ''}${h.note ? ' • ' + h.note : ''}`;
+          else if (h.type === 'reopen') txt = 'Devolução desfeita (locação reaberta).';
+          else if (h.type === 'edit') txt = `Prazo editado: ${locBR(h.from)} → ${locBR(h.to)}`;
+          return `<tr><td class="py-1.5 pr-3 text-slate-500 whitespace-nowrap align-top">${locE(when)}</td><td class="py-1.5 text-slate-200">${locE(txt)}</td></tr>`;
+        };
+        return `<div><h4 class="text-xs font-bold text-white mb-2">Histórico (${H.length})</h4><table class="w-full text-[11px]"><tbody>${H.map(line).join('')}</tbody></table></div>`;
+      }
+
+      function locRecalc() {
+        if (locTotalManual) { locRecalcHint(); return; }
+        const g = id => document.getElementById(id);
+        const t = locCalcTotal(g('loc-f-start')?.value, g('loc-f-end')?.value, g('loc-f-rate')?.value, locNum(g('loc-f-unit')?.value), locNum(g('loc-f-qty')?.value));
+        const el = g('loc-f-total'); if (el) el.value = t > 0 ? t.toFixed(2) : '';
+        locRecalcHint();
+      }
+      function locRecalcHint() {
+        const g = id => document.getElementById(id), h = g('loc-f-hint'); if (!h) return;
+        const t = locPeriodsText(g('loc-f-start')?.value, g('loc-f-end')?.value, g('loc-f-rate')?.value);
+        h.textContent = t ? `${t}${locTotalManual ? ' • total editado manualmente' : ' • total calculado automaticamente'}` : '';
+      }
+
+      function locSave(e) {
+        e.preventDefault();
+        const v = id => (document.getElementById(id)?.value || '').trim();
+        const vendorId = v('loc-f-vendor'); const vendor = locFindVendor(vendorId);
+        if (!vendor) return showToast('Escolha a locadora / fornecedor.', true);
+        const item = v('loc-f-item'); if (!item) return showToast('Informe o item / equipamento.', true);
+        const qty = locNum(v('loc-f-qty')); if (!(qty > 0)) return showToast('Informe uma quantidade válida.', true);
+        const start = v('loc-f-start'), end = v('loc-f-end');
+        if (!locIsDate(start) || !locIsDate(end)) return showToast('Informe as datas completas (ano com 4 dígitos).', true);
+        if (end < start) return showToast('A devolução prevista não pode ser antes da retirada.', true);
+        let obraId = '', obra = '';
+        const sel = document.getElementById('loc-f-obra');
+        if (sel) {
+          if (sel.value === '__txt') { const cur = locEditingId !== 'new' ? locFind(locEditingId) : null; obra = cur ? (cur.obra || '') : ''; }
+          else if (sel.value) { const w = obrFind(sel.value); if (w) { obraId = w.id; obra = w.name; } }
+        } else { obra = v('loc-f-obra-txt'); }
+        const rate = v('loc-f-rate') || 'Diária';
+        const data = {
+          vendorId, vendorName: vendor.name, obraId, obra, contract: v('loc-f-contract'), item, qty, start, end,
+          rate, unit: locNum(v('loc-f-unit')), total: locNum(v('loc-f-total')), receiver: v('loc-f-receiver'), notes: v('loc-f-notes')
+        };
+        const L = locList(), now = new Date().toISOString();
+        if (locEditingId === 'new') {
+          const next = L.reduce((m, x) => Math.max(m, parseInt(String(x.code || '').replace(/\D/g, ''), 10) || 0), 0) + 1;
+          const r = { id: 'RENT-' + Date.now().toString(36).toUpperCase(), code: 'LOC-' + String(next).padStart(3, '0'), status: 'Aberto', createdAt: now, history: [{ ts: now, type: 'create' }], ...data };
+          L.unshift(r);
+          logAudit('Locação registrada', `${r.code} • ${r.item} • ${vendor.name}`);
+          showToast('Locação registrada!');
+        } else {
+          const r = locFind(locEditingId); if (!r) return;
+          if (r.end !== end) { if (!Array.isArray(r.history)) r.history = []; r.history.push({ ts: now, type: 'edit', from: r.end, to: end }); }
+          Object.assign(r, data);
+          logAudit('Locação editada', `${r.code} • ${r.item}`);
+          showToast('Locação atualizada!');
+        }
+        locEditingId = null;
+        saveState();
+        locRender();
+      }
+
+      function locDelete(id) {
+        const r = locFind(id); if (!r) return;
+        if (!confirm(`Excluir a locação "${r.item}" (${r.code})? Não dá para desfazer.`)) return;
+        appState.rentals = locList().filter(x => x.id !== id);
+        if (locEditingId === id) locEditingId = null;
+        logAudit('Locação excluída', `${r.code} • ${r.item}`);
+        saveState();
+        locRender();
+        showToast('Locação excluída.');
+      }
+
+      /* ---------- janelinhas de ação (devolver / renovar) ---------- */
+      function locModal(inner) {
+        document.getElementById('loc-modal')?.remove(); /* só remove a janela anterior: NÃO zera locActionId (já definido por quem chamou) */
+        const w = document.createElement('div');
+        w.id = 'loc-modal';
+        w.className = 'fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4';
+        w.innerHTML = `<div class="w-full max-w-md erp-card p-5 space-y-4 max-h-[90vh] overflow-y-auto">${inner}</div>`;
+        w.addEventListener('mousedown', ev => { if (ev.target === w) locCloseModal(); });
+        document.body.appendChild(w);
+      }
+      function locCloseModal() { document.getElementById('loc-modal')?.remove(); locActionId = null; }
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape') locCloseModal(); });
+
+      function locReturn(id) {
+        const r = locFind(id); if (!r) return;
+        locActionId = id;
+        const lab = 'block text-[11px] text-slate-400 mb-1', inp = 'erp-input w-full px-3 py-2.5 text-xs';
+        locModal(`<div><h3 class="text-sm font-extrabold text-white">Registrar devolução</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">${locE(r.item)} × ${locE(r.qty)} • ${locE(locVendorName(r))}</p>
+            <p class="text-[11px] text-slate-400">Devolução prevista: <strong class="text-slate-200">${locBR(r.end)}</strong></p></div>
+          <div><label class="${lab}">Data real da devolução *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-m-date" class="${inp}" value="${locTodayIso()}"></div>
+          <div><label class="${lab}">Valor final cobrado (opcional)</label><input type="number" step="0.01" min="0" id="loc-m-final" class="${inp}" placeholder="Previsto: ${locE(formatBRL(r.total))}"></div>
+          <div><label class="${lab}">Observações (estado do equipamento na devolução)</label><textarea id="loc-m-note" rows="2" class="${inp}"></textarea></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="locCloseModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button><button type="button" onclick="locConfirmReturn()" class="btn-accent px-4 py-2 text-xs font-bold">Confirmar devolução</button></div>`);
+      }
+      function locConfirmReturn() {
+        const r = locFind(locActionId); if (!r) return;
+        const v = id => (document.getElementById(id)?.value || '').trim();
+        const date = v('loc-m-date');
+        if (!locIsDate(date)) return showToast('Informe a data da devolução (ano com 4 dígitos).', true);
+        if (date < r.start) return showToast('A devolução não pode ser antes da retirada.', true);
+        const finalRaw = v('loc-m-final'), note = v('loc-m-note');
+        const lateDays = Math.max(0, locDaysBetween(r.end, date));
+        r.status = 'Devolvido'; r.returnedAt = date; r.returnNote = note;
+        r.finalValue = finalRaw !== '' ? locNum(finalRaw) : null;
+        if (!Array.isArray(r.history)) r.history = [];
+        r.history.push({ ts: new Date().toISOString(), type: 'return', date, lateDays, finalValue: r.finalValue, note });
+        logAudit('Locação devolvida', `${r.code} • ${r.item} • ${locBR(date)}`);
+        saveState();
+        locCloseModal();
+        locRender();
+        showToast(lateDays > 0 ? `Devolução registrada (${lateDays} dia(s) após o prazo).` : 'Devolução registrada!');
+      }
+
+      function locReopen(id) {
+        const r = locFind(id); if (!r) return;
+        if (!confirm(`Desfazer a devolução de "${r.item}" e voltar a locação para "em aberto"?`)) return;
+        r.status = 'Aberto'; delete r.returnedAt; delete r.finalValue; delete r.returnNote;
+        if (!Array.isArray(r.history)) r.history = [];
+        r.history.push({ ts: new Date().toISOString(), type: 'reopen' });
+        logAudit('Devolução desfeita', `${r.code} • ${r.item}`);
+        saveState();
+        locRender();
+        showToast('Locação reaberta.');
+      }
+
+      function locRenew(id) {
+        const r = locFind(id); if (!r) return;
+        locActionId = id; locExtManual = false;
+        const lab = 'block text-[11px] text-slate-400 mb-1', inp = 'erp-input w-full px-3 py-2.5 text-xs';
+        const base = r.end < locTodayIso() ? locTodayIso() : r.end;
+        const newEnd = locAddDays(base, 7);
+        const rateOpts = Object.keys(LOC_PERIODS).map(k => `<option ${k === r.rate ? 'selected' : ''}>${k}</option>`).join('');
+        locModal(`<div><h3 class="text-sm font-extrabold text-white">Renovar / prorrogar locação</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">${locE(r.item)} × ${locE(r.qty)} • ${locE(locVendorName(r))}</p>
+            <p class="text-[11px] text-slate-400">Devolução atual: <strong class="text-slate-200">${locBR(r.end)}</strong> • Valor atual: <strong class="text-slate-200">${locE(formatBRL(r.total))}</strong></p></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="col-span-2"><label class="${lab}">Nova data de devolução *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-m-end" oninput="locRenewRecalc()" class="${inp}" value="${newEnd}"></div>
+            <div><label class="${lab}">Tipo de tarifa</label><select id="loc-m-rate" onchange="locRenewRecalc()" class="${inp}">${rateOpts}</select></div>
+            <div><label class="${lab}">Valor por período (R$)</label><input type="number" step="0.01" min="0" id="loc-m-unit" oninput="locRenewRecalc()" class="${inp}" value="${locE(r.unit)}"></div>
+            <div class="col-span-2"><label class="${lab}">Valor da prorrogação (R$)</label><input type="number" step="0.01" min="0" id="loc-m-ext" oninput="locMarkExtManual()" class="${inp}"></div>
+          </div>
+          <p id="loc-m-sum" class="text-[11px] text-slate-400"></p>
+          <div><label class="${lab}">Observação da renovação</label><textarea id="loc-m-note" rows="2" class="${inp}" placeholder="Ex: obra atrasou, cliente pediu mais 7 dias"></textarea></div>
+          <div class="flex justify-end gap-2"><button type="button" onclick="locCloseModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button><button type="button" onclick="locConfirmRenew()" class="btn-accent px-4 py-2 text-xs font-bold">Confirmar renovação</button></div>`);
+        locRenewRecalc();
+      }
+      function locRenewRecalc() {
+        const r = locFind(locActionId); if (!r) return;
+        const g = id => document.getElementById(id);
+        if (!locExtManual) {
+          const ext = locCalcTotal(r.end, g('loc-m-end')?.value, g('loc-m-rate')?.value, locNum(g('loc-m-unit')?.value), r.qty);
+          const el = g('loc-m-ext'); if (el) el.value = ext > 0 ? ext.toFixed(2) : '';
+        }
+        locRenewTotal();
+      }
+      function locRenewTotal() {
+        const r = locFind(locActionId); if (!r) return;
+        const s = document.getElementById('loc-m-sum'); if (!s) return;
+        const ext = locNum(document.getElementById('loc-m-ext')?.value);
+        const txt = locPeriodsText(r.end, document.getElementById('loc-m-end')?.value, document.getElementById('loc-m-rate')?.value);
+        s.innerHTML = `${txt ? locE(txt) + ' • ' : ''}Novo valor total previsto: <strong class="text-white">${locE(formatBRL(Number(r.total || 0) + ext))}</strong>`;
+      }
+      function locConfirmRenew() {
+        const r = locFind(locActionId); if (!r) return;
+        const v = id => (document.getElementById(id)?.value || '').trim();
+        const newEnd = v('loc-m-end');
+        if (!locIsDate(newEnd)) return showToast('Informe a nova data de devolução (ano com 4 dígitos).', true);
+        if (newEnd <= r.end) return showToast('A nova data precisa ser depois da devolução atual.', true);
+        const rate = v('loc-m-rate') || r.rate, unit = locNum(v('loc-m-unit')), ext = locNum(v('loc-m-ext')), note = v('loc-m-note');
+        const prevTotal = Number(r.total || 0), newTotal = Math.round((prevTotal + ext) * 100) / 100, from = r.end;
+        if (!Array.isArray(r.history)) r.history = [];
+        r.history.push({ ts: new Date().toISOString(), type: 'renew', from, to: newEnd, rate, unit, ext, prevTotal, newTotal, note });
+        r.end = newEnd; r.rate = rate; r.unit = unit; r.total = newTotal;
+        logAudit('Locação renovada', `${r.code} • ${r.item} • ${locBR(from)} → ${locBR(newEnd)}`);
+        saveState();
+        locCloseModal();
+        locRender();
+        showToast(`Locação renovada até ${locBR(newEnd)}.`);
+      }
+
+      /* ---------- locadoras / fornecedores ---------- */
+      function locRenderVendors() {
+        const body = document.getElementById('loc-body'); if (!body) return;
+        const L = locVendors().slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+        const open = id => locList().filter(r => r.vendorId === id && r.status !== 'Devolvido').length;
+        const total = id => locList().filter(r => r.vendorId === id).length;
+        const rows = L.length ? `<table class="w-full text-xs text-left"><thead><tr class="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800"><th class="py-3 px-3">Locadora / Fornecedor</th><th class="py-3 px-3">CNPJ / CPF</th><th class="py-3 px-3">Telefone / WhatsApp</th><th class="py-3 px-3">E-mail</th><th class="py-3 px-3 text-center">Locações</th><th class="py-3 px-3 text-right">Ações</th></tr></thead><tbody class="divide-y divide-slate-800/80">` +
+          L.map(v => {
+            const wa = locWaLink(v.phone);
+            return `<tr class="hover:bg-slate-800/40">
+              <td class="py-3 px-3"><div class="font-semibold text-white">${locE(v.name)}</div>${v.notes ? `<div class="text-[11px] text-slate-400">${locE(v.notes)}</div>` : ''}</td>
+              <td class="py-3 px-3 text-slate-300 whitespace-nowrap">${locE(locFmtDoc(v.doc)) || '—'}</td>
+              <td class="py-3 px-3 whitespace-nowrap">${v.phone ? locE(v.phone) : '—'} ${wa ? `<a href="${locE(wa)}" target="_blank" rel="noopener" class="ml-1 text-emerald-400 font-bold hover:underline">WhatsApp</a>` : ''}</td>
+              <td class="py-3 px-3 text-slate-300">${v.email ? `<a href="mailto:${locE(v.email)}" class="hover:underline">${locE(v.email)}</a>` : '—'}</td>
+              <td class="py-3 px-3 text-center text-slate-300">${open(v.id)} em aberto <span class="text-slate-500">/ ${total(v.id)}</span></td>
+              <td class="py-3 px-3 text-right whitespace-nowrap"><button onclick="locVendorOpen('${locE(v.id)}')" class="px-2 py-1 rounded-lg border border-blue-500/40 text-blue-300 text-[11px] font-bold">Editar</button> <button onclick="locVendorDelete('${locE(v.id)}')" class="px-2 py-1 rounded-lg border border-rose-500/40 text-rose-300 text-[11px] font-bold">Excluir</button></td></tr>`;
+          }).join('') + '</tbody></table>'
+          : '<p class="text-xs text-slate-400 py-6 text-center">Nenhuma locadora cadastrada ainda. Clique em "+ Nova locadora" para começar.</p>';
+        body.innerHTML = `<div id="loc-vendor-editor" class="hidden erp-card p-5 space-y-4"></div>
+          <div class="erp-card p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-bold text-white">Locadoras / Fornecedores cadastrados</h3><button onclick="locVendorNew()" class="btn-accent px-4 py-2 text-xs font-bold">+ Nova locadora</button></div>
+            <div class="overflow-x-auto">${rows}</div>
+          </div>`;
+        locRenderVendorEditor();
+      }
+      function locVendorNew() { locVendorEditingId = 'new'; locRenderVendorEditor(); document.getElementById('loc-vendor-editor')?.scrollIntoView({ behavior: 'smooth' }); }
+      function locVendorOpen(id) { locVendorEditingId = id; locRenderVendorEditor(); document.getElementById('loc-vendor-editor')?.scrollIntoView({ behavior: 'smooth' }); }
+      function locVendorCancel() { locVendorEditingId = null; locRenderVendorEditor(); }
+      function locRenderVendorEditor() {
+        const el = document.getElementById('loc-vendor-editor'); if (!el) return;
+        if (!locVendorEditingId) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+        const isNew = locVendorEditingId === 'new';
+        const v = isNew ? {} : locFindVendor(locVendorEditingId);
+        if (!v) { locVendorEditingId = null; el.classList.add('hidden'); el.innerHTML = ''; return; }
+        el.classList.remove('hidden');
+        const lab = 'block text-[11px] text-slate-400 mb-1', inp = 'erp-input w-full px-3 py-2.5 text-xs';
+        el.innerHTML = `<form onsubmit="locVendorSave(event)" class="space-y-4">
+            <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">${isNew ? 'Nova locadora / fornecedor' : 'Editar ' + locE(v.name)}</h3><button type="button" onclick="locVendorCancel()" class="text-xs font-semibold text-slate-400 hover:text-white">Fechar</button></div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-6"><label class="${lab}">Nome / Razão Social *</label><input id="loc-v-name" required class="${inp}" value="${locE(v.name)}"></div>
+              <div class="md:col-span-3"><label class="${lab}">CNPJ / CPF</label><input id="loc-v-doc" class="${inp}" placeholder="Somente números ou com pontuação" value="${locE(locFmtDoc(v.doc))}"></div>
+              <div class="md:col-span-3"><label class="${lab}">Telefone / WhatsApp</label><input id="loc-v-phone" class="${inp}" placeholder="(19) 99999-9999" value="${locE(v.phone)}"></div>
+              <div class="md:col-span-5"><label class="${lab}">E-mail</label><input type="email" id="loc-v-email" class="${inp}" value="${locE(v.email)}"></div>
+              <div class="md:col-span-7"><label class="${lab}">Observações</label><input id="loc-v-notes" class="${inp}" value="${locE(v.notes)}"></div>
+            </div>
+            <div class="flex gap-2"><button type="submit" class="btn-accent px-4 py-2.5 text-xs font-bold">Salvar</button><button type="button" onclick="locVendorCancel()" class="px-4 py-2.5 rounded-xl border border-slate-600 text-xs font-bold text-slate-300">Cancelar</button></div>
+          </form>`;
+      }
+      function locVendorSave(e) {
+        e.preventDefault();
+        const g = id => (document.getElementById(id)?.value || '').trim();
+        const name = g('loc-v-name'); if (!name) return showToast('Informe o nome / razão social.', true);
+        const docDigits = g('loc-v-doc').replace(/\D/g, '');
+        if (docDigits && docDigits.length !== 11 && docDigits.length !== 14) return showToast('CPF deve ter 11 dígitos e CNPJ 14 dígitos.', true);
+        const L = locVendors();
+        if (L.some(x => x.id !== locVendorEditingId && String(x.name).toLowerCase() === name.toLowerCase())) return showToast('Já existe uma locadora com esse nome.', true);
+        const data = { name, doc: docDigits, phone: g('loc-v-phone'), email: g('loc-v-email'), notes: g('loc-v-notes') };
+        if (locVendorEditingId === 'new') {
+          const v = { id: 'LCD-' + Date.now().toString(36).toUpperCase(), createdAt: new Date().toISOString(), ...data };
+          L.unshift(v);
+          logAudit('Locadora cadastrada', v.name);
+          showToast('Locadora cadastrada!');
+        } else {
+          const v = locFindVendor(locVendorEditingId); if (!v) return;
+          const renamed = v.name !== name;
+          Object.assign(v, data);
+          if (renamed) locList().forEach(r => { if (r.vendorId === v.id) r.vendorName = v.name; });
+          logAudit('Locadora editada', v.name);
+          showToast('Locadora atualizada!');
+        }
+        locVendorEditingId = null;
+        saveState();
+        locRender();
+      }
+      function locVendorDelete(id) {
+        const v = locFindVendor(id); if (!v) return;
+        const n = locList().filter(r => r.vendorId === id).length;
+        if (n) return showToast(`Esta locadora tem ${n} locação(ões) registrada(s) e não pode ser excluída.`, true);
+        if (!confirm(`Excluir a locadora "${v.name}"? Não dá para desfazer.`)) return;
+        appState.rentalVendors = locVendors().filter(x => x.id !== id);
+        if (locVendorEditingId === id) locVendorEditingId = null;
+        logAudit('Locadora excluída', v.name);
+        saveState();
+        locRender();
+        showToast('Locadora excluída.');
+      }
+
+      /* ---------- alertas: selo no menu + sininho (aviso/popup) ---------- */
+      function locUpdateBadge() {
+        const b = document.getElementById('sidebar-loc-badge'); if (!b) return;
+        if (!locEnabled()) { b.classList.add('hidden'); return; }
+        const c = locCounts(), n = c.late + c.near;
+        try { setTimeout(locCheckNotices, 0); } catch (eN) {}
+        if (!n) { b.classList.add('hidden'); return; }
+        b.classList.remove('hidden');
+        b.textContent = n;
+        b.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full ' + (c.late ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300');
+        b.title = `${c.late} locação(ões) atrasada(s) • ${c.near} para devolver em até ${locAlertDays()} dia(s)`;
+      }
+      function locNotices() {
+        if (!currentUser || !locEnabled()) return [];
+        const items = locUrgent(); if (!items.length) return [];
+        const c = locCounts();
+        const sig = items.map(x => `${x.r.id}:${x.r.end}`).join('|');
+        let h = 0; for (let i = 0; i < sig.length; i++) h = (h * 31 + sig.charCodeAt(i)) | 0;
+        const lines = items.slice(0, 8).map(({ r, s }) => `• ${r.item} (${r.qty}) — ${locVendorName(r)}${locObraName(r) ? ' • Obra: ' + locObraName(r) : ''} — ${locDueLabel(s).toLowerCase()} (${locBR(r.end)})`);
+        if (items.length > 8) lines.push(`+ ${items.length - 8} outra(s). Veja em Locações de Obras.`);
+        return [{
+          id: `loc-${locTodayIso()}-${(h >>> 0).toString(36)}`,
+          ts: new Date().toISOString(),
+          level: c.late ? 'importante' : 'aviso',
+          audience: 'todos',
+          title: `Locações: ${c.late} atrasada(s) e ${c.near} para devolver em até ${locAlertDays()} dia(s)`,
+          body: lines.join('\n')
+        }];
+      }
+      let _locNoticeShownSig = '';
+      function locCheckNotices() {
+        try {
+          if (!currentUser) return;
+          const n = locNotices()[0];
+          updateNoticeBadge();
+          if (!n || n.id === _locNoticeShownSig) return;
+          _locNoticeShownSig = n.id;
+          if (!getReadNoticeIds().has(n.id)) showNoticePopup();
+        } catch (e) {}
+      }
+      /* a data muda sozinha: reavalia os prazos de tempos em tempos (e quando a aba volta a ficar visível) */
+      setInterval(() => { try { if (currentUser) locUpdateBadge(); } catch (e) {} }, 300000);
+      document.addEventListener('visibilitychange', () => { try { if (document.visibilityState === 'visible' && currentUser) locUpdateBadge(); } catch (e) {} });
+
+
+      /* Funções chamadas pelos botões (onclick) precisam estar em window, pois o sistema roda dentro de uma função fechada. */
+      Object.assign(window, {
+        locSwitch, locNew, locOpen, locCancel, locSave, locDelete, locReturn, locConfirmReturn, locReopen,
+        locRenew, locRenewRecalc, locRenewTotal, locConfirmRenew, locCloseModal, locRecalc, locSetFilter,
+        locSetAlertDays, locSetSearch, locMarkTotalManual, locMarkExtManual,
+        locVendorNew, locVendorOpen, locVendorCancel, locVendorSave, locVendorDelete
+      });
+
       /* ==================== CONTAS A PAGAR / A RECEBER / FLUXO DE CAIXA ====================
          A pagar  = appState.costs (os mesmos lançamentos de Custos & Despesas; ganharam dueDate/supplier).
          A receber = appState.receivables (novo). Dar baixa lança no Livro Caixa (appState.transactions). */
@@ -8398,6 +9041,7 @@ NOTIFY pgrst, 'reload schema';`;
         if (viewId === 'orcamentos') { populateQuoteFormOptions(); renderQuoteDraftItems(); renderQuotesTable(); }
         if (viewId === 'custos') { renderCostsTable(); obrFillCostSelect(''); }
         if (viewId === 'obras') obrRender();
+        if (viewId === 'locacoes') locRender();
         if (viewId === 'contas') ctrRender();
         if (viewId === 'entidades') renderEntitiesTable();
         if (viewId === 'cotacoes') cotRender();
@@ -8444,6 +9088,7 @@ NOTIFY pgrst, 'reload schema';`;
       function updateDashboardKPIs() {
         try { renderTodayPanel(); } catch (e) { console.error('Painel do dia:', e); }
         try { updateExpiryBadge(); } catch (e) {}
+        try { locUpdateBadge(); } catch (e) {}
         const salesRevenue = appState.sales.reduce((acc, s) => acc + saleNet(s), 0);
         const effectiveRevenue = Number(appState.customRevenue) > 0 ? Number(appState.customRevenue) : salesRevenue;
         const { balance } = computeFinancialSummary();
@@ -10535,6 +11180,7 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         const manager = isManagerOrMaster();
         let expN = [];
         try { expN = expiryNotices(); } catch (eE) {}
+        try { expN = expN.concat(locNotices()); } catch (eL) {}
         return [].concat(expN, platformNotices, RELEASE_NOTES)
           .filter(n => n.audience === 'todos' || (n.audience === 'gestao' && manager))
           .sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
