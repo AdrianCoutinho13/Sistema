@@ -7994,6 +7994,9 @@ NOTIFY pgrst, 'reload schema';`;
         return 'https://wa.me/' + d;
       }
 
+      function locFreight(r) { return Number(r.freightOut || 0) + Number(r.freightBack || 0); }
+      function locGrand(r) { return Math.round((Number(r.total || 0) + locFreight(r)) * 100) / 100; }
+
       /* ---------- situação de cada locação ---------- */
       function locRenewCount(r) { return (r.history || []).filter(h => h.type === 'renew').length; }
       function locState(r) {
@@ -8022,7 +8025,7 @@ NOTIFY pgrst, 'reload schema';`;
         locList().forEach(r => {
           const s = locState(r);
           if (s.level === 'done') { c.done++; return; }
-          c.open++; c.openValue += Number(r.total || 0);
+          c.open++; c.openValue += locGrand(r);
           if (s.level === 'late') c.late++; else if (s.level === 'near') c.near++; else c.ok++;
           if (s.diff === 0) c.today++;
         });
@@ -8151,14 +8154,14 @@ NOTIFY pgrst, 'reload schema';`;
             const actions = s.level === 'done'
               ? btn('border-sky-500/40 text-sky-300', 'locReopen', 'Reabrir') + ' ' + btn('border-blue-500/40 text-blue-300', 'locOpen', 'Abrir') + ' ' + btn('border-rose-500/40 text-rose-300', 'locDelete', 'Excluir')
               : btn('border-emerald-500/40 text-emerald-300', 'locReturn', 'Devolver') + ' ' + btn('border-sky-500/40 text-sky-300', 'locRenew', 'Renovar') + ' ' + btn('border-blue-500/40 text-blue-300', 'locOpen', 'Abrir') + ' ' + btn('border-rose-500/40 text-rose-300', 'locDelete', 'Excluir');
-            const value = s.level === 'done' && r.finalValue != null ? r.finalValue : r.total;
+            const value = s.level === 'done' && r.finalValue != null ? r.finalValue : locGrand(r);
             return `<tr class="hover:bg-slate-800/40 ${tint} ${s.level === 'done' ? 'opacity-70' : ''}">
               <td class="py-3 px-3"><div class="font-bold text-slate-200">${locE(r.code)}</div><div class="text-[11px] text-slate-400">${r.contract ? 'Contrato/NF: ' + locE(r.contract) : 'sem contrato/NF'}</div></td>
               <td class="py-3 px-3"><div class="font-semibold text-white">${locE(r.item)}</div><div class="text-[11px] text-slate-400">Qtd: ${locE(r.qty)}</div></td>
               <td class="py-3 px-3"><div class="text-slate-200">${locE(locVendorName(r)) || '—'}</div><div class="text-[11px] text-slate-400">${locObraName(r) ? 'Obra: ' + locE(locObraName(r)) : 'sem obra'}</div></td>
               <td class="py-3 px-3 text-slate-300 whitespace-nowrap">${locBR(r.start)}</td>
               <td class="py-3 px-3 whitespace-nowrap"><div class="text-slate-200 font-semibold">${s.level === 'done' ? locBR(r.returnedAt) : locBR(r.end)}</div><div class="mt-0.5">${locDueBadge(s)}</div></td>
-              <td class="py-3 px-3 text-right whitespace-nowrap"><div class="font-semibold text-white">${formatBRL(value)}</div><div class="text-[10px] text-slate-500">${formatBRL(r.unit)} / ${locE(String(r.rate || '').toLowerCase())}</div></td>
+              <td class="py-3 px-3 text-right whitespace-nowrap"><div class="font-semibold text-white">${formatBRL(value)}</div><div class="text-[10px] text-slate-500">${formatBRL(r.unit)} / ${locE(String(r.rate || '').toLowerCase())}</div>${locFreight(r) > 0 ? `<div class="text-[10px] text-slate-500">frete: ${formatBRL(locFreight(r))}</div>` : ''}</td>
               <td class="py-3 px-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${LOC_STATUS_CLS[s.status]}">${locE(s.status)}</span>${renewed ? `<div class="text-[10px] text-sky-300 mt-1">renovada ${renewed}x</div>` : ''}</td>
               <td class="py-3 px-3 text-right whitespace-nowrap">${actions}</td></tr>`;
           }).join('') + '</tbody></table>';
@@ -8212,7 +8215,9 @@ NOTIFY pgrst, 'reload schema';`;
               <div class="md:col-span-2"><label class="${lab}">Tipo de tarifa</label><select id="loc-f-rate" onchange="locRecalc()" class="${inp}">${rateOpts}</select></div>
               <div class="md:col-span-2"><label class="${lab}">Valor por período (R$)</label><input type="number" step="0.01" min="0" id="loc-f-unit" oninput="locRecalc()" class="${inp}" value="${r.unit != null && r.unit !== '' ? locE(r.unit) : ''}"></div>
               <div class="md:col-span-3"><label class="${lab}">Valor total previsto (R$)</label><input type="number" step="0.01" min="0" id="loc-f-total" oninput="locMarkTotalManual()" class="${inp}" value="${r.total != null && r.total !== '' ? locE(r.total) : ''}"></div>
-              <div class="md:col-span-5 flex items-end"><p id="loc-f-hint" class="text-[11px] text-slate-500 pb-2"></p></div>
+              <div class="md:col-span-2"><label class="${lab}">Frete de entrega (R$)</label><input type="number" step="0.01" min="0" id="loc-f-freight-out" oninput="locRecalcHint()" class="${inp}" placeholder="0,00" value="${locE(r.freightOut || '')}"></div>
+              <div class="md:col-span-3"><label class="${lab}">Frete de retirada (R$)</label><input type="number" step="0.01" min="0" id="loc-f-freight-back" oninput="locRecalcHint()" class="${inp}" placeholder="0,00" value="${locE(r.freightBack || '')}"></div>
+              <div class="md:col-span-12"><p id="loc-f-hint" class="text-[11px] text-slate-400"></p></div>
               <div class="md:col-span-4"><label class="${lab}">Responsável pelo recebimento na obra</label><input id="loc-f-receiver" class="${inp}" value="${locE(r.receiver)}"></div>
               <div class="md:col-span-8"><label class="${lab}">Observações (condições do equipamento, etc.)</label><textarea id="loc-f-notes" rows="2" class="${inp}">${locE(r.notes)}</textarea></div>
             </div>
@@ -8247,7 +8252,12 @@ NOTIFY pgrst, 'reload schema';`;
       function locRecalcHint() {
         const g = id => document.getElementById(id), h = g('loc-f-hint'); if (!h) return;
         const t = locPeriodsText(g('loc-f-start')?.value, g('loc-f-end')?.value, g('loc-f-rate')?.value);
-        h.textContent = t ? `${t}${locTotalManual ? ' • total editado manualmente' : ' • total calculado automaticamente'}` : '';
+        const freight = locNum(g('loc-f-freight-out')?.value) + locNum(g('loc-f-freight-back')?.value);
+        const grand = locNum(g('loc-f-total')?.value) + freight;
+        const parts = [];
+        if (t) parts.push(t, locTotalManual ? 'total editado manualmente' : 'total calculado automaticamente');
+        if (freight > 0) parts.push(`Total com frete: ${formatBRL(grand)}`);
+        h.textContent = parts.join(' • ');
       }
 
       function locSave(e) {
@@ -8269,7 +8279,7 @@ NOTIFY pgrst, 'reload schema';`;
         const rate = v('loc-f-rate') || 'Diária';
         const data = {
           vendorId, vendorName: vendor.name, obraId, obra, contract: v('loc-f-contract'), item, qty, start, end,
-          rate, unit: locNum(v('loc-f-unit')), total: locNum(v('loc-f-total')), receiver: v('loc-f-receiver'), notes: v('loc-f-notes')
+          rate, unit: locNum(v('loc-f-unit')), total: locNum(v('loc-f-total')), freightOut: locNum(v('loc-f-freight-out')), freightBack: locNum(v('loc-f-freight-back')), receiver: v('loc-f-receiver'), notes: v('loc-f-notes')
         };
         const L = locList(), now = new Date().toISOString();
         if (locEditingId === 'new') {
@@ -8322,7 +8332,7 @@ NOTIFY pgrst, 'reload schema';`;
             <p class="text-[11px] text-slate-400 mt-0.5">${locE(r.item)} × ${locE(r.qty)} • ${locE(locVendorName(r))}</p>
             <p class="text-[11px] text-slate-400">Devolução prevista: <strong class="text-slate-200">${locBR(r.end)}</strong></p></div>
           <div><label class="${lab}">Data real da devolução *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-m-date" class="${inp}" value="${locTodayIso()}"></div>
-          <div><label class="${lab}">Valor final cobrado (opcional)</label><input type="number" step="0.01" min="0" id="loc-m-final" class="${inp}" placeholder="Previsto: ${locE(formatBRL(r.total))}"></div>
+          <div><label class="${lab}">Valor final cobrado (opcional)</label><input type="number" step="0.01" min="0" id="loc-m-final" class="${inp}" placeholder="Previsto: ${locE(formatBRL(locGrand(r)))}${locFreight(r) > 0 ? ' (com frete)' : ''}"></div>
           <div><label class="${lab}">Observações (estado do equipamento na devolução)</label><textarea id="loc-m-note" rows="2" class="${inp}"></textarea></div>
           <div class="flex justify-end gap-2"><button type="button" onclick="locCloseModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Cancelar</button><button type="button" onclick="locConfirmReturn()" class="btn-accent px-4 py-2 text-xs font-bold">Confirmar devolução</button></div>`);
       }
