@@ -7997,6 +7997,41 @@ NOTIFY pgrst, 'reload schema';`;
       function locFreight(r) { return Number(r.freightOut || 0) + Number(r.freightBack || 0); }
       function locGrand(r) { return Math.round((Number(r.total || 0) + locFreight(r)) * 100) / 100; }
 
+      /* ---------- vários itens por locação ----------
+         Com 2 ou mais itens, r.unit guarda o valor do conjunto por período. */
+      function locItems(r) { return Array.isArray(r.items) && r.items.length ? r.items : [{ name: r.item || '', qty: r.qty || 1, unit: r.unit }]; }
+      function locMulti(r) { return locItems(r).length > 1; }
+      function locQtyFactor(r) { return locMulti(r) ? 1 : r.qty; }
+      function locQtySuffix(r) { return locMulti(r) ? '' : ` × ${locE(r.qty)}`; }
+      function locItemRow(it) {
+        const inp = 'erp-input w-full px-3 py-2.5 text-xs';
+        return `<div class="loc-item grid grid-cols-12 gap-2">
+          <input class="loc-i-name col-span-12 md:col-span-7 ${inp}" required placeholder="Ex: Andaime fachadeiro, betoneira 400L, escora metálica" aria-label="Item / Equipamento" value="${locE(it.name)}">
+          <input type="number" step="any" min="0.001" required oninput="locRecalc()" class="loc-i-qty col-span-4 md:col-span-2 ${inp}" placeholder="Qtd" aria-label="Quantidade" value="${locE(it.qty)}">
+          <input type="number" step="0.01" min="0" oninput="locRecalc()" class="loc-i-unit col-span-6 md:col-span-2 ${inp}" placeholder="0,00" aria-label="Valor por período (R$)" value="${it.unit != null && it.unit !== '' ? locE(it.unit) : ''}">
+          <button type="button" onclick="locRemoveItem(this)" aria-label="Remover item" class="col-span-2 md:col-span-1 rounded-xl border border-rose-500/40 text-rose-300 text-xs font-bold">✕</button>
+        </div>`;
+      }
+      function locAddItem() {
+        const box = document.getElementById('loc-f-items'); if (!box) return;
+        box.insertAdjacentHTML('beforeend', locItemRow({ name: '', qty: 1 }));
+        box.lastElementChild.querySelector('.loc-i-name').focus();
+        locRecalc();
+      }
+      function locRemoveItem(btn) {
+        if (document.querySelectorAll('#loc-f-items .loc-item').length < 2) return showToast('A locação precisa de pelo menos um item.', true);
+        btn.closest('.loc-item').remove();
+        locRecalc();
+      }
+      function locReadItems() {
+        return Array.from(document.querySelectorAll('#loc-f-items .loc-item')).map(el => ({
+          name: el.querySelector('.loc-i-name').value.trim(),
+          qty: locNum(el.querySelector('.loc-i-qty').value),
+          unit: locNum(el.querySelector('.loc-i-unit').value)
+        }));
+      }
+      function locPerPeriod(items) { return Math.round(items.reduce((t, i) => t + i.qty * i.unit, 0) * 100) / 100; }
+
       /* ---------- situação de cada locação ---------- */
       function locRenewCount(r) { return (r.history || []).filter(h => h.type === 'renew').length; }
       function locState(r) {
@@ -8099,7 +8134,7 @@ NOTIFY pgrst, 'reload schema';`;
         const rows = items.slice(0, 8).map(({ r, s }) => `
           <div class="flex flex-wrap items-center justify-between gap-2 py-2">
             <div class="min-w-0">
-              <div class="font-semibold text-white truncate">${locE(r.item)} <span class="text-slate-400 font-normal">× ${locE(r.qty)}</span></div>
+              <div class="font-semibold text-white truncate">${locE(r.item)}<span class="text-slate-400 font-normal">${locQtySuffix(r)}</span></div>
               <div class="text-[11px] text-slate-400">${locE(locVendorName(r))}${locObraName(r) ? ' • Obra: ' + locE(locObraName(r)) : ''} • devolução ${locBR(r.end)}</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">${locDueBadge(s)}
@@ -8157,7 +8192,7 @@ NOTIFY pgrst, 'reload schema';`;
             const value = s.level === 'done' && r.finalValue != null ? r.finalValue : locGrand(r);
             return `<tr class="hover:bg-slate-800/40 ${tint} ${s.level === 'done' ? 'opacity-70' : ''}">
               <td class="py-3 px-3"><div class="font-bold text-slate-200">${locE(r.code)}</div><div class="text-[11px] text-slate-400">${r.contract ? 'Contrato/NF: ' + locE(r.contract) : 'sem contrato/NF'}</div></td>
-              <td class="py-3 px-3"><div class="font-semibold text-white">${locE(r.item)}</div><div class="text-[11px] text-slate-400">Qtd: ${locE(r.qty)}</div></td>
+              <td class="py-3 px-3">${locItems(r).map(i => `<div class="font-semibold text-white">${locE(i.name)}</div><div class="text-[11px] text-slate-400">Qtd: ${locE(i.qty)}</div>`).join('')}</td>
               <td class="py-3 px-3"><div class="text-slate-200">${locE(locVendorName(r)) || '—'}</div><div class="text-[11px] text-slate-400">${locObraName(r) ? 'Obra: ' + locE(locObraName(r)) : 'sem obra'}</div></td>
               <td class="py-3 px-3 text-slate-300 whitespace-nowrap">${locBR(r.start)}</td>
               <td class="py-3 px-3 whitespace-nowrap"><div class="text-slate-200 font-semibold">${s.level === 'done' ? locBR(r.returnedAt) : locBR(r.end)}</div><div class="mt-0.5">${locDueBadge(s)}</div></td>
@@ -8176,7 +8211,7 @@ NOTIFY pgrst, 'reload schema';`;
       function locOpen(id) {
         const r = locFind(id); if (!r) return;
         locEditingId = id;
-        locTotalManual = Math.abs(locCalcTotal(r.start, r.end, r.rate, r.unit, r.qty) - Number(r.total || 0)) > 0.009;
+        locTotalManual = Math.abs(locCalcTotal(r.start, r.end, r.rate, r.unit, locQtyFactor(r)) - Number(r.total || 0)) > 0.009;
         locRenderEditor();
         document.getElementById('loc-editor')?.scrollIntoView({ behavior: 'smooth' });
       }
@@ -8208,12 +8243,14 @@ NOTIFY pgrst, 'reload schema';`;
               <div class="md:col-span-4"><label class="${lab}">Locadora / Fornecedor *</label><select id="loc-f-vendor" required class="${inp}"><option value="">— selecione —</option>${vendorOpts}</select></div>
               <div class="md:col-span-4"><label class="${lab}">Obra / Centro de custo</label>${locObraField(r, inp)}</div>
               <div class="md:col-span-4"><label class="${lab}">Nº do contrato / pedido / NF</label><input id="loc-f-contract" class="${inp}" value="${locE(r.contract)}"></div>
-              <div class="md:col-span-5"><label class="${lab}">Item / Equipamento *</label><input id="loc-f-item" required class="${inp}" placeholder="Ex: Andaime fachadeiro, betoneira 400L, escora metálica" value="${locE(r.item)}"></div>
-              <div class="md:col-span-2"><label class="${lab}">Quantidade *</label><input type="number" step="any" min="0.001" id="loc-f-qty" required oninput="locRecalc()" class="${inp}" value="${locE(r.qty)}"></div>
+              <div class="md:col-span-12 space-y-2">
+                <div class="grid grid-cols-12 gap-2 text-[11px] text-slate-400"><span class="col-span-12 md:col-span-7">Item / Equipamento *</span><span class="hidden md:block md:col-span-2">Quantidade *</span><span class="hidden md:block md:col-span-2">Valor por período (R$)</span></div>
+                <div id="loc-f-items" class="space-y-2">${locItems(r).map(locItemRow).join('')}</div>
+                <button type="button" onclick="locAddItem()" class="px-3 py-2 rounded-xl border border-sky-500/40 text-sky-300 text-xs font-bold">+ Adicionar item</button>
+              </div>
               <div class="md:col-span-2"><label class="${lab}">Retirada (início) *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-f-start" required oninput="locRecalc()" class="${inp}" value="${locE(r.start)}"></div>
               <div class="md:col-span-3"><label class="${lab}">Devolução prevista *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-f-end" required oninput="locRecalc()" class="${inp}" value="${locE(r.end)}"></div>
               <div class="md:col-span-2"><label class="${lab}">Tipo de tarifa</label><select id="loc-f-rate" onchange="locRecalc()" class="${inp}">${rateOpts}</select></div>
-              <div class="md:col-span-2"><label class="${lab}">Valor por período (R$)</label><input type="number" step="0.01" min="0" id="loc-f-unit" oninput="locRecalc()" class="${inp}" value="${r.unit != null && r.unit !== '' ? locE(r.unit) : ''}"></div>
               <div class="md:col-span-3"><label class="${lab}">Valor total previsto (R$)</label><input type="number" step="0.01" min="0" id="loc-f-total" oninput="locMarkTotalManual()" class="${inp}" value="${r.total != null && r.total !== '' ? locE(r.total) : ''}"></div>
               <div class="md:col-span-2"><label class="${lab}">Frete de entrega (R$)</label><input type="number" step="0.01" min="0" id="loc-f-freight-out" oninput="locRecalcHint()" class="${inp}" placeholder="0,00" value="${locE(r.freightOut || '')}"></div>
               <div class="md:col-span-3"><label class="${lab}">Frete de retirada (R$)</label><input type="number" step="0.01" min="0" id="loc-f-freight-back" oninput="locRecalcHint()" class="${inp}" placeholder="0,00" value="${locE(r.freightBack || '')}"></div>
@@ -8245,7 +8282,7 @@ NOTIFY pgrst, 'reload schema';`;
       function locRecalc() {
         if (locTotalManual) { locRecalcHint(); return; }
         const g = id => document.getElementById(id);
-        const t = locCalcTotal(g('loc-f-start')?.value, g('loc-f-end')?.value, g('loc-f-rate')?.value, locNum(g('loc-f-unit')?.value), locNum(g('loc-f-qty')?.value));
+        const t = locCalcTotal(g('loc-f-start')?.value, g('loc-f-end')?.value, g('loc-f-rate')?.value, locPerPeriod(locReadItems()), 1);
         const el = g('loc-f-total'); if (el) el.value = t > 0 ? t.toFixed(2) : '';
         locRecalcHint();
       }
@@ -8265,8 +8302,11 @@ NOTIFY pgrst, 'reload schema';`;
         const v = id => (document.getElementById(id)?.value || '').trim();
         const vendorId = v('loc-f-vendor'); const vendor = locFindVendor(vendorId);
         if (!vendor) return showToast('Escolha a locadora / fornecedor.', true);
-        const item = v('loc-f-item'); if (!item) return showToast('Informe o item / equipamento.', true);
-        const qty = locNum(v('loc-f-qty')); if (!(qty > 0)) return showToast('Informe uma quantidade válida.', true);
+        const items = locReadItems(); if (!items.length || items.some(i => !i.name)) return showToast('Informe o nome de todos os itens.', true);
+        if (items.some(i => !(i.qty > 0))) return showToast('Informe uma quantidade válida em todos os itens.', true);
+        const multi = items.length > 1;
+        const item = multi ? items.map(i => `${i.qty}× ${i.name}`).join(', ') : items[0].name;
+        const qty = multi ? items.reduce((t, i) => t + i.qty, 0) : items[0].qty;
         const start = v('loc-f-start'), end = v('loc-f-end');
         if (!locIsDate(start) || !locIsDate(end)) return showToast('Informe as datas completas (ano com 4 dígitos).', true);
         if (end < start) return showToast('A devolução prevista não pode ser antes da retirada.', true);
@@ -8279,7 +8319,7 @@ NOTIFY pgrst, 'reload schema';`;
         const rate = v('loc-f-rate') || 'Diária';
         const data = {
           vendorId, vendorName: vendor.name, obraId, obra, contract: v('loc-f-contract'), item, qty, start, end,
-          rate, unit: locNum(v('loc-f-unit')), total: locNum(v('loc-f-total')), freightOut: locNum(v('loc-f-freight-out')), freightBack: locNum(v('loc-f-freight-back')), receiver: v('loc-f-receiver'), notes: v('loc-f-notes')
+          items, rate, unit: multi ? locPerPeriod(items) : items[0].unit, total: locNum(v('loc-f-total')), freightOut: locNum(v('loc-f-freight-out')), freightBack: locNum(v('loc-f-freight-back')), receiver: v('loc-f-receiver'), notes: v('loc-f-notes')
         };
         const L = locList(), now = new Date().toISOString();
         if (locEditingId === 'new') {
@@ -8329,7 +8369,7 @@ NOTIFY pgrst, 'reload schema';`;
         locActionId = id;
         const lab = 'block text-[11px] text-slate-400 mb-1', inp = 'erp-input w-full px-3 py-2.5 text-xs';
         locModal(`<div><h3 class="text-sm font-extrabold text-white">Registrar devolução</h3>
-            <p class="text-[11px] text-slate-400 mt-0.5">${locE(r.item)} × ${locE(r.qty)} • ${locE(locVendorName(r))}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${locE(r.item)}${locQtySuffix(r)} • ${locE(locVendorName(r))}</p>
             <p class="text-[11px] text-slate-400">Devolução prevista: <strong class="text-slate-200">${locBR(r.end)}</strong></p></div>
           <div><label class="${lab}">Data real da devolução *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-m-date" class="${inp}" value="${locTodayIso()}"></div>
           <div><label class="${lab}">Valor final cobrado (opcional)</label><input type="number" step="0.01" min="0" id="loc-m-final" class="${inp}" placeholder="Previsto: ${locE(formatBRL(locGrand(r)))}${locFreight(r) > 0 ? ' (com frete)' : ''}"></div>
@@ -8375,7 +8415,7 @@ NOTIFY pgrst, 'reload schema';`;
         const newEnd = locAddDays(base, 7);
         const rateOpts = Object.keys(LOC_PERIODS).map(k => `<option ${k === r.rate ? 'selected' : ''}>${k}</option>`).join('');
         locModal(`<div><h3 class="text-sm font-extrabold text-white">Renovar / prorrogar locação</h3>
-            <p class="text-[11px] text-slate-400 mt-0.5">${locE(r.item)} × ${locE(r.qty)} • ${locE(locVendorName(r))}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${locE(r.item)}${locQtySuffix(r)} • ${locE(locVendorName(r))}</p>
             <p class="text-[11px] text-slate-400">Devolução atual: <strong class="text-slate-200">${locBR(r.end)}</strong> • Valor atual: <strong class="text-slate-200">${locE(formatBRL(r.total))}</strong></p></div>
           <div class="grid grid-cols-2 gap-3">
             <div class="col-span-2"><label class="${lab}">Nova data de devolução *</label><input type="date" min="2000-01-01" max="2100-12-31" id="loc-m-end" oninput="locRenewRecalc()" class="${inp}" value="${newEnd}"></div>
@@ -8392,7 +8432,7 @@ NOTIFY pgrst, 'reload schema';`;
         const r = locFind(locActionId); if (!r) return;
         const g = id => document.getElementById(id);
         if (!locExtManual) {
-          const ext = locCalcTotal(r.end, g('loc-m-end')?.value, g('loc-m-rate')?.value, locNum(g('loc-m-unit')?.value), r.qty);
+          const ext = locCalcTotal(r.end, g('loc-m-end')?.value, g('loc-m-rate')?.value, locNum(g('loc-m-unit')?.value), locQtyFactor(r));
           const el = g('loc-m-ext'); if (el) el.value = ext > 0 ? ext.toFixed(2) : '';
         }
         locRenewTotal();
@@ -8527,7 +8567,7 @@ NOTIFY pgrst, 'reload schema';`;
         const c = locCounts();
         const sig = items.map(x => `${x.r.id}:${x.r.end}`).join('|');
         let h = 0; for (let i = 0; i < sig.length; i++) h = (h * 31 + sig.charCodeAt(i)) | 0;
-        const lines = items.slice(0, 8).map(({ r, s }) => `• ${r.item} (${r.qty}) — ${locVendorName(r)}${locObraName(r) ? ' • Obra: ' + locObraName(r) : ''} — ${locDueLabel(s).toLowerCase()} (${locBR(r.end)})`);
+        const lines = items.slice(0, 8).map(({ r, s }) => `• ${r.item}${locMulti(r) ? '' : ` (${r.qty})`} — ${locVendorName(r)}${locObraName(r) ? ' • Obra: ' + locObraName(r) : ''} — ${locDueLabel(s).toLowerCase()} (${locBR(r.end)})`);
         if (items.length > 8) lines.push(`+ ${items.length - 8} outra(s). Veja em Locações de Obras.`);
         return [{
           id: `loc-${locTodayIso()}-${(h >>> 0).toString(36)}`,
