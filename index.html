@@ -1757,7 +1757,19 @@
               </button>
             </div>
 
-            <p class="text-[10px] text-slate-500 leading-relaxed">Bipe o código e o item entra no carrinho • várias unidades: <strong>3*código</strong> • peso/metro: <strong>0,5*código</strong> • <strong>F2</strong> finalizar • <strong>F4</strong> buscar • <strong>F8</strong> limpar carrinho</p>
+            <div id="pdv-scanner-box" class="hidden rounded-xl overflow-hidden bg-black border border-amber-500/40 p-2 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-amber-400">📷 Câmera ligada: aponte para o código de barras</span>
+                <button type="button" onclick="stopPDVCameraScan()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold">Fechar Câmera</button>
+              </div>
+              <div class="relative">
+                <video id="pdv-scanner-video" class="w-full h-52 sm:h-60 object-cover rounded-lg" autoplay playsinline muted></video>
+                <div class="pointer-events-none absolute inset-x-6 top-1/2 h-0.5 bg-red-500/70"></div>
+              </div>
+              <div id="pdv-scanner-status" class="text-[11px] text-slate-300 text-center">Aguardando leitura...</div>
+            </div>
+
+            <p class="text-[10px] text-slate-500 leading-relaxed">Bipe o código e o item entra no carrinho • várias unidades: <strong>3*código</strong> • peso/metro: <strong>0,5*código</strong> • <strong>F2</strong> finalizar • <strong>F4</strong> buscar • <strong>F8</strong> limpar carrinho • <strong>No celular:</strong> toque em <strong>Bipar Código</strong> para usar a câmera</p>
             <div id="pdv-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
           </div>
 
@@ -9042,6 +9054,7 @@ NOTIFY pgrst, 'reload schema';`;
         if (viewId === 'custos') { renderCostsTable(); obrFillCostSelect(''); }
         if (viewId === 'obras') obrRender();
         if (viewId === 'locacoes') locRender();
+        if (viewId !== 'vendas') { try { stopPDVCameraScan(); } catch (eCam) {} }
         if (viewId === 'contas') ctrRender();
         if (viewId === 'entidades') renderEntitiesTable();
         if (viewId === 'cotacoes') cotRender();
@@ -9989,13 +10002,129 @@ ${can('deleteProduct') ? `<button onclick="deleteProduct('${escapeHtmlStr(p.id)}
         if (btn) btn.textContent = 'Ler com Câmera';
       }
 
-      function openBarcodeQuickScanPDV() {
+      /* ===== PDV: leitura do código de barras pela câmera (celular ou notebook) =====
+         A câmera fica ligada e cada produto lido entra no carrinho, em sequência. O mesmo código só é
+         lido de novo depois de sair da frente da câmera por ~1,5 s (evita adicionar o mesmo item várias vezes). */
+      let pdvScanStream = null, pdvScanTimer = null, pdvScanZxing = null, pdvScanLast = { code: '', seen: 0 };
+
+      function stopPDVCameraScan() {
+        clearInterval(pdvScanTimer); pdvScanTimer = null;
+        if (pdvScanZxing) { try { pdvScanZxing.reset(); } catch (e) {} pdvScanZxing = null; }
+        if (pdvScanStream) { pdvScanStream.getTracks().forEach(t => t.stop()); pdvScanStream = null; }
+        const video = document.getElementById('pdv-scanner-video');
+        if (video) { try { video.srcObject = null; } catch (e) {} }
+        document.getElementById('pdv-scanner-box')?.classList.add('hidden');
+      }
+
+      function pdvScanStatus(msg, ok) {
+        const el = document.getElementById('pdv-scanner-status'); if (!el) return;
+        el.textContent = msg;
+        el.className = 'text-[11px] text-center ' + (ok === false ? 'text-red-400 font-bold' : (ok ? 'text-emerald-400 font-bold' : 'text-slate-300'));
+      }
+
+      function pdvScanHandle(rawCode) {
+        const clean = String(rawCode || '').trim();
+        if (!clean) return;
+        const now = Date.now();
+        const repeated = clean === pdvScanLast.code && (now - pdvScanLast.seen) < 1500;
+        pdvScanLast = { code: clean, seen: now };
+        if (repeated) return; /* o código continua na frente da câmera: não repete */
+        const lower = clean.toLowerCase();
+        const prod = (appState.products || []).find(p => String(p.sku || '').trim().toLowerCase() === lower || String(p.id || '').toLowerCase() === lower);
+        if (!prod) {
+          pdvBeep(false);
+          try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {}
+          pdvScanStatus(`Código ${clean} não encontrado no estoque`, false);
+          showToast(`Produto não encontrado: ${clean}`, true);
+          return;
+        }
+        if (isFractionalUnit(prod.unit)) {
+          /* peso/metro: precisa informar a quantidade, então fecha a câmera e abre a janela de quantidade */
+          stopPDVCameraScan();
+          pdvBeep(true);
+          openFractionModal(prod.id, 0);
+          showToast(`${prod.name} é vendido por ${normalizeUnit(prod.unit)}: informe a quantidade.`);
+          return;
+        }
+        addToPDVCart(prod.id);
+        pdvBeep(true);
+        try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+        const inCart = cartItems.find(c => c.productId === prod.id);
+        pdvScanStatus(`✓ ${prod.name} • no carrinho: ${inCart ? inCart.qty : 1} • ${cartItems.length} item(ns) • ${formatBRL(sumItems(cartItems))}`, true);
+        if (Number(prod.stock || 0) <= 0) showToast(`${prod.name}: atenção, estoque zerado.`, true);
+      }
+
+      /* Antes o botão só abria uma caixinha para digitar; agora liga a câmera. Sem câmera disponível, mantém a caixinha. */
+      function pdvScanPromptFallback() {
         const code = prompt('Bipe ou digite o código de barras / SKU do produto:');
         if (!code) return;
         const found = appState.products.find(p => (p.sku || '').toLowerCase() === code.trim().toLowerCase());
         if (found) addToPDVCart(found.id);
         else showToast('Código não localizado no estoque.', true);
       }
+
+      async function openBarcodeQuickScanPDV() {
+        const box = document.getElementById('pdv-scanner-box'), video = document.getElementById('pdv-scanner-video');
+        if (!box || !video) return pdvScanPromptFallback();
+        if (!box.classList.contains('hidden')) { stopPDVCameraScan(); return; }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Este navegador não permite usar a câmera aqui (é preciso abrir o sistema por https). Digite o código.', true);
+          return pdvScanPromptFallback();
+        }
+        /* destrava o som do "bip" (celulares só liberam áudio depois de um toque) */
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) { if (!pdvBeep._ctx) pdvBeep._ctx = new AC(); if (pdvBeep._ctx.state === 'suspended') pdvBeep._ctx.resume(); }
+        } catch (e) {}
+        pdvScanLast = { code: '', seen: 0 };
+        box.classList.remove('hidden');
+        pdvScanStatus('Abrindo a câmera... se o navegador pedir, toque em "Permitir".');
+        try { box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        try {
+          let formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
+          let native = false;
+          if ('BarcodeDetector' in window) {
+            try { const sup = await BarcodeDetector.getSupportedFormats(); formats = formats.filter(f => sup.includes(f)); native = formats.length > 0; } catch (e) { native = false; }
+          }
+          if (native) {
+            /* leitor nativo do Chrome/Android: mais rápido */
+            pdvScanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+            video.srcObject = pdvScanStream;
+            try { await video.play(); } catch (e) {}
+            const detector = new BarcodeDetector({ formats });
+            let busy = false;
+            pdvScanTimer = setInterval(async () => {
+              if (busy || video.readyState < 2) return;
+              busy = true;
+              try {
+                const codes = await detector.detect(video);
+                if (codes && codes.length) pdvScanHandle(codes[0].rawValue);
+              } catch (e) {} finally { busy = false; }
+            }, 250);
+          } else if (window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+            /* iPhone/Safari e demais navegadores */
+            pdvScanZxing = new window.ZXing.BrowserMultiFormatReader();
+            const cb = (result) => { if (result && result.getText()) pdvScanHandle(result.getText()); };
+            const started = (typeof pdvScanZxing.decodeFromConstraints === 'function')
+              ? pdvScanZxing.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }, video, cb)
+              : pdvScanZxing.decodeFromVideoDevice(null, video, cb);
+            if (started && typeof started.then === 'function') await started;
+          } else {
+            throw new Error('sem leitor');
+          }
+          pdvScanStatus('Aponte para o código de barras do produto.');
+        } catch (err) {
+          stopPDVCameraScan();
+          const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+          showToast(denied
+            ? 'Câmera bloqueada. Toque no cadeado ao lado do endereço do site, permita a câmera e tente de novo.'
+            : 'Não consegui abrir a câmera neste aparelho. Digite o código no campo de busca.', true);
+        }
+      }
+      /* economiza bateria/privacidade: desliga a câmera ao sair da tela ou do aplicativo */
+      document.addEventListener('visibilitychange', () => { if (document.hidden) { try { stopPDVCameraScan(); } catch (e) {} } });
+      Object.assign(window, { stopPDVCameraScan });
+
 
       /* ==================== FINANCEIRO ==================== */
       function renderFinancials() {
